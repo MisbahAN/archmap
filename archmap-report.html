@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>archmap · {{PROJECT_NAME}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js"></script>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ── TOP BAR ─────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="name">archmap<span class="dot">.</span></span>
+      <span class="version">v{{VERSION}}</span>
+      <span class="sep">·</span>
+      <span class="project">{{PROJECT_NAME}}</span>
+    </div>
+
+    <div class="meta">
+      <span><b style="color:var(--fg-2)">{{FILES_COUNT}}</b> files</span>
+      <span class="sep">·</span>
+      <span><b style="color:var(--fg-2)">{{LOC_COUNT}}</b> loc</span>
+      <span class="sep">·</span>
+      <span>analyzed {{ANALYSIS_TIME}}</span>
+    </div>
+
+    <div class="actions">
+      <button class="npx" id="npx-snippet" data-copy="npx archmap" title="Copy to re-scan this repo">
+        <span class="prompt">$</span><span>npx archmap</span>
+      </button>
+      <button class="btn" id="export-json" title="Download analysis as JSON">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export JSON
+      </button>
+      <button class="icon-btn" id="theme-toggle" aria-label="Toggle theme">
+        <svg class="icon" data-icon="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="icon" data-icon="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="shell">
+
+  <!-- ── STATS ROW ──────────────────────────────────────────── -->
+  <div class="stats">
+    <div class="stat"><div class="n">{{FILES_COUNT}}</div><div class="label">files</div></div>
+    <div class="stat"><div class="n">{{MODULES_COUNT}}</div><div class="label">modules</div></div>
+    <div class="stat"><div class="n">{{ROUTES_COUNT}}</div><div class="label">routes</div></div>
+    <div class="stat"><div class="n">{{MODELS_COUNT}}</div><div class="label">models</div></div>
+    <div class="stat"><div class="n">{{DEPS_COUNT}}</div><div class="label">deps</div></div>
+  </div>
+</main>
+
+<!-- ── TABS ─────────────────────────────────────────────────── -->
+<nav class="tabs">
+  <div class="tabs-inner">
+    <button class="tab active" data-tab="arch">System architecture</button>
+    <button class="tab" data-tab="flow">Data flow</button>
+    <button class="tab" data-tab="schema">Schema<span class="count">ERD</span></button>
+    <button class="tab" data-tab="api">API surface <span class="count">{{ROUTES_COUNT}}</span></button>
+    <button class="tab" data-tab="details">Details</button>
+  </div>
+</nav>
+
+<main class="shell">
+
+  <!-- ── ARCHITECTURE ──────────────────────────────────────── -->
+  <section class="panel active" data-panel="arch">
+    <div class="section-head">
+      <div>
+        <div class="kicker">System architecture</div>
+        <h2>{{ARCHITECTURE_SUMMARY_TITLE}}</h2>
+        <p>{{ARCHITECTURE_SUMMARY}}</p>
+      </div>
+      <div class="meta-list">
+        <div class="kv"><span class="k">entrypoint</span><span class="v">app/layout.tsx</span></div>
+        <div class="kv"><span class="k">framework</span><span class="v">next@15.2</span></div>
+        <div class="kv"><span class="k">runtime</span><span class="v">node 20</span></div>
+        <div class="kv"><span class="k">layers</span><span class="v">5 detected</span></div>
+      </div>
+    </div>
+
+    <div class="diagram">
+      <div class="diagram-head">
+        <div class="title">
+          <span>architecture.mmd</span>
+          <span class="tag">flowchart</span>
+        </div>
+        <div class="actions-right">
+          <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+          <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
+          <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
+          <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+        </div>
+      </div>
+      <div class="diagram-body" id="diagram-arch"></div>
+    </div>
+  </section>
+
+  <!-- ── DATA FLOW ─────────────────────────────────────────── -->
+  <section class="panel" data-panel="flow">
+    <div class="section-head">
+      <div>
+        <div class="kicker">Data flow</div>
+        <h2 id="flow-summary-title">Request lifecycle</h2>
+        <p id="flow-summary-text"></p>
+      </div>
+      <div class="meta-list" id="flow-meta"></div>
+    </div>
+
+    <div id="flow-wrap">
+      <div class="flow-toolbar">
+        <label for="flow-select">Data flow for</label>
+        <select class="select" id="flow-select" aria-label="Choose a data flow"></select>
+      </div>
+
+      <div class="diagram">
+        <div class="diagram-head">
+          <div class="title">
+            <span>flow.mmd</span>
+            <span class="tag">sequence</span>
+          </div>
+          <div class="actions-right">
+            <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+            <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
+            <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
+            <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+            <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+          </div>
+        </div>
+        <div class="diagram-body" id="diagram-flow"></div>
+      </div>
+    </div>
+
+    <div id="flow-empty" class="empty-state" style="display:none">
+      <b>No data flows detected yet.</b><br>
+      This usually means archmap couldn't identify clear entry points in this codebase.
+    </div>
+  </section>
+
+  <!-- ── SCHEMA ────────────────────────────────────────────── -->
+  <section class="panel" data-panel="schema">
+    <div class="section-head">
+      <div>
+        <div class="kicker">Schema / ERD</div>
+        <h2>{{MODELS_COUNT}} models detected in <span class="mono accent">prisma/schema.prisma</span></h2>
+        <p>{{SCHEMA_SUMMARY}}</p>
+      </div>
+      <div class="meta-list">
+        <div class="kv"><span class="k">source</span><span class="v">schema.prisma</span></div>
+        <div class="kv"><span class="k">models</span><span class="v">{{MODELS_COUNT}}</span></div>
+        <div class="kv"><span class="k">relations</span><span class="v">7</span></div>
+        <div class="kv"><span class="k">enums</span><span class="v">2</span></div>
+      </div>
+    </div>
+
+    <div class="diagram">
+      <div class="diagram-head">
+        <div class="title">
+          <span>schema.mmd</span>
+          <span class="tag">erDiagram</span>
+        </div>
+        <div class="actions-right">
+          <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
+          <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
+          <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
+          <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
+          <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
+        </div>
+      </div>
+      <div class="diagram-body" id="diagram-schema"></div>
+      <div class="legend">
+        <span><b>PK</b> primary key</span>
+        <span><b>FK</b> foreign key</span>
+        <span><b>UK</b> unique constraint</span>
+        <span><b>||—o{</b> one-to-many</span>
+        <span><b>}o—||</b> many-to-one</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── API SURFACE ──────────────────────────────────────── -->
+  <section class="panel" data-panel="api">
+    <div class="section-head">
+      <div>
+        <div class="kicker">API surface</div>
+        <h2>{{ROUTES_COUNT}} REST endpoints across 4 resource groups</h2>
+        <p>Public auth endpoints accept unauthenticated requests; everything else requires a session cookie parsed by <span class="mono">withSession</span>. Admin-only routes are gated by role claim. All bodies are validated against a colocated Zod schema before reaching the handler.</p>
+      </div>
+      <div class="meta-list">
+        <div class="kv"><span class="k">public</span><span class="v">4</span></div>
+        <div class="kv"><span class="k">session</span><span class="v">8</span></div>
+        <div class="kv"><span class="k">admin</span><span class="v">2</span></div>
+        <div class="kv"><span class="k">base</span><span class="v">/api</span></div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="api-search" placeholder="Filter by path or handler…" />
+      </div>
+      <button class="chip" data-method-chip="GET">GET</button>
+      <button class="chip" data-method-chip="POST">POST</button>
+      <button class="chip" data-method-chip="PATCH">PATCH</button>
+      <button class="chip" data-method-chip="PUT">PUT</button>
+      <button class="chip" data-method-chip="DELETE">DELETE</button>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-head">
+        <span>Endpoints</span>
+        <span class="count" id="api-count">14 of 14</span>
+      </div>
+      <div class="table-scroll">
+        <table class="api">
+          <thead>
+            <tr>
+              <th style="width:90px">Method</th>
+              <th>Path</th>
+              <th>Handler</th>
+              <th style="width:100px">Auth</th>
+              <th>Validation</th>
+            </tr>
+          </thead>
+          <tbody id="api-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── DETAILS ──────────────────────────────────────────── -->
+  <section class="panel" data-panel="details">
+    <div class="section-head">
+      <div>
+        <div class="kicker">Details</div>
+        <h2>File-level extraction &amp; detected entities</h2>
+        <p>Entities are extracted via AST walks (ts-morph for TS/JS, ast for Python) and classified by shape: class, function, schema, model, hook. Use search and the type filters to narrow the lists.</p>
+      </div>
+      <div class="meta-list">
+        <div class="kv"><span class="k">entities</span><span class="v">189 total</span></div>
+        <div class="kv"><span class="k">classes</span><span class="v">12</span></div>
+        <div class="kv"><span class="k">functions</span><span class="v">142</span></div>
+        <div class="kv"><span class="k">schemas</span><span class="v">22</span></div>
+      </div>
+    </div>
+
+    <div class="details-grid">
+      <div class="card-block">
+        <h3>Files <span class="count" id="files-count">0 / 0</span></h3>
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="files-search" placeholder="Filter files…" />
+          </div>
+          <select class="select" id="files-kind" style="min-width:140px"></select>
+        </div>
+        <div class="scroll-region" id="files-list"></div>
+      </div>
+
+      <div class="card-block">
+        <h3>Entities <span class="count" id="entities-count">0 / 0</span></h3>
+        <div class="toolbar">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="entities-search" placeholder="Filter entities…" />
+          </div>
+          <select class="select" id="entities-type" style="min-width:140px"></select>
+        </div>
+        <div class="scroll-region" id="entities-list"></div>
+      </div>
+    </div>
+
+    <div class="card-block">
+      <h3>Dependencies <span class="count" id="deps-count">0 / 0</span></h3>
+      <div class="toolbar">
+        <div class="search" style="max-width:360px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="deps-search" placeholder="Filter dependencies…" />
+        </div>
+      </div>
+      <div class="scroll-region" style="max-height:360px">
+        <div class="dep-list" id="deps-list"></div>
+      </div>
+    </div>
+
+    <div class="insights">
+      <div><b>AI insights — coming in v0.2.</b> Natural-language architectural summaries, risk flags, and suggested refactors.</div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <span>generated by <a href="https://github.com/MisbahAN/archmap">archmap</a></span>
+  <span>·</span>
+  <a href="https://github.com/MisbahAN/archmap">github.com/MisbahAN/archmap</a>
+  <span class="spacer"></span>
+  <span>{{TIMESTAMP}}</span>
+</footer>
+
+<div class="toast" id="toast">copied</div>
+
+<!-- ── SOURCE DATA (filled by CLI) ─────────────────────────── -->
+<script type="application/json" id="__data_flows">
+[
+  {
+    "id": "post-users",
+    "label": "POST /api/users — create user",
+    "summary": "Incoming request passes through Zod validation before reaching UserService.create. A transactional Prisma write is followed by an asynchronous fan-out to Resend for the welcome email; the email dispatch is non-blocking and errors do not fail the request.",
+    "meta": [["route","POST /api/users"],["handler","users.create"],["avg p95","218ms"],["external","1 call"]],
+    "mermaidCode": "sequenceDiagram\n  autonumber\n  participant C as Client\n  participant R as POST /api/users\n  participant Z as Zod\n  participant S as UserService\n  participant P as Prisma\n  participant DB as Postgres\n  participant E as Resend\n  C->>R: { email, name, password }\n  R->>Z: validate(body)\n  Z-->>R: UserCreateInput\n  R->>S: create(input)\n  S->>P: user.create({ data })\n  P->>DB: INSERT INTO \"User\"\n  DB-->>P: row\n  P-->>S: User\n  S-)E: sendWelcome(email)\n  S-->>R: User\n  R-->>C: 201 Created\n  E--)S: { messageId }"
+  },
+  {
+    "id": "post-checkout",
+    "label": "POST /api/billing/checkout — start subscription",
+    "summary": "Client initiates a Stripe Checkout Session. PaymentService creates the session with Stripe, persists a pending Subscription row, and returns the redirect URL. The final state transition happens in the webhook handler.",
+    "meta": [["route","POST /api/billing/checkout"],["handler","billing.checkout"],["avg p95","412ms"],["external","1 call"]],
+    "mermaidCode": "sequenceDiagram\n  autonumber\n  participant C as Client\n  participant R as POST /api/billing/checkout\n  participant Z as Zod\n  participant PS as PaymentService\n  participant ST as Stripe\n  participant P as Prisma\n  participant DB as Postgres\n  C->>R: { planId }\n  R->>Z: validate(body)\n  Z-->>R: CheckoutInput\n  R->>PS: createCheckout(user, planId)\n  PS->>ST: checkout.sessions.create\n  ST-->>PS: { url, sessionId }\n  PS->>P: subscription.create(pending)\n  P->>DB: INSERT Subscription\n  DB-->>P: row\n  P-->>PS: Subscription\n  PS-->>R: { url }\n  R-->>C: 302 -> stripe.com"
+  },
+  {
+    "id": "webhook-stripe",
+    "label": "POST /api/billing/webhook — stripe event",
+    "summary": "Stripe posts signed events to the webhook endpoint. The handler verifies the signature, routes by event type, and transitions Subscription state. Idempotent on Stripe event id.",
+    "meta": [["route","POST /api/billing/webhook"],["handler","billing.webhook"],["avg p95","96ms"],["delivery","at-least-once"]],
+    "mermaidCode": "sequenceDiagram\n  autonumber\n  participant ST as Stripe\n  participant R as POST /api/billing/webhook\n  participant V as Signature Verify\n  participant PS as PaymentService\n  participant P as Prisma\n  participant DB as Postgres\n  ST->>R: event + signature\n  R->>V: verify(raw, sig)\n  V-->>R: ok\n  R->>PS: handle(event)\n  alt checkout.session.completed\n    PS->>P: subscription.update(active)\n    P->>DB: UPDATE Subscription\n  else customer.subscription.deleted\n    PS->>P: subscription.update(canceled)\n    P->>DB: UPDATE Subscription\n  end\n  DB-->>P: row\n  P-->>PS: Subscription\n  PS-->>R: ack\n  R-->>ST: 200 OK"
+  },
+  {
+    "id": "job-digest",
+    "label": "cron — nightly digest email",
+    "summary": "A nightly scheduled job assembles recent posts per active user and dispatches a digest email via Resend in batches of 50.",
+    "meta": [["trigger","cron 0 7 * * *"],["job","jobs/digest.ts"],["avg duration","6.4s"],["batch","50"]],
+    "mermaidCode": "sequenceDiagram\n  autonumber\n  participant X as Scheduler\n  participant J as DigestJob\n  participant P as Prisma\n  participant DB as Postgres\n  participant E as Resend\n  X->>J: run()\n  J->>P: user.findMany({ subscribed: true })\n  P->>DB: SELECT users\n  DB-->>P: rows\n  P-->>J: User[]\n  loop for each batch of 50\n    J->>P: post.findMany({ since })\n    P->>DB: SELECT posts\n    DB-->>P: rows\n    P-->>J: Post[]\n    J-)E: sendBatch(emails)\n    E--)J: { accepted }\n  end\n  J-->>X: { sent, failed }"
+  }
+]
+</script>
+
+<script type="application/json" id="__api_routes">
+[
+  {"method":"POST","path":"/api/auth/register","handler":"auth.register","auth":"public","validation":"RegisterSchema"},
+  {"method":"POST","path":"/api/auth/login","handler":"auth.login","auth":"public","validation":"LoginSchema"},
+  {"method":"POST","path":"/api/auth/logout","handler":"auth.logout","auth":"session","validation":"—"},
+  {"method":"GET","path":"/api/auth/session","handler":"auth.session","auth":"public","validation":"—"},
+  {"method":"GET","path":"/api/users/me","handler":"users.me","auth":"session","validation":"—"},
+  {"method":"PATCH","path":"/api/users/me","handler":"users.updateMe","auth":"session","validation":"UserUpdateSchema"},
+  {"method":"GET","path":"/api/users/:id","handler":"users.findOne","auth":"session","validation":"UserIdParams"},
+  {"method":"GET","path":"/api/posts","handler":"posts.list","auth":"public","validation":"PostListQuery"},
+  {"method":"POST","path":"/api/posts","handler":"posts.create","auth":"session","validation":"PostCreateSchema"},
+  {"method":"PATCH","path":"/api/posts/:id","handler":"posts.update","auth":"session","validation":"PostUpdateSchema"},
+  {"method":"DELETE","path":"/api/posts/:id","handler":"posts.remove","auth":"session","validation":"PostIdParams"},
+  {"method":"POST","path":"/api/billing/checkout","handler":"billing.checkout","auth":"session","validation":"CheckoutSchema"},
+  {"method":"POST","path":"/api/billing/webhook","handler":"billing.webhook","auth":"public","validation":"StripeEvent"},
+  {"method":"DELETE","path":"/api/admin/users/:id","handler":"admin.removeUser","auth":"admin","validation":"UserIdParams"}
+]
+</script>
+
+<script type="application/json" id="__files">
+[
+  {"path":"app/layout.tsx","ext":"tsx","loc":84,"kind":"entry"},
+  {"path":"app/(auth)/login/page.tsx","ext":"tsx","loc":142,"kind":"page"},
+  {"path":"app/(auth)/register/page.tsx","ext":"tsx","loc":138,"kind":"page"},
+  {"path":"app/dashboard/page.tsx","ext":"tsx","loc":201,"kind":"page"},
+  {"path":"app/api/users/route.ts","ext":"ts","loc":96,"kind":"route"},
+  {"path":"app/api/users/[id]/route.ts","ext":"ts","loc":78,"kind":"route"},
+  {"path":"app/api/posts/route.ts","ext":"ts","loc":104,"kind":"route"},
+  {"path":"app/api/posts/[id]/route.ts","ext":"ts","loc":118,"kind":"route"},
+  {"path":"app/api/auth/login/route.ts","ext":"ts","loc":62,"kind":"route"},
+  {"path":"app/api/billing/checkout/route.ts","ext":"ts","loc":88,"kind":"route"},
+  {"path":"app/api/billing/webhook/route.ts","ext":"ts","loc":132,"kind":"route"},
+  {"path":"lib/services/user-service.ts","ext":"ts","loc":204,"kind":"service"},
+  {"path":"lib/services/auth-service.ts","ext":"ts","loc":176,"kind":"service"},
+  {"path":"lib/services/payment-service.ts","ext":"ts","loc":312,"kind":"service"},
+  {"path":"lib/middleware/session.ts","ext":"ts","loc":42,"kind":"middleware"},
+  {"path":"lib/middleware/rbac.ts","ext":"ts","loc":28,"kind":"middleware"},
+  {"path":"lib/prisma.ts","ext":"ts","loc":18,"kind":"lib"},
+  {"path":"lib/redis.ts","ext":"ts","loc":24,"kind":"lib"},
+  {"path":"lib/validation/schemas.ts","ext":"ts","loc":268,"kind":"schemas"},
+  {"path":"components/post-editor.tsx","ext":"tsx","loc":421,"kind":"component"},
+  {"path":"components/nav.tsx","ext":"tsx","loc":112,"kind":"component"},
+  {"path":"components/billing-card.tsx","ext":"tsx","loc":156,"kind":"component"},
+  {"path":"hooks/use-session.ts","ext":"ts","loc":47,"kind":"hook"},
+  {"path":"hooks/use-posts.ts","ext":"ts","loc":68,"kind":"hook"},
+  {"path":"jobs/digest.ts","ext":"ts","loc":142,"kind":"job"},
+  {"path":"prisma/schema.prisma","ext":"prisma","loc":98,"kind":"schema"},
+  {"path":"prisma/migrations/20260411_init.sql","ext":"sql","loc":92,"kind":"migration"},
+  {"path":"package.json","ext":"json","loc":68,"kind":"config"},
+  {"path":"README.md","ext":"md","loc":124,"kind":"docs"}
+]
+</script>
+
+<script type="application/json" id="__entities">
+[
+  {"type":"class","name":"UserService","path":"lib/services/user-service.ts"},
+  {"type":"class","name":"AuthService","path":"lib/services/auth-service.ts"},
+  {"type":"class","name":"PaymentService","path":"lib/services/payment-service.ts"},
+  {"type":"function","name":"withSession","path":"lib/middleware/session.ts"},
+  {"type":"function","name":"requireAdmin","path":"lib/middleware/rbac.ts"},
+  {"type":"function","name":"hashPassword","path":"lib/auth/password.ts"},
+  {"type":"function","name":"verifyPassword","path":"lib/auth/password.ts"},
+  {"type":"function","name":"generateDigest","path":"jobs/digest.ts"},
+  {"type":"schema","name":"UserCreateSchema","path":"lib/validation/schemas.ts"},
+  {"type":"schema","name":"UserUpdateSchema","path":"lib/validation/schemas.ts"},
+  {"type":"schema","name":"PostCreateSchema","path":"lib/validation/schemas.ts"},
+  {"type":"schema","name":"PostUpdateSchema","path":"lib/validation/schemas.ts"},
+  {"type":"schema","name":"CheckoutSchema","path":"lib/validation/schemas.ts"},
+  {"type":"schema","name":"StripeEvent","path":"lib/validation/schemas.ts"},
+  {"type":"model","name":"User","path":"prisma/schema.prisma"},
+  {"type":"model","name":"Account","path":"prisma/schema.prisma"},
+  {"type":"model","name":"Post","path":"prisma/schema.prisma"},
+  {"type":"model","name":"Comment","path":"prisma/schema.prisma"},
+  {"type":"model","name":"Subscription","path":"prisma/schema.prisma"},
+  {"type":"model","name":"Plan","path":"prisma/schema.prisma"},
+  {"type":"hook","name":"useSession","path":"hooks/use-session.ts"},
+  {"type":"hook","name":"usePosts","path":"hooks/use-posts.ts"}
+]
+</script>
+
+<script type="application/json" id="__deps">
+[
+  {"name":"next","version":"15.2.4","type":"production"},
+  {"name":"react","version":"18.3.1","type":"production"},
+  {"name":"react-dom","version":"18.3.1","type":"production"},
+  {"name":"@prisma/client","version":"5.22.0","type":"production"},
+  {"name":"zod","version":"3.23.8","type":"production"},
+  {"name":"zustand","version":"4.5.5","type":"production"},
+  {"name":"stripe","version":"17.3.1","type":"production"},
+  {"name":"resend","version":"4.0.1","type":"production"},
+  {"name":"ioredis","version":"5.4.1","type":"production"},
+  {"name":"iron-session","version":"8.0.3","type":"production"},
+  {"name":"argon2","version":"0.41.1","type":"production"},
+  {"name":"tailwindcss","version":"3.4.14","type":"production"},
+  {"name":"lucide-react","version":"0.454.0","type":"production"},
+  {"name":"clsx","version":"2.1.1","type":"production"},
+  {"name":"date-fns","version":"4.1.0","type":"production"},
+  {"name":"prisma","version":"5.22.0","type":"dev"},
+  {"name":"typescript","version":"5.6.3","type":"dev"},
+  {"name":"eslint","version":"9.13.0","type":"dev"},
+  {"name":"vitest","version":"2.1.4","type":"dev"},
+  {"name":"@types/node","version":"20.17.0","type":"dev"},
+  {"name":"@types/react","version":"18.3.12","type":"dev"},
+  {"name":"tsx","version":"4.19.2","type":"dev"}
+]
+</script>
+
+<!-- architecture + schema mermaid code -->
+<script type="text/plain" id="__arch_mermaid">
+graph TB
+  subgraph Client["Client"]
+    UI["React Components"]
+    Hooks["Custom Hooks"]
+    State["Zustand Store"]
+  end
+  subgraph API["API"]
+    Routes["Route Handlers"]
+    Middleware["Auth Middleware"]
+    Validate["Zod Validation"]
+  end
+  subgraph Services["Services"]
+    UserSvc["UserService"]
+    AuthSvc["AuthService"]
+    PaymentSvc["PaymentService"]
+  end
+  subgraph Data["Data"]
+    Prisma["Prisma Client"]
+    Cache["Redis"]
+  end
+  subgraph External["External"]
+    DB[("Postgres")]
+    Stripe["Stripe"]
+    Email["Resend"]
+  end
+  UI --> Hooks --> State
+  UI --> Routes --> Middleware --> Validate
+  Validate --> UserSvc & AuthSvc & PaymentSvc
+  UserSvc & AuthSvc --> Prisma
+  PaymentSvc --> Stripe
+  PaymentSvc --> Prisma
+  Prisma --> DB
+  Prisma --> Cache
+  UserSvc --> Email
+</script>
+
+<script type="text/plain" id="__schema_mermaid">
+erDiagram
+  USER ||--o{ ACCOUNT : "has"
+  USER ||--o{ POST : "authors"
+  USER ||--o{ COMMENT : "writes"
+  USER ||--o| SUBSCRIPTION : "owns"
+  POST ||--o{ COMMENT : "receives"
+  SUBSCRIPTION }o--|| PLAN : "on"
+  USER {
+    uuid id PK
+    string email UK
+    string name
+    string hashedPassword
+    datetime createdAt
+    datetime updatedAt
+  }
+  ACCOUNT {
+    uuid id PK
+    uuid userId FK
+    string provider
+    string providerAccountId
+    string accessToken
+    datetime expiresAt
+  }
+  POST {
+    uuid id PK
+    uuid authorId FK
+    string title
+    string slug UK
+    text body
+    string status
+    datetime publishedAt
+  }
+  COMMENT {
+    uuid id PK
+    uuid postId FK
+    uuid authorId FK
+    uuid parentId FK
+    text body
+    datetime createdAt
+  }
+  SUBSCRIPTION {
+    uuid id PK
+    uuid userId FK
+    uuid planId FK
+    string stripeId UK
+    string status
+    datetime renewsAt
+  }
+  PLAN {
+    uuid id PK
+    string name
+    int priceCents
+    string interval
+    int seats
+  }
+</script>
+
+<!-- demo placeholder substitutions for standalone preview -->
+<script>
+  (function fillPlaceholders() {
+    const subs = {
+      '{{PROJECT_NAME}}': 'acme-saas',
+      '{{VERSION}}': '0.4.2',
+      '{{FILES_COUNT}}': '247',
+      '{{LOC_COUNT}}': '18,420',
+      '{{MODULES_COUNT}}': '34',
+      '{{ROUTES_COUNT}}': '14',
+      '{{MODELS_COUNT}}': '6',
+      '{{DEPS_COUNT}}': '42',
+      '{{ANALYSIS_TIME}}': '2 min ago',
+      '{{TIMESTAMP}}': 'Apr 17, 2026 · 14:32 UTC',
+      '{{ARCHITECTURE_SUMMARY_TITLE}}': 'Layered service architecture with Prisma as the data boundary',
+      '{{ARCHITECTURE_SUMMARY}}': 'acme-saas is organized into five layers — a React client, a thin API gateway with Zod-validated routes, three domain services, a data layer anchored by Prisma and Redis, and external integrations for payments and transactional email. Payment operations bypass the user service and write directly to Stripe before persisting, preserving idempotency guarantees.',
+      '{{SCHEMA_SUMMARY}}': 'User–Account is 1:N (OAuth providers), User–Post is 1:N, Post–Comment is 1:N with a self-reference for threaded replies, and User–Subscription–Plan forms a pay-per-seat billing relation. All identifiers are UUIDs.',
+    };
+    document.title = document.title.replace('{{PROJECT_NAME}}', subs['{{PROJECT_NAME}}']);
+    document.body.innerHTML = document.body.innerHTML.replace(
+      /\{\{[A-Z_]+\}\}/g, (m) => subs[m] !== undefined ? subs[m] : m
+    );
+  })();
+</script>
+
+<script src="app.js"></script>
+</body>
+</html>
