@@ -91,6 +91,10 @@ archmap-report.html
 archmap-report.json
 archmap.md
 
+# archmap snapshots & temporary data
+.archmap/snapshots/
+.archmap/cache/
+
 # pnpm
 .pnpm-debug.log
 .pnpmfile.cjs
