@@ -1,77 +1,176 @@
 # prompts-for-v1.md
 
-Task-level prompts for building archmap v0.1. Each prompt is a self-contained brief for one Claude Code session on one feature branch.
+Task-level prompts for building archmap v0.1. Each prompt is the minimum brief Claude Code needs to execute one task on one branch.
 
 ## How to use this document
 
-1. **One prompt per Claude Code session, one session per branch.** Copy the prompt, open Claude Code, paste, let it run.
-2. **Prompts are grouped into sessions.** Each session has a 3–7 word title and runs multiple related prompts on one model tier back-to-back. This minimizes model switching and context loss.
-3. **Parallelize where noted.** Some tasks can run in parallel via git worktrees. The prompt specifies `parallelizable: yes` or `parallelizable: no`.
-4. **Every prompt starts with a conventional-commits summary line.** This becomes the branch name scope and the eventual commit message.
-5. **Every prompt includes the branch-safety preamble** — the agent must verify it's on the right branch before making changes.
-6. **Every prompt explicitly requests caveman plugin mode** and option C (detailed) explanations.
-7. **Commit messages agents produce follow conventional commits.** You write whatever you want in your own commits.
-8. **Branch discipline is absolute.** Every prompt instructs the agent to stop at PR open and not start the next task from the same session.
+**Every session starts by pasting three things, in this order, as one message:**
 
-## The branch-safety preamble
+1. The full contents of `docs/claude-code-preamble.md` — sets role, rules, commit + PR conventions, branch discipline. Same block every time.
+2. The ticket line: `Ticket: #<N> — <exact issue title from the GitHub project board>`
+3. The task-specific prompt from this document.
 
-Every prompt includes this block. Don't strip it when copying.
+Example message you'd paste into Claude Code:
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match the branch specified in this prompt, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode to save tokens on verbose meta-commentary. Still provide substantive explanations (option C) — detail the tradeoffs, non-obvious choices, and any followups you identify.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Do not expand scope. If you discover the scope needs to change, stop and tell me — don't silently grow the task. Stop at PR open. Do not begin any other task from this session.
->
-> **Commits:** Use conventional commit messages (`feat:`, `fix:`, `chore:`, `docs:`).
+```
+<paste docs/claude-code-preamble.md here>
 
-## Worktree quick reference
+Ticket: #3 — chore: add LICENSE file
+
+<paste the H1 prompt body from this document>
+```
+
+Don't paste this full prompts doc into any session. Don't paste the full instructions doc. The preamble handles navigation; the task prompt handles specifics.
+
+**Model tier:** Haiku for mechanical tasks, Sonnet for implementation, Opus for subtle/architectural work. Pick the tier before opening Claude Code. Don't use Opus for file renames; don't use Haiku for the graph builder.
+
+**Parallelism:** each prompt states whether it can run in parallel with others via git worktrees. Parallelize only when tasks touch different files.
+
+**Worktree quick reference:**
 
 ```sh
-# Create a new worktree on a new branch
+# Create a worktree on a new branch
 git worktree add ../archmap-wt/feature-xyz -b feature/xyz
 cd ../archmap-wt/feature-xyz
 claude
 
-# After PR merges
+# After the PR merges
 cd ~/code/archmap
 git worktree remove ../archmap-wt/feature-xyz
 ```
 
-## Session map (at a glance)
+## Session map
 
 | # | Session title | Model | Prompts | Can parallelize? |
 |---|---|---|---|---|
+| 0 | `Project board bootstrap` | Haiku | H0 | no — one-time setup |
 | 1 | `Haiku scaffold cleanup` | Haiku | H1, H2, H3 | yes, all 3 in worktrees |
 | 2 | `Monorepo + tooling foundation` | Sonnet | S1 → S2 → S3, S4, S5, S6 | S3/S4/S5/S6 after S2 |
 | 3 | `Graph types and stubs` | Sonnet | S7 | no — single foundational task |
 | 4 | `Walker and simple renderers` | Sonnet | S8, S9, S10, S12 | yes, all 4 in worktrees |
-| 5 | `Landing page prep for Claude Design` | Sonnet | S13 + human workflow | no |
-| 6 | `Parser infrastructure` | Opus/Sonnet | O1 → S11 | S11 waits on O1 |
+| 5 | `Landing page prep for Claude Design` | Sonnet | S13 + Claude Design workflow | no |
+| 6 | `Parser infrastructure` | Opus / Sonnet | O1 → S11 | S11 waits on O1 |
 | 7 | `Route and model extraction` | Opus | O2 | no |
 | 8 | `Graph builder and HTML` | Opus | O3 → O4 | no, O4 needs O3 |
 | 9 | `CLI wiring and smoke test` | Opus | O5 → O6 | no |
 
 ---
 
+# SESSION 0 — `Project board bootstrap`
+
+One-time setup. Creates the 22 GitHub issues for v0.1 and adds them to the pre-existing `archmap v0.1` project board. The board itself, its columns, workflows, and the `v0.1.0` milestone must already exist before running this — see the Step 0 setup instructions at the bottom of this document for the manual GitHub UI steps.
+
+## H0 — `chore: create v0.1 issues and add to board`
+
+- **Branch:** `main` (read-only — this session uses `gh` CLI only, doesn't commit code)
+- **Parallelizable:** no — one-time setup
+- **Model:** Haiku
+- **Do not open the PR.** This task creates no commits, no PRs.
+
+When you paste this, include this exception line with the ticket line in the preamble:
+
+```
+Ticket: N/A — one-time bootstrap, no issue tracking itself
+Exception: this task runs on main and creates no commits. Skip the branch check.
+```
+
+Then paste the task below:
+
+---
+
+Create GitHub issues for archmap v0.1 and add them to the existing project board. All operations via the `gh` CLI (already authenticated via `gh auth status`). Do not commit anything. Do not push anything. Do not modify files in the working directory.
+
+### Step 1 — Verify prerequisites
+
+Run these and confirm each:
+
+- `gh auth status` — authenticated as `MisbahAN`.
+- `gh repo view MisbahAN/archmap` — repo exists and is accessible.
+- `gh milestone list --repo MisbahAN/archmap` — the `v0.1.0` milestone exists. If it doesn't, stop and tell Misbah to create it in the GitHub UI.
+- `gh project list --owner MisbahAN` — a project titled `archmap v0.1` exists. Record its project number. If it doesn't exist, stop and tell Misbah to create it.
+
+If any prerequisite fails, stop. Do not create anything until they all pass.
+
+### Step 2 — Create labels
+
+For each label below, check existence with `gh label list --repo MisbahAN/archmap` first. Create only the missing ones via `gh label create`.
+
+- `tier:haiku` — color `d4edda`, description `Mechanical task — no design judgment`
+- `tier:sonnet` — color `cce5ff`, description `Implementation — pattern-driven`
+- `tier:opus` — color `f8d7da`, description `Subtle / architectural work`
+- `area:core` — color `e0e0e0`
+- `area:cli` — color `e0e0e0`
+- `area:website` — color `e0e0e0`
+- `area:ci` — color `e0e0e0`
+- `area:docs` — color `e0e0e0`
+- `session:1` through `session:9` — each color `fff3cd`
+
+### Step 3 — Create 22 issues
+
+Each issue:
+- Title is exactly the conventional-commit summary from the table below.
+- Body: two lines. First line: a one-sentence description of what the task produces. Second line: `See: docs/prompts-for-v1.md § <prompt ID>`.
+- Labels: tier + area + session.
+- Milestone: `v0.1.0`.
+
+Use `gh issue create` per issue. Capture each issue number as it's created — you'll need them for Step 4.
+
+| # | Title | Tier | Area | Session |
+|---|---|---|---|---|
+| H1 | `chore: add LICENSE file` | haiku | docs | 1 |
+| H2 | `chore: pin node version` | haiku | ci | 1 |
+| H3 | `chore: clean up scaffolded file names` | haiku | core | 1 |
+| S1 | `chore: wire up pnpm workspace + turborepo + tsconfig` | sonnet | ci | 2 |
+| S2 | `chore: set up biome + husky + lint-staged` | sonnet | ci | 2 |
+| S3 | `chore: add changesets` | sonnet | ci | 2 |
+| S4 | `chore: add CI workflow with OS matrix` | sonnet | ci | 2 |
+| S5 | `chore: add CodeRabbit config` | sonnet | ci | 2 |
+| S6 | `docs: write v0.1 README` | sonnet | docs | 2 |
+| S7 | `feat(core): scaffold graph types and shared interfaces` | sonnet | core | 3 |
+| S8 | `feat(core): file walker with gitignore support` | sonnet | core | 4 |
+| S9 | `feat(core): JSON renderer` | sonnet | core | 4 |
+| S10 | `feat(core): markdown + mermaid renderers` | sonnet | core | 4 |
+| S12 | `feat(core): dependency extractor from package.json` | sonnet | core | 4 |
+| S13 | `chore: website scaffold + Claude Design prep notes` | sonnet | website | 5 |
+| O1 | `feat(core): web-tree-sitter parser infrastructure` | opus | core | 6 |
+| S11 | `feat(core): import extractor for TS/JS` | sonnet | core | 6 |
+| O2 | `feat(core): route and model extractors for TS/JS` | opus | core | 7 |
+| O3 | `feat(core): graph builder stitches it all together` | opus | core | 8 |
+| O4 | `feat(core): HTML renderer and template dynamification` | opus | core | 8 |
+| O5 | `feat(cli): wire up analyze command end-to-end` | opus | cli | 9 |
+| O6 | `chore: pnpm-pack smoke test workflow` | opus | ci | 9 |
+
+### Step 4 — Add all 22 issues to the `archmap v0.1` project board
+
+Use `gh project item-add` with the project number from Step 1. Each issue goes into `Todo` by default (the project's `Auto-add to project` workflow should handle this automatically if configured, but explicit `item-add` is a safety net).
+
+### Step 5 — Print summary
+
+Report:
+- Labels created (count)
+- Issues created (count, should be 22)
+- Milestone: `v0.1.0`
+- Project URL
+- Any prerequisites that were missing (if none, say so)
+
+If any step fails, stop and report the failure with the exact `gh` error message. Do not retry blindly. Do not proceed past a failure.
+
+**Do not commit, push, or modify any file in the working directory.**
+
+---
+
 # SESSION 1 — `Haiku scaffold cleanup`
 
-Open a Haiku session. Run H1, H2, H3 in three parallel worktrees — they don't touch each other's files.
+Open a Haiku session. Run H1, H2, H3 in three parallel worktrees.
 
 ## H1 — `chore: add LICENSE file`
 
 - **Branch:** `chore/add-license`
-- **Parallelizable:** yes (independent)
+- **Parallelizable:** yes
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/add-license`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Add an MIT LICENSE file at the repo root with copyright line `Copyright (c) 2025 Misbah Ahmed Nauman`. Use the standard MIT license text verbatim. Do not create any other files. Do not modify `README.md`.
 
-Add an `MIT LICENSE` file at the repo root with copyright line `Copyright (c) 2025 Misbah Ahmed Nauman`. Use the standard MIT license text verbatim. Do not create any other files. Do not modify `README.md`.
-
-PR title `chore: add LICENSE file`.
+PR title: `chore: add LICENSE file`.
 
 ---
 
@@ -80,45 +179,33 @@ PR title `chore: add LICENSE file`.
 - **Branch:** `chore/add-nvmrc`
 - **Parallelizable:** yes
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/add-nvmrc`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Create `.nvmrc` at the repo root pinning the current Node.js LTS major version as a bare string (verify current LTS at nodejs.org before committing). Also add `engines.node` to the root `package.json` with the same major version (e.g. `">=22"`).
 
-Create a `.nvmrc` at the repo root pinning the current Node.js LTS major version as a bare string (verify the current LTS via `nodejs.org` before committing). Also add an `engines.node` field to the root `package.json` with the same major version (e.g. `">=22"`). That's it.
-
-PR title `chore: pin node version`.
+PR title: `chore: pin node version`.
 
 ---
 
 ## H3 — `chore: clean up scaffolded file names`
 
 - **Branch:** `chore/cleanup-scaffold`
-- **Parallelizable:** yes (doesn't touch H1 or H2 files)
+- **Parallelizable:** yes
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/cleanup-scaffold`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Clean up leftover scaffolding before real package setup:
 
-The current repo has leftover scaffolding issues to clean up before real package setup.
+1. Rename `packages/cli/src/app.js` to `packages/cli/src/index.ts` with contents `export {};` only.
+2. Under `packages/core/src/`, ensure folders exist: `parsers/`, `extractors/`, `graph/`, `renderers/`, `ai/providers/`. Each gets an `index.ts` containing `export {};`.
+3. Add `packages/core/src/index.ts` with `export {};`.
+4. Delete any `.gitkeep` files — no longer needed.
 
-1. Rename `packages/cli/src/app.js` to `packages/cli/src/index.ts`. The new file contains a single line: `export {};` — placeholder, not real CLI code yet.
-2. Under `packages/core/src/`, ensure these folders exist as real folders: `parsers/`, `extractors/`, `graph/`, `renderers/`, `ai/providers/`. In each add an `index.ts` containing only `export {};`.
-3. Also add `packages/core/src/index.ts` with `export {};`.
-4. Delete any `.gitkeep` files — no longer needed once there's a real `index.ts` in each folder.
+No real logic. No dependencies. No changes to `package.json`.
 
-Don't write any real logic. Don't add dependencies. Don't touch `package.json` files.
-
-PR title `chore: clean up scaffolded file names`.
+PR title: `chore: clean up scaffolded file names`.
 
 ---
 
 # SESSION 2 — `Monorepo + tooling foundation`
 
-Open a Sonnet session. Start with S1 (blocking). After S2 merges, fork S3/S4/S5/S6 into parallel worktrees.
+Sonnet session. Start with S1 (blocking). After S2 merges, fork S3/S4/S5/S6 into parallel worktrees.
 
 ## S1 — `chore: wire up pnpm workspace + turborepo + tsconfig`
 
@@ -126,77 +213,59 @@ Open a Sonnet session. Start with S1 (blocking). After S2 merges, fork S3/S4/S5/
 - **Parallelizable:** no — everything downstream depends on this
 - **Depends on:** H3
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/monorepo-wiring`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Set up foundational monorepo wiring. Read `docs/archmap-instructions.md` § `Tech Stack` and § `Monorepo Structure` first.
 
-Set up the foundational monorepo wiring so every package can be built and typechecked. Read `docs/archmap-instructions.md` first — the Tech Stack and Monorepo Structure sections are authoritative.
+1. **Root `package.json`:**
+   - `"private": true`, `"type": "module"`, `"packageManager": "pnpm@<latest stable>"`, `"engines": { "node": ">=22" }` (or whatever `.nvmrc` says).
+   - Scripts: `build` (turbo), `typecheck` (turbo), `biome:check`, `biome:fix`, `changeset`, `changeset:version`.
+   - Dev deps: `turbo`, `typescript`, `@biomejs/biome`, `@changesets/cli`, `tsup`, `husky`, `lint-staged`.
 
-1. **Root `package.json`** — add:
-   - `"private": true`
-   - `"type": "module"`
-   - `"packageManager": "pnpm@<latest>"` (look up current stable version)
-   - `"engines": { "node": ">=22" }` (or whatever `.nvmrc` says)
-   - Scripts: `build` (turbo), `typecheck` (turbo), `biome:check`, `biome:fix`, `changeset`, `changeset:version`
-   - Dev dependencies: `turbo`, `typescript`, `@biomejs/biome`, `@changesets/cli`, `tsup`, `husky`, `lint-staged`
+2. **`pnpm-workspace.yaml`** — `packages/*` as workspaces.
 
-2. **`pnpm-workspace.yaml`** — declare `packages/*` as workspaces.
+3. **`turbo.json`** — `build` and `typecheck` with correct `dependsOn` and outputs (`dist/**`).
 
-3. **`turbo.json`** — configure `build` and `typecheck` with correct `dependsOn` and outputs (`dist/**`).
+4. **Root `tsconfig.json`** — `strict: true`, `noUncheckedIndexedAccess: true`, `target: ESNext`, `module: ESNext`, `moduleResolution: Bundler`, `esModuleInterop: true`, `skipLibCheck: true`, `declaration: true`, `declarationMap: true`.
 
-4. **Root `tsconfig.json`** — base shared by packages: `strict: true`, `noUncheckedIndexedAccess: true`, `target: ESNext`, `module: ESNext`, `moduleResolution: Bundler`, `esModuleInterop: true`, `skipLibCheck: true`, `declaration: true`, `declarationMap: true`. No `any`.
-
-5. **`packages/core/package.json`** — name `@archmap/core`, version `0.1.0`, `type: module`, exports pointing to `dist/index.js`, build/typecheck scripts. Add a `"files"` allowlist: `["dist", "templates", "wasm", "README.md", "LICENSE"]`. This is a critical npm best practice — prevents accidentally shipping scratch files, `.env`, etc.
+5. **`packages/core/package.json`** — name `@archmap/core`, version `0.1.0`, `type: module`, exports → `dist/index.js`, build/typecheck scripts. `"files": ["dist", "templates", "wasm", "README.md", "LICENSE"]`.
 
 6. **`packages/core/tsconfig.json`** — extends root, `include: ["src"]`, `outDir: "dist"`.
 
 7. **`packages/core/tsup.config.ts`** — entry `src/index.ts`, format `esm`, `dts: true`, `clean: true`, `sourcemap: true`.
 
-8. **`packages/cli/package.json`** — name `archmap`, version `0.1.0`, `type: module`, `bin: { archmap: "dist/index.js" }`, dependency on `@archmap/core: workspace:*`, build/typecheck scripts. `"files"` allowlist: `["dist", "README.md", "LICENSE"]`.
+8. **`packages/cli/package.json`** — name `archmap`, version `0.1.0`, `type: module`, `bin: { archmap: "dist/index.js" }`, dep on `@archmap/core: workspace:*`, build/typecheck scripts. `"files": ["dist", "README.md", "LICENSE"]`.
 
 9. **`packages/cli/tsconfig.json`** — extends root, `include: ["src"]`.
 
 10. **`packages/cli/tsup.config.ts`** — entry `src/index.ts`, format `esm`, `dts: false`, `banner: { js: "#!/usr/bin/env node" }`, `clean: true`.
 
-After wiring, run `pnpm install`, `pnpm build`, `pnpm typecheck` locally. Explain in the PR description any non-obvious choice (e.g. why `moduleResolution: Bundler` over `NodeNext`, why the specific `files` allowlist — answer: it prevents "works on my machine" bugs where you accidentally rely on a file that's in your local workspace but not in the published tarball).
+After wiring, verify `pnpm install && pnpm build && pnpm typecheck` all pass. Explain in the PR body any non-obvious choice (e.g. `moduleResolution: Bundler` vs `NodeNext`).
 
-PR title `chore: wire up pnpm workspace + turborepo + tsconfig`.
+PR title: `chore: wire up pnpm workspace + turborepo + tsconfig`.
 
 ---
 
 ## S2 — `chore: set up biome + husky + lint-staged`
 
 - **Branch:** `chore/lint-and-hooks`
-- **Parallelizable:** no — depends on S1
+- **Parallelizable:** no
 - **Depends on:** S1
-
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/lint-and-hooks`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
 
 Configure Biome and pre-commit hooks.
 
-1. **`biome.json`** at root. Formatter (2-space indent, single quotes, semicolons as-needed, trailing commas `all`, 100 char line width). Linter (recommended + `correctness/noUnusedImports`, `suspicious/noExplicitAny` as error, `style/useImportType` as error). Exclude `dist/**`, `node_modules/**`, `templates/**`, `*.md`.
+1. **`biome.json`:** formatter (2-space indent, single quotes, semicolons as-needed, trailing commas `all`, 100 char line width). Linter (recommended + `correctness/noUnusedImports`, `suspicious/noExplicitAny` error, `style/useImportType` error). Exclude `dist/**`, `node_modules/**`, `templates/**`, `*.md`.
 
-2. **Husky install:**
-   - `"prepare": "husky"` in root `package.json`.
-   - `pnpm install` so Husky initializes.
-   - `.husky/pre-commit` containing `pnpm lint-staged`.
+2. **Husky:** add `"prepare": "husky"` to root `package.json`, run `pnpm install`, create `.husky/pre-commit` with `pnpm lint-staged`.
 
-3. **`lint-staged` config in root `package.json`:**
+3. **`lint-staged` in root `package.json`:**
    ```json
    "lint-staged": {
      "*.{ts,tsx,js,jsx,json}": ["biome check --write --no-errors-on-unmatched"]
    }
    ```
 
-4. **Verify:** touch a TS file with deliberately ugly formatting, stage, commit — Husky reformats and commits cleanly. Unstage and delete the test change before finishing.
+4. **Verify** with a dummy commit: make an ugly-formatted TS file, stage, commit — Husky should reformat and commit clean. Undo the test change before finishing.
 
-PR title `chore: set up biome + husky + lint-staged`.
+PR title: `chore: set up biome + husky + lint-staged`.
 
 ---
 
@@ -206,23 +275,13 @@ PR title `chore: set up biome + husky + lint-staged`.
 - **Parallelizable:** yes (after S2)
 - **Depends on:** S1
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/add-changesets`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Set up Changesets for versioning.
-
-1. Run `pnpm changeset init` — creates `.changeset/config.json`.
-2. Edit: `access: "public"`, `baseBranch: "main"`, `changelog: "@changesets/cli/changelog"`.
-3. Add a placeholder initial changeset in `.changeset/` describing "initial v0.1.0 scaffolding" as a minor change for both `@archmap/core` and `archmap`.
+1. `pnpm changeset init` — creates `.changeset/config.json`.
+2. Edit config: `access: "public"`, `baseBranch: "main"`, `changelog: "@changesets/cli/changelog"`.
+3. Add a placeholder `.changeset/*.md` for "initial v0.1.0 scaffolding", minor bump for both `@archmap/core` and `archmap`.
 4. Confirm scripts in root `package.json`: `"changeset": "changeset"`, `"changeset:version": "changeset version && pnpm install --lockfile-only"`.
-5. Document the v0.2 release flow in the PR description.
+5. In the PR body, describe the v0.2 release flow (no release workflow in v0.1 yet).
 
-No GitHub Actions release workflow yet — that's v0.2 work.
-
-PR title `chore: add changesets`.
+PR title: `chore: add changesets`.
 
 ---
 
@@ -232,32 +291,19 @@ PR title `chore: add changesets`.
 - **Parallelizable:** yes (after S2)
 - **Depends on:** S1, S2
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/ci-workflow`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Create `.github/workflows/ci.yml`. Primary defense against platform-specific bugs — tested on three OSes.
 
-Create `.github/workflows/ci.yml`. Runs on every PR and push to `main`. **This is the primary defense against "works on my machine" bugs** — testing on three OSes means a Windows-only issue is caught in CI, not by a user.
+**`lint` job** (`ubuntu-latest`): checkout, setup pnpm (`pnpm/action-setup` pinned by version or SHA), setup Node from `.nvmrc` with `cache: 'pnpm'`, `pnpm install --frozen-lockfile`, `pnpm biome:check`.
 
-Jobs:
+**`build` job** (matrix: `ubuntu-latest`, `macos-latest`, `windows-latest`, `fail-fast: false`): same setup, `pnpm typecheck`, `pnpm build`.
 
-1. **`lint`** — runs once on `ubuntu-latest`. Steps: checkout, setup pnpm (via `pnpm/action-setup` pinned by SHA or version, not `@latest`), setup Node from `.nvmrc` with `cache: 'pnpm'`, `pnpm install --frozen-lockfile`, `pnpm biome:check`. Separate from build because fast feedback on style matters and shouldn't be blocked by slow builds.
+Workflow-level `concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }`.
 
-2. **`build`** — matrix over `ubuntu-latest`, `macos-latest`, `windows-latest`. Steps: same setup, `pnpm typecheck`, `pnpm build`. `fail-fast: false` so failures on all three platforms surface at once instead of bailing on the first.
+Do not matrix over Node versions. Do not add a release workflow. Do not add caching beyond what `setup-node` provides.
 
-Workflow-level concurrency: `concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }` — cancel in-flight runs when a new commit lands on the same branch.
+In the PR body, list the branch-protection rules Misbah needs to configure manually in repo Settings → Branches after this merges.
 
-Do not matrix over Node versions for v0.1. Do not add a release workflow. Do not add caching beyond `setup-node`.
-
-In the PR description, list the branch protection rules I need to configure manually:
-- Require a pull request before merging to `main`.
-- Require status checks: `lint`, `build (ubuntu-latest)`, `build (macos-latest)`, `build (windows-latest)`, CodeRabbit.
-- Require branches to be up to date before merging.
-- Do not allow force pushes or deletions.
-- Include administrators.
-
-PR title `chore: add CI workflow with OS matrix`.
+PR title: `chore: add CI workflow with OS matrix`.
 
 ---
 
@@ -267,29 +313,23 @@ PR title `chore: add CI workflow with OS matrix`.
 - **Parallelizable:** yes (after S1)
 - **Depends on:** S1
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/coderabbit-config`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Create `.coderabbit.yml` at the repo root. Look up the current CodeRabbit config schema at `coderabbit.ai/docs/getting-started/configure-coderabbit` before writing.
 
-Create `.coderabbit.yml` at repo root. Look up the current CodeRabbit config schema (`coderabbit.ai/docs/getting-started/configure-coderabbit`) before writing — the schema has evolved.
-
-Goals:
-
-- **Review profile:** `chill`. Focus on substantive issues, not style nits (Biome handles style).
+- **Review profile:** `chill`.
 - **Path-based instructions:**
-  - `packages/core/src/extractors/**`: "Review as a senior compiler/parser engineer. Flag any assumptions about AST node shape that aren't defensively handled. Flag any extractor that silently drops data instead of emitting a warning."
-  - `packages/core/src/renderers/**`: "Flag any XSS-unsafe string concatenation in HTML output. Flag inconsistencies in how the three renderers (html, markdown, json) handle the same graph data."
-  - `packages/cli/src/**`: "Flag any `process.exit` that doesn't print a clear error first. Flag hardcoded paths."
+  - `packages/core/src/extractors/**`: "Review as a senior compiler/parser engineer. Flag assumptions about AST node shape that aren't defensively handled. Flag silent data-drops."
+  - `packages/core/src/renderers/**`: "Flag XSS-unsafe string concatenation in HTML output. Flag inconsistencies between html/markdown/json renderers."
+  - `packages/cli/src/**`: "Flag `process.exit` without a clear error first. Flag hardcoded paths."
   - `.github/workflows/**`: "Flag any action pinned to `@latest` or `@main` instead of a version or SHA."
 - **Ignore paths:** `dist/**`, `**/*.md`, `templates/**`, `.changeset/**`.
 - **Tone:** professional, terse, no emojis.
-- **Custom system prompt addendum:** "This is archmap, a CLI for static codebase analysis. Reviews should prioritize: (1) architectural consistency across the monorepo, (2) defensive handling of parser failures and malformed input, (3) reusable patterns — if similar logic appears in multiple files, flag it, (4) deprecated Node or npm APIs, (5) inconsistencies with `docs/archmap-instructions.md`. Assume the reviewer is a senior FAANG engineer with 40+ years of experience — pattern recognition and architectural taste matter more than line-by-line nits."
+- **Custom prompt addendum:** "This is archmap, a CLI for static codebase analysis. Prioritize: (1) architectural consistency across the monorepo, (2) defensive handling of parser failures, (3) reusable patterns, (4) deprecated Node or npm APIs, (5) inconsistencies with `docs/archmap-instructions.md`. Assume the reviewer is a senior FAANG engineer — pattern recognition matters more than line-by-line nits."
 
-Do not enable auto-approval. Do not enable summary comments on every PR. Do enable inline comments.
+No auto-approval. No summary comments on every PR. Inline comments enabled.
 
-PR title `chore: add CodeRabbit config`.
+**Note for the PR body:** CodeRabbit's free tier only activates on public repos. If the repo is still private at merge time, CodeRabbit won't run on PRs yet — but the config is ready for when Misbah flips the repo public.
+
+PR title: `chore: add CodeRabbit config`.
 
 ---
 
@@ -298,32 +338,22 @@ PR title `chore: add CodeRabbit config`.
 - **Branch:** `docs/v0-1-readme`
 - **Parallelizable:** yes (after S1)
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `docs/v0-1-readme`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Write `README.md` at repo root. Read `docs/archmap-instructions.md` first.
 
-Write `README.md` at repo root. Read `docs/archmap-instructions.md` first — the README must be consistent with it.
-
-Structure:
-
-1. Title `# archmap`. Tagline: "see your codebase's architecture — open source, local-first, AI-agent-friendly."
-2. 3–4 sentence paragraph on what archmap is and why it exists. Mention: parses real code with tree-sitter, emits both interactive HTML and agent-readable `archmap.md`, local-first, MIT.
-3. **Install** — v0.1 commands (clone + pnpm install + pnpm build + pnpm link --global).
-4. **Usage** — the terminal output block from the instructions.
+1. `# archmap` + tagline: "see your codebase's architecture — open source, local-first, AI-agent-friendly."
+2. 3–4 sentences on what archmap is and why. Mention tree-sitter, `archmap.md`, local-first, MIT.
+3. **Install** — v0.1 commands (clone + `pnpm install` + `pnpm build` + `pnpm link --global`).
+4. **Usage** — terminal output block from the instructions doc.
 5. **What archmap generates** — three bullets (HTML, markdown, JSON).
-6. **Why `archmap.md`?** — emphasize agent-readable as the key differentiator.
+6. **Why `archmap.md`?** — agent-readable differentiator.
 7. **Language support** — full vs basic.
-8. **Roadmap** — condensed v0.2 → v0.5.
-9. **Contributing** — link to `docs/archmap-instructions.md`, mention branch naming and conventional commits for agents.
+8. **Roadmap** — v0.2 → v0.5 condensed.
+9. **Contributing** — link to `docs/archmap-instructions.md`.
 10. **License** — `MIT. See [LICENSE](./LICENSE).`
 
-Developer-focused, concise, no marketing fluff. No emoji in headings. Under ~150 lines.
+Under 150 lines. No badges. No screenshots. No `npx archmap` (not available in v0.1).
 
-Do NOT include: badges, screenshots (no report to screenshot yet), hosted demo links, `npx archmap` (not in v0.1), landing page link (the landing page exists but we should wait until v0.1 ships to link it from the README, so the link leads somewhere useful).
-
-PR title `docs: write v0.1 README`.
+PR title: `docs: write v0.1 README`.
 
 ---
 
@@ -337,13 +367,7 @@ Sonnet session. Single task, blocking.
 - **Parallelizable:** no
 - **Depends on:** S1
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/graph-types`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Define the TypeScript interfaces representing the analysis graph. Every extractor produces nodes/edges, every renderer consumes this graph, so getting these types right up front prevents cascading changes later.
+Define TypeScript interfaces for the analysis graph. Every extractor produces nodes/edges, every renderer consumes this graph.
 
 Create `packages/core/src/graph/types.ts` exporting:
 
@@ -376,19 +400,19 @@ Create `packages/core/src/graph/types.ts` exporting:
 
 All fields required except `?`. Discriminated unions. No `any`. No `unknown` leaking.
 
-Export and re-export from `packages/core/src/index.ts`.
+Re-export from `packages/core/src/index.ts`.
 
 Also create `packages/core/src/graph/builder.ts` exporting `createEmptyGraph(project: { name: string; root: string }): AnalysisGraph` returning a zeroed graph.
 
-In the PR description: why discriminated unions, why `id` strings instead of object references, why `version: '0.1.0'` literal.
+In the PR body: why discriminated unions, why `id` strings instead of object references, why `version: '0.1.0'` literal.
 
-PR title `feat(core): scaffold graph types and shared interfaces`.
+PR title: `feat(core): scaffold graph types and shared interfaces`.
 
 ---
 
 # SESSION 4 — `Walker and simple renderers`
 
-Sonnet session. Four prompts in parallel worktrees.
+Sonnet session. Four parallel worktrees.
 
 ## S8 — `feat(core): file walker with gitignore support`
 
@@ -396,20 +420,11 @@ Sonnet session. Four prompts in parallel worktrees.
 - **Parallelizable:** yes
 - **Depends on:** S7
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/file-walker`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+`packages/core/src/walker.ts` exports `walkProject(root: string): Promise<DiscoveredFile[]>` where `DiscoveredFile` is `{ path: string; language: string; size: number }`.
 
-Implement file discovery in `packages/core/src/walker.ts`.
-
-Export `walkProject(root: string): Promise<DiscoveredFile[]>` where `DiscoveredFile` is `{ path: string; language: string; size: number }`.
-
-1. `globby` for recursive find.
-2. `.gitignore` via globby's `gitignore: true` (handles nested too).
-3. Additionally ignore: `node_modules/**`, `dist/**`, `.git/**`, `.turbo/**`, `.next/**`, `.vercel/**`, `coverage/**`, `*.min.js`, `*.min.css`, files > 1 MB.
-4. Language by extension:
+1. `globby` with `gitignore: true` (respects nested `.gitignore` too).
+2. Additionally ignore: `node_modules/**`, `dist/**`, `.git/**`, `.turbo/**`, `.next/**`, `.vercel/**`, `coverage/**`, `*.min.js`, `*.min.css`, files > 1 MB.
+3. Language by extension:
    - `.ts`, `.tsx` → `typescript`
    - `.js`, `.jsx`, `.mjs`, `.cjs` → `javascript`
    - `.py` → `python`
@@ -418,11 +433,11 @@ Export `walkProject(root: string): Promise<DiscoveredFile[]>` where `DiscoveredF
    - `.cpp`, `.cc`, `.cxx`, `.hpp`, `.h` → `cpp`
    - `.java` → `java`
    - Else → skip.
-5. Sort by path (deterministic).
+4. Sort by path (deterministic).
 
 Pure function. Export from `packages/core/src/index.ts`.
 
-PR title `feat(core): file walker with gitignore support`.
+PR title: `feat(core): file walker with gitignore support`.
 
 ---
 
@@ -432,21 +447,15 @@ PR title `feat(core): file walker with gitignore support`.
 - **Parallelizable:** yes
 - **Depends on:** S7
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/json-renderer`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Write `packages/core/src/renderers/json.ts` exporting `renderJson(graph: AnalysisGraph): string`.
+`packages/core/src/renderers/json.ts` exports `renderJson(graph: AnalysisGraph): string`.
 
 1. 2-space pretty-printed JSON.
-2. Sort object keys deterministically — byte-identical output on same input. Use `json-stable-stringify` (add as dep) or write ~20-line recursive helper. Justify in PR.
-3. Arrays stay in original (meaningful) order.
+2. Deterministic key sorting — byte-identical output on same input. Use `json-stable-stringify` or write ~20-line recursive helper. Justify in PR body.
+3. Arrays stay in original order.
 
 Export from `packages/core/src/index.ts`.
 
-PR title `feat(core): JSON renderer`.
+PR title: `feat(core): JSON renderer`.
 
 ---
 
@@ -456,21 +465,15 @@ PR title `feat(core): JSON renderer`.
 - **Parallelizable:** yes
 - **Depends on:** S7
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/markdown-renderer`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Write `packages/core/src/renderers/markdown.ts` exporting `renderMarkdown(graph: AnalysisGraph, version: string): string`. Output follows `docs/archmap-instructions.md` § "The archmap.md Artifact" exactly:
+`packages/core/src/renderers/markdown.ts` exports `renderMarkdown(graph: AnalysisGraph, version: string): string`. Output follows `docs/archmap-instructions.md` § "The archmap.md Artifact" exactly:
 
 1. `# <project name>`
-2. 1–2 sentence factual headline summary from the graph.
-3. `## Stats` — files, modules, routes, models, dependencies.
+2. 1–2 sentence factual summary from the graph.
+3. `## Stats` — files, modules, routes, models, deps.
 4. `## System architecture` — Mermaid fenced block.
 5. `## Data flow` — one Mermaid sequence diagram per entry point, `### <label>` subheadings.
 6. `## Schema` — Mermaid `erDiagram`. If zero models, "No database models detected."
-7. `## API surface` — markdown table (Method, Path, Handler, Auth, Validation). If zero routes, "No API routes detected."
+7. `## API surface` — markdown table. If zero routes, "No API routes detected."
 8. `## Key files` — bulleted list grouped by role.
 9. `## Dependencies` — `### Production` and `### Development`.
 10. Footer: `*generated by archmap v{version} at {ISO}*`
@@ -485,11 +488,11 @@ Simple for v0.1:
 - Data flow HTTP route: `Client → Handler → Service(s) → Models`.
 - ERD: one entity per `ModelNode`, relationships from `fields[].references`.
 
-No style theming in Mermaid source itself — HTML report injects themes. Agents use their own themes for `archmap.md`.
+No style theming in Mermaid source itself — HTML report injects themes.
 
 Export both from `packages/core/src/index.ts`.
 
-PR title `feat(core): markdown + mermaid renderers`.
+PR title: `feat(core): markdown + mermaid renderers`.
 
 ---
 
@@ -499,20 +502,14 @@ PR title `feat(core): markdown + mermaid renderers`.
 - **Parallelizable:** yes
 - **Depends on:** S7
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/dep-extractor`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Write `packages/core/src/extractors/config.ts` exporting:
+`packages/core/src/extractors/config.ts` exports:
 - `extractDependencies(projectRoot: string): Promise<DependencySpec[]>`
 - `extractProjectMeta(projectRoot: string): Promise<{ name: string }>`
 
 `extractDependencies`:
 1. Read `<root>/package.json`. Missing → return `[]`.
 2. Parse safely — malformed → log Warning, return `[]`.
-3. `dependencies`, `peerDependencies`, `optionalDependencies` → `DependencySpec` with `dev: false`.
+3. `dependencies`, `peerDependencies`, `optionalDependencies` → `dev: false`.
 4. `devDependencies` → `dev: true`.
 5. `version` is the raw spec string.
 6. Dedupe (prod wins on collision).
@@ -522,81 +519,72 @@ Write `packages/core/src/extractors/config.ts` exporting:
 
 Export from `packages/core/src/index.ts`.
 
-PR title `feat(core): dependency extractor from package.json`.
+PR title: `feat(core): dependency extractor from package.json`.
 
 ---
 
 # SESSION 5 — `Landing page prep for Claude Design`
 
-The landing page is built in **Claude Design**, not Claude Code. Claude Design is a canvas-first environment for producing polished web mocks with heavy use of SVG/animation/motion — the right tool for a marketing page. Vercel deployment is manual via the Vercel dashboard (no config committed).
-
-This session has one Claude Code prep prompt and one human-side workflow you follow yourself.
+The landing page is built in **Claude Design**, not Claude Code. This session has one Claude Code prep prompt; the actual page is generated in a Claude Design session you run manually.
 
 ## S13 — `chore: website scaffold + Claude Design prep notes`
 
 - **Branch:** `chore/website-scaffold`
-- **Parallelizable:** yes (independent of other sessions)
+- **Parallelizable:** yes
 - **Depends on:** S1
 - **Model:** Sonnet
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/website-scaffold`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Prepare the `website/` folder for a later Claude Design session. Do NOT write the landing page itself.
 
-The landing page will be designed in Claude Design, not generated here. Your job in this prompt is preparation and scaffolding only. Do NOT write the landing page content itself.
+1. **Placeholder `website/index.html`:** one line `<h1>archmap — coming soon</h1>` with minimal inline dark-background styles. Vercel deploys this as the initial placeholder.
 
-Tasks:
-
-1. **Placeholder `website/index.html`** — one line: `<h1>archmap — coming soon</h1>` with minimal inline dark-background styles. This exists so Vercel has something to deploy against when the Vercel project is first set up. The real page replaces this later.
-
-2. **Create `website/README.md`** — short operator-facing notes explaining:
+2. **`website/README.md`** — operator notes:
    - This folder contains the `archmap.dev` landing page, generated in Claude Design.
    - Deployment is manual via the Vercel dashboard (no `vercel.json`, no CI workflow).
-   - To update: open Claude Design, generate new HTML/CSS/JS, paste into `website/`, commit, push, Vercel auto-deploys the preview on the PR and the production deploy on merge to main.
-   - The `landing-effects` npm package (github.com/Dhravya/landing-effects) provides the ASCII renderer and pixel-reveal effects used in the hero. Install instructions: `npm i landing-effects`, then `import { createPixelReveal } from 'landing-effects'`.
-   - Two SVG animation patterns to prefer from supermemoryai/skills/svg-animations: stroke-draw (logo/icons) and pulse (dots/status indicators). SMIL animations preferred over CSS keyframes so SVGs work when loaded via `<img>`.
+   - To update: open Claude Design, generate new HTML/CSS/JS, paste into `website/`, commit, push. Vercel auto-deploys previews on PRs and production on merge to main.
+   - External deps: `landing-effects` (github.com/Dhravya/landing-effects, `npm i landing-effects`) provides the ASCII renderer and `createPixelReveal` effect for the hero.
+   - SVG animation patterns: prefer stroke-draw and pulse effects from supermemoryai/skills/svg-animations. SMIL > CSS keyframes when SVGs might be loaded via `<img>`.
 
-3. **Create `docs/landing-page-prompt.md`** — a ready-to-paste brief for Claude Design. This is the prompt **you** (Misbah) will paste into Claude Design later. Content it must contain:
+3. **`docs/landing-page-prompt.md`** — ready-to-paste brief for Claude Design. Contents:
 
-   - **Context:** "I'm building archmap, an open source CLI tool that analyzes codebases and generates an interactive HTML report plus an agent-readable markdown summary. Full project instructions are in the attached `docs/archmap-instructions.md`. I need a single-page landing site for `archmap.dev`."
+   **Context:** "I'm building archmap, an open-source CLI that analyzes codebases and generates an interactive HTML report plus an agent-readable markdown summary. Full project instructions are in the attached `docs/archmap-instructions.md`. I need a single-page landing site for `archmap.dev`."
 
-   - **Aesthetic references:** "Look at supermemory.ai, cluely.com, mintlify.com, raycast.com. Minimal, typography-forward, generous whitespace. No gradients, glassmorphism, neon, or glow. Purple `#6c5ce7` as the only accent color, used sparingly — hero CTA and one or two emphasis points, never default fill. JetBrains Mono for code/wordmark, Inter or DM Sans for body. Light AND dark mode both first-class; toggle in top nav; respects `prefers-color-scheme`; persists in `localStorage`."
+   **Before building:** "Install the skill at https://github.com/supermemoryai/skills/tree/main/svg-animations before we begin. Use these patterns throughout the build (stroke-draw, SMIL animations, shape morphing, pulsing glows)."
 
-   - **Cross-reference the skills:** Instruct Claude Design to install the `svg-animations` skill from `https://github.com/supermemoryai/skills/tree/main/svg-animations` at session start — that SKILL.md teaches it to produce hand-crafted SMIL + CSS SVG animations (stroke-draw, shape morphing, wave effects, pulsing glows, animated checkmarks). Also instruct it to incorporate `landing-effects` (`npm i landing-effects`, github.com/Dhravya/landing-effects) for the hero — specifically the `createPixelReveal` effect for a hero image, with `glitchRegion: 1/3`. The hero image itself should be a stylized ASCII/glyph rendering of an architecture diagram (circles + connecting lines) so it reinforces what the tool does.
+   **Aesthetic:** "Look at supermemory.ai, cluely.com, mintlify.com, raycast.com. Minimal, typography-forward, generous whitespace. No gradients, glassmorphism, neon, or glow. Purple `#6c5ce7` as the only accent color, used sparingly — hero CTA and one or two emphasis points. JetBrains Mono for code/wordmark, Inter or DM Sans for body. Light AND dark mode both first-class; toggle in top nav; respects `prefers-color-scheme`; persists in `localStorage`."
 
-   - **Positioning tone** (from Dhravya's rebuild thread): Cohesive positioning is more important than pretty design. Say clearly "here's what archmap does." No marketing speak. State the problem, state the solution, show the output. Target audience: developers who use AI coding assistants.
+   **Hero:** "Use the `landing-effects` npm package (github.com/Dhravya/landing-effects). Import `createPixelReveal` for a canvas hero element with `glitchRegion: 1/3`. The hero image should be a stylized ASCII/glyph rendering of an architecture diagram (circles + connecting lines) so it reinforces what the tool does."
 
-   - **Structure to hit** (adapted from what I've specified in this document):
-     1. Top nav — `archmap` wordmark (JetBrains Mono), theme toggle, GitHub link (github.com/MisbahAN/archmap).
-     2. Hero — one-line headline, two-line subhead, terminal block showing the `$ archmap` CLI output (exact text in `docs/archmap-instructions.md` § CLI Output UX). Two CTAs: "Install" (primary, purple) and "Star on GitHub" (secondary, outline). Include a pixel-reveal hero image/canvas to the right.
-     3. The problem — two sentences. "AI writes your code. Does your AI assistant understand the architecture? Right now, it doesn't — it just greps."
-     4. What archmap does — three columns, no cards, just typography + subtle dividers. One short paragraph per column: (a) parses real code with tree-sitter, (b) generates four diagram layers, (c) emits `archmap.md` that AI coding assistants read automatically.
-     5. The `archmap.md` differentiator — the single most important section. Two-column "Without archmap.md" vs "With archmap.md in your repo root" narrative, with a ~30–40 line syntax-highlighted mock of what `archmap.md` contains (header + ```` ```mermaid ``` ```` fenced block + API surface table).
-     6. Comparison table — 5 rows × 4 columns. archmap vs GitDiagram vs Swark vs CodeViz. Criteria: Parses real code (not file trees), Multiple diagram layers, Agent-readable output, Works locally, Open source / free. Use ✓ / ✗ / "partial".
-     7. Installation — code block with v0.1 commands (clone + pnpm install + pnpm build + pnpm link --global). Below, dimmed-out block labeled "coming in v0.2" showing `npx archmap`.
-     8. Screenshots — two placeholder `<div>`s side-by-side for light + dark mode report previews. Correct aspect ratio, labeled, HTML comment telling future-me to replace with real screenshots.
-     9. Footer — GitHub link, MIT license, "built by @MisbahAN", year.
+   **Positioning philosophy** (from Dhravya Shah's supermemory rebuild thread): "Cohesive positioning is more important than pretty design in early days. Say clearly 'here's what archmap does.' No marketing speak. State the problem, state the solution, show the output. Target audience: developers who use AI coding assistants."
 
-   - **Accessibility + responsiveness:** semantic HTML, aria labels on theme toggle, sufficient contrast both modes, keyboard-focusable everything. Must render correctly at 375px, 768px, 1280px, 1920px. No horizontal scroll at any width.
+   **Sections:**
+   1. Top nav — `archmap` wordmark (JetBrains Mono), theme toggle, GitHub link (github.com/MisbahAN/archmap).
+   2. Hero — one-line headline, two-line subhead, terminal block showing `$ archmap` output (exact text from `docs/archmap-instructions.md` § CLI Output UX). Two CTAs: "Install" (primary purple), "Star on GitHub" (secondary outline). Pixel-reveal canvas to the right.
+   3. The problem — two sentences. "AI writes your code. Does your AI assistant understand the architecture? Right now, it doesn't — it just greps."
+   4. What archmap does — three columns (no cards, typography + subtle dividers): parses real code with tree-sitter, generates four diagram layers, emits `archmap.md`.
+   5. The `archmap.md` differentiator — two-column narrative + ~30–40 line syntax-highlighted mock of `archmap.md` content (header + ```` ```mermaid ```` fenced block + API surface table). This is the most important section on the page.
+   6. Comparison table — archmap vs GitDiagram vs Swark vs CodeViz. Rows: Parses real code (not file trees), Multiple diagram layers, Agent-readable output, Works locally, Open source / free. Use ✓ / ✗ / "partial".
+   7. Installation — v0.1 commands (clone + pnpm install + pnpm build + pnpm link). Below, dimmed "coming in v0.2" block with `npx archmap`.
+   8. Screenshots — two placeholder divs side-by-side (light + dark mode report previews). HTML comment: "replace with real screenshots once v0.1 generates a report."
+   9. Footer — GitHub link, MIT license, "built by @MisbahAN", year.
 
-   - **Deliverable:** one or two files (`website/index.html`, optionally `website/styles.css`). Plus any JS needed for the pixel-reveal hero and theme toggle. No build step. External deps: Google Fonts for the typefaces; `landing-effects` via CDN or as a local bundled file (the npm package doesn't need a build step — a single script import is fine).
+   **Accessibility:** semantic HTML, aria labels on the theme toggle, sufficient contrast in both modes, keyboard-focusable.
+   **Responsiveness:** correct at 375px, 768px, 1280px, 1920px. No horizontal scroll at any width.
+   **Deliverable:** `website/index.html`, optionally `website/styles.css`, plus any JS for pixel-reveal + theme toggle. No build step.
 
-4. **Do NOT commit** any landing page HTML content itself, the `landing-effects` package, or any other dependency. This prompt produces: the placeholder HTML, the `website/README.md`, and the `docs/landing-page-prompt.md`. That's it.
+4. **Do NOT commit** landing page HTML content, the `landing-effects` package, or any framework dependency. This task only produces: the placeholder HTML, `website/README.md`, `docs/landing-page-prompt.md`.
 
-5. **In the PR description**, include the exact manual Vercel setup steps I need to follow (I'll do this via the Vercel dashboard, not automation):
+5. **In the PR body**, include the exact manual Vercel setup steps:
    - Sign in at vercel.com with GitHub.
    - Add New → Project → Import `MisbahAN/archmap`.
    - Root directory: `website/`.
    - Framework preset: "Other".
-   - Build command: (leave empty — static site).
-   - Output directory: (leave empty — serves the folder as-is).
+   - Build command + Output directory: leave empty.
    - Click Deploy.
-   - After first deploy, go to Settings → Domains → add `archmap.dev` (buy the domain first at Namecheap/Cloudflare/Porkbun if not already owned). Follow the DNS instructions Vercel gives.
-   - Settings → Git → confirm "Production Branch" is `main` and "Preview Deployments" is enabled on all branches. This is the default.
+   - Settings → Domains → add `archmap.dev` (buy the domain first at Cloudflare/Namecheap/Porkbun if not already owned). Follow the DNS instructions Vercel gives.
+   - Settings → Git → confirm "Production Branch" is `main` and preview deployments enabled on all branches (default).
 
-PR title `chore: website scaffold + Claude Design prep notes`.
+PR title: `chore: website scaffold + Claude Design prep notes`.
 
 ---
 
@@ -604,22 +592,20 @@ PR title `chore: website scaffold + Claude Design prep notes`.
 
 After S13 merges:
 
-1. Open **Claude Design** (claude.ai → Create → Design, or whatever the current entry point is).
-2. Before anything else, tell Claude Design to install the skill: `Please install the skill at https://github.com/supermemoryai/skills/tree/main/svg-animations before we begin. Use these patterns throughout the build.`
-3. Paste the contents of `docs/landing-page-prompt.md` from your repo.
+1. Open Claude Design (claude.ai → Create → Design).
+2. First message: `Please install the skill at https://github.com/supermemoryai/skills/tree/main/svg-animations before we begin.`
+3. Paste the contents of `docs/landing-page-prompt.md`.
 4. Attach `docs/archmap-instructions.md` for context.
-5. Iterate. Expect 3–5 rounds. Focus on: the hero (pixel-reveal effect working well), the `archmap.md` differentiator section (this is the single most important visual asset on the page), and the light/dark toggle.
-6. When the design is final, copy the generated HTML/CSS/JS into `website/` on a branch named `feature/landing-page`. Commit with `feat(website): build archmap.dev landing page`. Open a PR.
-7. Vercel automatically builds a preview of the PR. Verify it looks right on the preview URL at all four breakpoints (375, 768, 1280, 1920).
-8. Merge. Vercel auto-promotes to production at `archmap.dev`.
-
-No Claude Code involvement in steps 1–7. Claude Code only scaffolds via S13.
+5. Iterate 3–5 rounds. Focus on: the hero (pixel-reveal working well), the `archmap.md` differentiator section, the light/dark toggle.
+6. When the design is final, create branch `feature/landing-page` in your repo, drop the Claude Design output into `website/`, commit as `feat(website): build archmap.dev landing page`, push, open a PR manually (this is the one case where you open the PR yourself).
+7. Vercel builds a preview of the PR. Verify at all four breakpoints.
+8. Merge. Vercel promotes to production at `archmap.dev`.
 
 ---
 
 # SESSION 6 — `Parser infrastructure`
 
-Opus for O1, Sonnet for S11. Two separate Claude Code sessions because models differ.
+Opus for O1, Sonnet for S11. Two separate sessions because the models differ.
 
 ## O1 — `feat(core): web-tree-sitter parser infrastructure`
 
@@ -628,87 +614,75 @@ Opus for O1, Sonnet for S11. Two separate Claude Code sessions because models di
 - **Depends on:** S1, S7
 - **Model:** Opus
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/parser-infra`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Set up the tree-sitter layer.
 
-Set up the tree-sitter layer. Foundational and subtle.
-
-1. **Dependency:** add `web-tree-sitter`. WASM only — see `docs/archmap-instructions.md` Tech Stack. Decide how to distribute grammar WASM:
-   - Ship `.wasm` files in `packages/core/wasm/` (include in `files` allowlist).
-   - Download on first run (requires network — bad for airgapped).
+1. **Dependency:** add `web-tree-sitter`. WASM only (see `docs/archmap-instructions.md` Tech Stack). Decide grammar WASM distribution:
+   - Ship `.wasm` in `packages/core/wasm/` (include in `files` allowlist).
+   - Download on first run (bad for airgapped).
    - Peer-depend on grammar packages.
 
-   Pick one, justify. I lean toward bundling.
+   Justify your choice. Leaning toward bundling.
 
-2. **Loader:** `packages/core/src/parsers/loader.ts` exports:
+2. **Loader `packages/core/src/parsers/loader.ts`:**
    - `initParsers(): Promise<void>` — called once per process, memoized.
    - `parse(file: DiscoveredFile): Promise<{ tree: Tree; source: string } | { error: Warning }>` — read + parse + return, or Warning.
 
-3. **Language dispatch:** map `file.language` → `Language` WASM.
+3. **Language dispatch:** `file.language` → `Language` WASM.
 
-4. **Error handling:** parse fail → `{ error: Warning }` kind `parse-error`. Unsupported → kind `unsupported-language`.
+4. **Error handling:** parse fail → `parse-error`. Unsupported → `unsupported-language`.
 
-5. **Syntax-error tolerance:** tree-sitter produces trees even for broken code (ERROR nodes). Don't treat ERROR nodes as full failure — extractors handle gracefully. Only return `parse-error` if tree-sitter throws or returns no tree.
+5. **Syntax-error tolerance:** tree-sitter produces trees with ERROR nodes for broken code. Don't treat ERROR nodes as full failure — extractors handle gracefully. Only `parse-error` if tree-sitter throws or returns no tree.
 
-6. **Per-language stubs:** `parsers/typescript.ts`, `python.ts`, `go.ts`, `csharp.ts`, `cpp.ts`, `java.ts`. Each delegates to loader. Organizational consistency.
+6. **Per-language stubs:** `parsers/typescript.ts`, `python.ts`, `go.ts`, `csharp.ts`, `cpp.ts`, `java.ts`. Each delegates to loader.
 
 7. **Performance:** `initParsers` memoized, safe to call repeatedly.
 
-PR description explains: WASM distribution strategy chosen, concurrency strategy (pool vs spawn), known limitations (no incremental parsing, reparse every file).
+In the PR body: WASM strategy chosen, concurrency strategy (pool vs spawn), known limitations.
 
-PR title `feat(core): web-tree-sitter parser infrastructure`.
+PR title: `feat(core): web-tree-sitter parser infrastructure`.
 
 ---
 
 ## S11 — `feat(core): import extractor for TS/JS`
 
 - **Branch:** `feature/ts-import-extractor`
-- **Parallelizable:** no (after O1)
+- **Parallelizable:** no
 - **Depends on:** O1
 - **Model:** Sonnet
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/ts-import-extractor`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Write `packages/core/src/extractors/imports.ts` exporting `extractImports(file: DiscoveredFile, ast: Tree, source: string): ImportEdge[]`.
+`packages/core/src/extractors/imports.ts` exports `extractImports(file: DiscoveredFile, ast: Tree, source: string): ImportEdge[]`.
 
 TS/JS patterns:
 1. `import X from 'foo'` — static
 2. `import { X, Y } from 'foo'` — named
 3. `import * as X from 'foo'` — namespace
 4. `import 'foo'` — side-effect
-5. `import type { X } from 'foo'` — type-only (tracked, classified `static`)
+5. `import type { X } from 'foo'` — type-only (classified `static`)
 6. `const X = require('foo')` → `kind: 'require'`
 7. `import('foo')` → `kind: 'dynamic'`
 
-Relative imports (`./foo`, `../foo`) resolve to absolute paths within project. Skip `tsconfig paths` for v0.1.
+Relative imports resolve to absolute paths within the project. Skip `tsconfig paths` for v0.1.
 
-Bare specifiers (`express`, `react`) do NOT create `ImportEdge` — they're tracked as external `DependencySpec[]`.
+Bare specifiers do NOT create `ImportEdge` — they're in `DependencySpec[]`.
 
-Tree-sitter queries. Handle:
+Handle:
 - Path resolves to directory → try `index.ts`, `index.js`.
 - No extension → try `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`.
-- No resolution → log Warning `extractor-failure`, skip edge.
+- No resolution → log `Warning` kind `extractor-failure`, skip edge.
 
-Python/Go/C#/C++/Java: minimal extractors for `import`, `from ... import`, `#include`, `using`, `package`. Acceptable to miss edges for v0.1 basic languages.
+Python/Go/C#/C++/Java: minimal extractors for `import`, `from ... import`, `#include`, `using`, `package`. Acceptable to miss edges.
 
-Dispatch based on `file.language`.
+Dispatch by `file.language`.
 
-PR description: query approach, known-unsupported cases (dynamic `require(variable)`, conditional imports).
+In the PR body: query approach, known-unsupported cases.
 
-PR title `feat(core): import extractor for TS/JS`.
+PR title: `feat(core): import extractor for TS/JS`.
 
 ---
 
 # SESSION 7 — `Route and model extraction`
 
-Opus session. Single task — the hardest extractor work in v0.1.
+Opus session. The hardest extractor work in v0.1.
 
 ## O2 — `feat(core): route and model extractors for TS/JS`
 
@@ -717,36 +691,19 @@ Opus session. Single task — the hardest extractor work in v0.1.
 - **Depends on:** O1, S11
 - **Model:** Opus
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/route-model-extractors`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
 Write `packages/core/src/extractors/routes.ts` and `packages/core/src/extractors/models.ts`.
 
 ### Routes
 
-Export `extractRoutes(file: DiscoveredFile, ast: Tree, source: string): { routes: RouteNode[]; warnings: Warning[] }`.
+Export `extractRoutes(file, ast, source): { routes: RouteNode[]; warnings: Warning[] }`.
 
-Detect:
+**Express:** `app.get('/path', handler)`, `router.post('/path', middleware, handler)`, `app.all(...)`.
 
-**Express:**
-```ts
-app.get('/path', handler)
-router.post('/path', middleware, handler)
-app.all('/path', handler)
-```
+**Fastify:** `fastify.get('/path', { schema }, handler)`, `fastify.route({ method, url, handler })`.
 
-**Fastify:**
-```ts
-fastify.get('/path', { schema }, handler)
-fastify.route({ method: 'GET', url: '/path', handler })
-```
+**Next.js App Router:** files `app/**/route.{ts,tsx,js,jsx}` exporting `GET|POST|PUT|PATCH|DELETE|OPTIONS|HEAD`. Path from file path: `app/users/[id]/route.ts` → `/users/:id`.
 
-**Next.js App Router:** files `app/**/route.{ts,tsx,js,jsx}` exporting `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`, `HEAD`. Path from file path: `app/users/[id]/route.ts` → `/users/:id`.
-
-**Next.js Pages Router:** files under `pages/api/**`. Method from inspecting default export for `req.method === 'X'`. If absent, `ALL`.
+**Next.js Pages Router:** files under `pages/api/**`. Method from inspecting default export for `req.method === 'X'`. Absent → `ALL`.
 
 **Koa:** syntactically like Express; identify via imports (`koa-router` vs `express`).
 
@@ -755,55 +712,37 @@ For each route, `RouteNode`:
 - `path` as written
 - `handlerId` if handler references in-file or imported named function
 - `framework` inferred from imports
-- `auth` — scan for middleware names (`authenticate`, `requireAuth`, `isAuthenticated`, `passport.authenticate`)
-- `validation` — scan for Zod/Yup/Joi (`schema.parse()`, `z.object().parse()`)
+- `auth` — scan for `authenticate`, `requireAuth`, `isAuthenticated`, `passport.authenticate`
+- `validation` — scan for `schema.parse()`, `z.object().parse()`, Yup, Joi
 
 Log Warning if path is dynamic (`app.get(variable, handler)`) — skip but record.
 
 ### Models
 
-Export `extractModels(file: DiscoveredFile, ast: Tree, source: string): { models: ModelNode[]; warnings: Warning[] }`.
+Export `extractModels(file, ast, source): { models: ModelNode[]; warnings: Warning[] }`.
 
-**Prisma:** `.prisma` files. No mature tree-sitter grammar as of writing — verify current state. Regex-based parsing acceptable. Extract model definitions and fields.
+**Prisma:** `.prisma` files. Verify current tree-sitter grammar state — if immature, regex parsing acceptable. Extract models and fields.
 
-**Drizzle ORM:**
-```ts
-export const users = pgTable('users', {
-  id: serial('id').primaryKey(),
-  email: varchar('email', { length: 255 }).unique().notNull(),
-  orgId: integer('org_id').references(() => orgs.id),
-});
-```
-Detect `pgTable`, `mysqlTable`, `sqliteTable`. Variable name = model name, arg 1 = table name, arg 2 = fields. `.references()` for foreign keys.
+**Drizzle ORM:** detect `pgTable`, `mysqlTable`, `sqliteTable`. Variable name = model name, arg 1 = table name, arg 2 = fields. `.references()` for foreign keys.
 
-**TypeORM:**
-```ts
-@Entity()
-export class User {
-  @PrimaryGeneratedColumn()
-  id: number;
-  @Column()
-  email: string;
-}
-```
-Classes with `@Entity()`. `@Column`, `@PrimaryColumn`, `@PrimaryGeneratedColumn` properties. `@OneToMany`, `@ManyToOne`, `@ManyToMany` relationships.
+**TypeORM:** classes with `@Entity()`. `@Column`, `@PrimaryColumn`, `@PrimaryGeneratedColumn` properties. `@OneToMany`, `@ManyToOne`, `@ManyToMany` relationships.
 
 ### Both extractors
 
-- Defensive. Queries handle missing expected children.
+- Defensive. Handle missing expected children.
 - Never throw. Failures → Warnings.
-- AST node types, not exact text matches.
-- Long queries in `.query.ts` files next to extractor.
+- AST node types, not text matches.
+- Long queries in `.query.ts` files.
 
-PR description lists every detected pattern and every known-unsupported pattern.
+In the PR body: every detected pattern and every known-unsupported pattern.
 
-PR title `feat(core): route and model extractors for TS/JS`.
+PR title: `feat(core): route and model extractors for TS/JS`.
 
 ---
 
 # SESSION 8 — `Graph builder and HTML`
 
-Opus session. Two prompts serially.
+Opus session. Two prompts serial.
 
 ## O3 — `feat(core): graph builder stitches it all together`
 
@@ -812,27 +751,21 @@ Opus session. Two prompts serially.
 - **Depends on:** O1, O2, S11, S12, S8
 - **Model:** Opus
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/graph-builder`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
-Write `packages/core/src/graph/builder.ts` exporting `buildGraph(projectRoot: string): Promise<AnalysisGraph>`, replacing the earlier stub.
+`packages/core/src/graph/builder.ts` exports `buildGraph(projectRoot: string): Promise<AnalysisGraph>`, replacing the earlier stub.
 
 Flow:
 
 1. `walkProject(projectRoot)` → file list.
-2. `extractProjectMeta(projectRoot)` → project name.
+2. `extractProjectMeta(projectRoot)` → name.
 3. `initParsers()` once.
 4. Per file, bounded concurrency via `p-limit` at `os.cpus().length`:
-   - `parse(file)` — on error, push Warning, continue.
+   - `parse(file)` — error → push Warning, continue.
    - `extractImports` — push edges + warnings.
    - TS/JS only: `extractRoutes`, `extractModels`.
-   - Extract exported functions + classes via basic AST walks.
+   - Extract exported functions + classes via AST walks.
 5. `extractDependencies(projectRoot)`.
 6. Infer entry points:
-   - Every `RouteNode` → `http-route` EntryPoint, label `${method} ${path}`.
+   - Every `RouteNode` → `http-route`, label `${method} ${path}`.
    - File matching `main`/`exports` of a `package.json` → `lib-main`.
    - `cli.ts`, `main.ts`, `bin.ts`, or under `bin/` → `cli-main`.
 7. Infer file roles:
@@ -847,11 +780,11 @@ Flow:
 
 Determinism: identical output on identical input. Sort `files` by path, `routes` by method+path, `models` by fileId+name. Deterministic IDs (`<kind>:<path>:<n>`).
 
-Also export `analyze(projectRoot: string): Promise<AnalysisGraph>` — high-level CLI-facing wrapper.
+Also export `analyze(projectRoot: string): Promise<AnalysisGraph>` — high-level CLI wrapper.
 
 Export from `packages/core/src/index.ts`.
 
-PR title `feat(core): graph builder stitches it all together`.
+PR title: `feat(core): graph builder stitches it all together`.
 
 ---
 
@@ -862,30 +795,18 @@ PR title `feat(core): graph builder stitches it all together`.
 - **Depends on:** O3, S10
 - **Model:** Opus
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/html-renderer`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
-
 Dynamify `templates/report.html`.
 
 ### Part 1 — Placeholders
 
 Replace hard-coded content with `{{TOKEN}}` placeholders:
 
-- `{{PROJECT_NAME}}` — top bar + `<title>`
-- `{{ARCHMAP_VERSION}}` — top bar + footer
-- `{{ANALYZED_AT}}` — ISO footer timestamp
+- `{{PROJECT_NAME}}`, `{{ARCHMAP_VERSION}}`, `{{ANALYZED_AT}}`
 - `{{STATS_JSON}}` — `{ files, modules, routes, models, dependencies }`
 - `{{SYSTEM_ARCH_MERMAID}}` — Mermaid source
 - `{{DATA_FLOW_JSON}}` — `Array<{ id, label, mermaidCode, summary }>`
-- `{{SCHEMA_MERMAID}}` — ERD Mermaid
-- `{{ROUTES_JSON}}` — API surface table
-- `{{FILES_JSON}}` — Details files column
-- `{{ENTITIES_JSON}}` — Details entities column
-- `{{DEPENDENCIES_JSON}}` — Details deps grid
-- `{{WARNINGS_JSON}}` — warnings banner (if non-empty)
+- `{{SCHEMA_MERMAID}}` — ERD source
+- `{{ROUTES_JSON}}`, `{{FILES_JSON}}`, `{{ENTITIES_JSON}}`, `{{DEPENDENCIES_JSON}}`, `{{WARNINGS_JSON}}`
 
 Each has consuming client-side JS. Vanilla JS, no framework.
 
@@ -903,11 +824,11 @@ mermaid.initialize({
 });
 ```
 
-Map `themeVariables` (`primaryColor`, `primaryBorderColor`, `primaryTextColor`, `lineColor`) to report CSS custom properties. On theme toggle: recompute, `mermaid.initialize(...)`, `mermaid.run()` to re-render.
+Map `themeVariables` to report CSS custom properties. On theme toggle: recompute, `mermaid.initialize(...)`, `mermaid.run()` to re-render.
 
-Nodes: neutral background, subtle 1px border, generous padding, JetBrains Mono ~14px. Purple `#6c5ce7` = accent only (active/selected/one emphasis) — never default fill.
+Nodes: neutral background, 1px border, generous padding, JetBrains Mono ~14px. Purple `#6c5ce7` = accent only — never default fill.
 
-Test: same Mermaid source renders cleanly in both modes after toggle.
+Test both modes after toggle.
 
 ### Part 3 — HTML renderer
 
@@ -915,22 +836,22 @@ Test: same Mermaid source renders cleanly in both modes after toggle.
 
 1. Read template.
 2. Compute placeholder values (use Mermaid renderer from S10).
-3. Substitute via `replaceAll`. For JSON, `JSON.stringify(value)` with `</` → `<\/` so `</script>` can't escape.
+3. Substitute via `replaceAll`. For JSON, `JSON.stringify(value)` with `</` → `<\/`.
 4. Return HTML.
 
-**Security:** all user-controlled content escaped. `escapeHtml(s)` for text, `safeJson(x)` for script-tag JSON. CodeRabbit will flag unsafe concatenation — take seriously.
+**Security:** escape all user-controlled content. `escapeHtml(s)` for text, `safeJson(x)` for script-tag JSON. CodeRabbit will flag unsafe concatenation.
 
 Export from `packages/core/src/index.ts`.
 
-PR description lists every placeholder and what populates it.
+In the PR body: every placeholder introduced and what populates it.
 
-PR title `feat(core): HTML renderer and template dynamification`.
+PR title: `feat(core): HTML renderer and template dynamification`.
 
 ---
 
 # SESSION 9 — `CLI wiring and smoke test`
 
-Opus session. Two prompts serially.
+Opus session. Two prompts serial.
 
 ## O5 — `feat(cli): wire up analyze command end-to-end`
 
@@ -938,12 +859,6 @@ Opus session. Two prompts serially.
 - **Parallelizable:** no
 - **Depends on:** O3, O4, S10, S9
 - **Model:** Opus
-
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `feature/cli-analyze`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
 
 Build the CLI entry point.
 
@@ -954,13 +869,13 @@ Export `analyzeCommand(cwd: string): Promise<void>`.
 1. Print `archmap v0.1.0`.
 2. Print `  Scanning ./<rel path>...`.
 3. Call `@archmap/core`'s `analyze(cwd)`.
-4. Print `✓` milestones matching CLI Output UX from instructions.
+4. Print `✓` milestones matching `docs/archmap-instructions.md` § CLI Output UX.
 5. `renderJson`, `renderMarkdown`, `renderHtml` in parallel.
 6. Write three files to `cwd`: `archmap-report.json`, `archmap.md`, `archmap-report.html`.
-7. Print three paths. HTML path via `terminal-link` as clickable `file://` URL (falls back to plain text).
+7. Print three paths. HTML path via `terminal-link` as clickable `file://` URL.
 8. Warnings → `⚠ <N> warnings recorded in archmap-report.json` (don't spam).
 
-Template path: ships inside `@archmap/core`. Either resolve via `node_modules/@archmap/core/templates/report.html` or bundle via tsup assets. Justify choice.
+Template path: ships inside `@archmap/core`. Resolve via `node_modules/@archmap/core/templates/report.html` or bundle via tsup assets. Justify choice.
 
 Error handling: clean error + `process.exit(1)`. No stack trace unless `DEBUG=archmap*`.
 
@@ -991,9 +906,9 @@ program
 await program.parseAsync(process.argv);
 ```
 
-Verify current Commander API.
+Verify Commander API.
 
-Stubs for `snapshot`, `diff`, `chat` printing "coming in v0.2/v0.3" and exiting.
+Stubs for `snapshot`, `diff`, `chat` that print "coming in v0.2/v0.3" and exit.
 
 ### Verification
 
@@ -1004,11 +919,11 @@ cd /some/real/typescript/project
 archmap
 ```
 
-Three files generated; HTML looks right; `archmap.md` renders cleanly with Mermaid in VS Code preview.
+Three files generated; HTML opens in browser; `archmap.md` renders in VS Code markdown preview with Mermaid.
 
-Document verification steps in PR description.
+Document verification in PR body.
 
-PR title `feat(cli): wire up analyze command end-to-end`.
+PR title: `feat(cli): wire up analyze command end-to-end`.
 
 ---
 
@@ -1019,56 +934,95 @@ PR title `feat(cli): wire up analyze command end-to-end`.
 - **Depends on:** O5
 - **Model:** Opus
 
-> **Branch check:** Before making any changes, run `git branch --show-current`. If the output is `main` or does not match `chore/pack-smoke-test`, stop immediately and tell me I need to create the correct branch first. Do not create the branch yourself. Only proceed once the current branch matches.
->
-> **Mode:** Use caveman plugin mode. Option C explanations.
->
-> **Scope discipline:** Do exactly what this prompt specifies. Stop at PR open.
+Best defense against "works on my machine": pack the CLI as npm would and run it against a fixture.
 
-The best defense against "works on my machine, breaks when users install it" is to pack the CLI the way npm would and run it against a fixture — before ever publishing. This prompt sets up that smoke test in CI.
+1. **Fixture** at `tests/fixtures/sample-express-app/` — tiny Express app, couple of routes, Prisma schema, one service, a few imports.
 
-1. **Fixture project** at `tests/fixtures/sample-express-app/` — tiny Express app with a couple routes, a Prisma schema, one service, a few imports. Canonical input for smoke-testing archmap.
-
-2. **Smoke test script** at `scripts/smoke-test.sh` (POSIX) + `scripts/smoke-test.ps1` (Windows):
-   - `pnpm build` (fresh).
+2. **Smoke test** at `scripts/smoke-test.sh` + `scripts/smoke-test.ps1`:
+   - `pnpm build`.
    - `pnpm --filter @archmap/core pack --pack-destination ./scratch/`.
    - `pnpm --filter archmap pack --pack-destination ./scratch/`.
-   - Create `./scratch/install-test/`.
-   - Install both tarballs into that directory — not from workspace, from tarballs. This is the point: simulate what users get.
-   - Run installed CLI against `tests/fixtures/sample-express-app/`.
+   - Install tarballs into `./scratch/install-test/` (from tarballs, not workspace).
+   - Run installed CLI against fixture.
    - Assert three output files exist.
-   - Assert `archmap-report.json` parses as JSON with non-zero `stats.fileCount`, `stats.routeCount`, `stats.modelCount`.
-   - Assert `archmap.md` contains `## System architecture` and ```` ```mermaid ``` ````.
-   - Assert `archmap-report.html` contains `<title>` with fixture project name.
-   - Cleanup `./scratch/`.
+   - Assert `archmap-report.json` parses, has non-zero `stats.fileCount`, `stats.routeCount`, `stats.modelCount`.
+   - Assert `archmap.md` contains `## System architecture` and ```` ```mermaid ```` block.
+   - Assert `archmap-report.html` contains `<title>` with fixture name.
+   - Cleanup.
 
-3. **Extend CI** — add `smoke` job in `.github/workflows/ci.yml` depending on `build`, matrix over all three OSes, per-OS script. Add `smoke (ubuntu-latest)`, `smoke (macos-latest)`, `smoke (windows-latest)` to branch protection required checks (note in PR description).
+3. **Extend CI** — `smoke` job in `.github/workflows/ci.yml` depending on `build`, matrix over all three OSes, appropriate script per OS. Add to branch protection required checks.
 
-4. PR description notes this is the pre-publish gate for v0.2. When publishing starts, add one more check: dry-run publish verifying tarball `files` allowlists include everything needed. Don't implement that yet.
+4. PR body notes: this is the pre-publish gate for v0.2. When publishing starts, add dry-run publish check verifying tarball `files` fields.
 
-PR title `chore: pnpm-pack smoke test workflow`.
+PR title: `chore: pnpm-pack smoke test workflow`.
 
 ---
 
 # Executing this — what to do, in order
 
-16 Claude Code prompts, plus one Claude Design session you run manually. Here's how to run them without tangles.
+17 Claude Code prompts + one Claude Design session. Here's the full sequence.
 
 ## Step 0 — manual setup (do now, before any Claude Code sessions)
 
-1. **Replace `docs/archmap-instructions.md`** with the updated version (the other file in this output).
-2. **Commit + push** doc updates directly to `main` (before branch protection is enforced).
-3. **Install CodeRabbit** on the repo: [github.com/marketplace/coderabbitai](https://github.com/marketplace/coderabbitai) → Install → select `archmap` repo. Free for public repos.
-4. **Verify current Node LTS** at [nodejs.org](https://nodejs.org/) — needed for H2 and S1.
-5. **Pick a primary checkout location** — e.g. `~/code/archmap`. Create `~/code/archmap-wt/` as worktree parent.
-6. **Create a Vercel account** if you don't have one — you'll need it in Session 5 for the landing page. (You'll set up the Vercel project itself in Session 5, not now.)
-7. **Decide on `archmap.dev` domain** — purchase via Namecheap/Cloudflare/Porkbun. Cloudflare is usually cheapest. You can also wait until Session 5; Vercel gives you a free `archmap.vercel.app` URL by default.
-8. **Claude Code setup check** — Claude Code Desktop installed, can select Haiku/Sonnet/Opus, caveman plugin activates (or at least the explicit mode instruction is respected in the prompts).
-9. **Claude Design access check** — open Claude.ai, confirm you can start a Design session. The landing page in Session 5 is built here, not in Claude Code.
+**File setup:**
 
-## Step 1 — Session 1 (Haiku, ~20 min)
+1. Add all three docs to your repo under `docs/`:
+   - `docs/archmap-instructions.md`
+   - `docs/claude-code-preamble.md`
+   - `docs/prompts-for-v1.md`
+2. Commit + push directly to `main` (branch protection isn't enforced yet).
 
-Three Haiku sessions in three worktrees:
+**Tooling + identity:**
+
+3. Set git identity globally:
+   ```sh
+   git config --global user.name "Misbah Ahmed Nauman"
+   git config --global user.email "<your-github-email>"
+   ```
+4. Verify `gh` CLI: `gh auth status` — should show you logged in. Install via `brew install gh && gh auth login` if missing.
+5. Verify current Node LTS at nodejs.org. Needed for H2 and S1.
+
+**GitHub UI setup (before H0 can run):**
+
+6. Go to **https://github.com/users/MisbahAN/projects**. Click **New project**.
+7. Template: **Board**. Name: `archmap v0.1`. Description: `v0.1 shipping checklist. Issues move through columns automatically based on PR state.` Click Create.
+8. Link the project to your `archmap` repo: ⋯ menu → Settings → Manage access → add `MisbahAN/archmap`.
+9. Columns: keep the default **Todo**, **In Progress**, **Done**. (Don't add `In Review` — the automation doesn't support it cleanly; three columns is enough.)
+10. Go to ⋯ menu → Workflows:
+    - **Auto-add to project** → turn ON. Filter: `is:issue milestone:v0.1.0`.
+    - **Item closed** → set status to **Done**. Turn ON.
+    - **Pull request merged** → set status to **Done**. Turn ON.
+    - **Auto-archive items** → turn OFF for now.
+11. Create the milestone: go to **https://github.com/MisbahAN/archmap/milestones** → New milestone. Title: `v0.1.0`. Description: `First shippable release. CLI generates HTML report, archmap.md, and JSON. Full extraction for TypeScript/JavaScript; basic extraction for Python/Go/C#/C++/Java. Landing page live at archmap.dev.` No due date. Create.
+
+**Other prep:**
+
+12. Create a Vercel account if you don't have one (needed in Session 5).
+13. Consider buying `archmap.dev` at Cloudflare Registrar (cheapest `.dev` at ~$9/yr). You can also wait until Session 5.
+14. CodeRabbit: free tier requires a public repo. If keeping private for now, skip installation — the config file from S5 will sit dormant until you flip the repo public.
+15. Claude Code Desktop: confirm you can select Haiku/Sonnet/Opus.
+16. Claude Design access: confirm you can start a Design session.
+
+**Pick your working directories:**
+
+17. Primary checkout at e.g. `~/code/archmap`. Create `~/code/archmap-wt/` for worktrees.
+
+## Step 1 — Session 0 (Haiku, ~10 min)
+
+Bootstrap issues.
+
+1. Open Claude Code, select **Haiku**.
+2. Paste `docs/claude-code-preamble.md`.
+3. Paste this ticket line: `Ticket: N/A — one-time bootstrap, no issue tracking itself\nException: this task runs on main and creates no commits. Skip the branch check.`
+4. Paste H0.
+5. Claude Code uses `gh` to create labels, 22 issues, verifies the milestone and project board exist, adds all issues to the board. Prints a summary URL.
+6. Open the board URL. Verify all 22 issues are in Todo.
+
+No PR. No commits.
+
+## Step 2 — Session 1 (Haiku, ~20 min)
+
+Three Haiku sessions in three worktrees. Copy the ticket number for each from the board before pasting:
 
 ```sh
 git worktree add ../archmap-wt/add-license -b chore/add-license
@@ -1076,11 +1030,10 @@ git worktree add ../archmap-wt/add-nvmrc -b chore/add-nvmrc
 git worktree add ../archmap-wt/cleanup-scaffold -b chore/cleanup-scaffold
 ```
 
-Three terminals, `cd` into each, `claude`, paste H1/H2/H3 respectively.
+Three terminals. In each: `cd` + `claude` + paste preamble + paste `Ticket: #<N> — <title>` + paste H1/H2/H3.
 
-Three PRs appear. Squash merge in any order — no conflicts.
+Three PRs appear (Claude Code opens them). You squash-merge each after you're satisfied. Cleanup:
 
-Cleanup:
 ```sh
 cd ~/code/archmap
 git worktree remove ../archmap-wt/add-license
@@ -1089,82 +1042,73 @@ git worktree remove ../archmap-wt/cleanup-scaffold
 git pull
 ```
 
-## Step 2 — Session 2 (Sonnet, 1-2 hours total)
+## Step 3 — Session 2 (Sonnet, 1–2 hours)
 
 Serial S1 → S2, then parallel S3/S4/S5/S6.
 
-1. `git checkout -b chore/monorepo-wiring` → Sonnet → S1 → merge.
-2. Set basic branch protection in GitHub settings now — "require PR". Status checks come after S4 lands.
+1. `git checkout -b chore/monorepo-wiring` → Sonnet → paste preamble + ticket + S1 → merge.
+2. After merge: set basic branch protection in GitHub Settings → Branches → "Require PR". Full status checks come after S4 lands.
 3. `git checkout -b chore/lint-and-hooks` → Sonnet → S2 → merge.
-4. Fork four worktrees for S3, S4, S5, S6. Four parallel Sonnet sessions.
-5. Merge all four as they pass CI.
-6. **After S4 merges:** Settings → Branches → Branch protection rules → edit `main` → add required status checks: `lint`, `build (ubuntu-latest)`, `build (macos-latest)`, `build (windows-latest)`, CodeRabbit.
+4. Fork four worktrees for S3, S4, S5, S6. Four parallel Sonnet sessions, each with its own ticket.
+5. Merge all four.
+6. After S4 merges: Settings → Branches → edit `main` rule → add required status checks (`lint`, `build (ubuntu-latest)`, `build (macos-latest)`, `build (windows-latest)`, CodeRabbit if public).
 
-## Step 3 — Session 3 (Sonnet, 20 min)
+## Step 4 — Session 3 (Sonnet, 20 min)
 
 `git checkout -b feature/graph-types` → Sonnet → S7 → merge.
 
-## Step 4 — Session 4 (Sonnet, 1-2 hours)
+## Step 5 — Session 4 (Sonnet, 1–2 hours)
 
-Four worktrees in parallel: S8, S9, S10, S12.
+Four worktrees in parallel: S8, S9, S10, S12. Four parallel Sonnet sessions.
 
-```sh
-git worktree add ../archmap-wt/file-walker -b feature/file-walker
-git worktree add ../archmap-wt/json-renderer -b feature/json-renderer
-git worktree add ../archmap-wt/markdown-renderer -b feature/markdown-renderer
-git worktree add ../archmap-wt/dep-extractor -b feature/dep-extractor
-```
+## Step 6 — Session 5 (Sonnet + Claude Design, ~2–4 hours)
 
-Four Sonnet sessions. Merge in any order.
+1. `git checkout -b chore/website-scaffold` → Sonnet → S13 → merge.
+2. Buy `archmap.dev` if not already (Cloudflare recommended).
+3. Manual Vercel setup (exact steps in S13's PR body).
+4. Confirm placeholder page live at `archmap.dev`.
+5. **Switch to Claude Design** — install SVG animations skill, paste `docs/landing-page-prompt.md`, attach `docs/archmap-instructions.md`, iterate 3–5 rounds.
+6. When final: create `feature/landing-page` branch manually, drop Claude Design output into `website/`, commit `feat(website): build archmap.dev landing page`, push, open PR manually.
+7. Verify Vercel preview at 4 breakpoints.
+8. Merge. Vercel promotes to production.
 
-## Step 5 — Session 5 (Sonnet + Claude Design, ~2-4 hours over a few sittings)
-
-1. `git checkout -b chore/website-scaffold` → Sonnet Claude Code session → run S13 → merge.
-2. **Buy `archmap.dev` domain** if you don't already own it (Namecheap, Cloudflare, or Porkbun are all fine; Cloudflare tends to be cheapest and includes free DNS).
-3. **Manual Vercel setup** (exact steps in S13's PR description): sign in with GitHub, import repo, root dir `website/`, framework "Other", deploy, add custom domain in Settings → Domains.
-4. Confirm Vercel shows the placeholder page live at `archmap.dev`.
-5. **Now switch to Claude Design** for the actual landing page build. Follow the human workflow at the bottom of Session 5 in the prompts doc: install the SVG animations skill, paste `docs/landing-page-prompt.md`, attach `docs/archmap-instructions.md` as context, iterate 3-5 rounds.
-6. When the design is final, open a PR manually: create branch `feature/landing-page`, drop the Claude Design output into `website/`, commit as `feat(website): build archmap.dev landing page`, push.
-7. Vercel auto-builds a preview — verify at all 4 breakpoints.
-8. Merge. Vercel promotes to production at `archmap.dev`.
-
-## Step 6 — Session 6 (Opus then Sonnet)
+## Step 7 — Session 6 (Opus + Sonnet)
 
 1. `git checkout -b feature/parser-infra` → Opus → O1 → merge.
 2. `git checkout -b feature/ts-import-extractor` → Sonnet → S11 → merge.
 
-## Step 7 — Session 7 (Opus, ~2 hours)
+## Step 8 — Session 7 (Opus, ~2 hours)
 
 `git checkout -b feature/route-model-extractors` → Opus → O2 → merge.
 
-Longest single task in v0.1. Review the PR carefully — extractors have the most surface area for subtle bugs.
+Longest single task in v0.1. Review the PR carefully.
 
-## Step 8 — Session 8 (Opus, serial)
+## Step 9 — Session 8 (Opus, serial)
 
 1. `git checkout -b feature/graph-builder` → Opus → O3 → merge.
 2. `git checkout -b feature/html-renderer` → Opus → O4 → merge.
 
-## Step 9 — Session 9 (Opus, serial)
+## Step 10 — Session 9 (Opus, serial)
 
 1. `git checkout -b feature/cli-analyze` → Opus → O5 → merge.
 2. `git checkout -b chore/pack-smoke-test` → Opus → O6 → merge.
 
-## Step 10 — dogfooding
+## Step 11 — dogfooding
 
-After O6 merges, v0.1 is feature-complete. Before calling it done:
+After O6: v0.1 feature-complete. Before calling it done:
 
-1. Run `archmap` on 5-10 real TypeScript repos (mix: Express API, Next.js app, Nest.js service, CLI tool, monorepo).
-2. For each: open HTML, review `archmap.md`, check JSON warnings.
-3. Triage each issue: bug (open GitHub issue labeled `v0.1-polish`), known limitation (document in README), or acceptable.
-4. Cut a v0.1-polish milestone. Fix bugs. Re-dogfood.
+1. Run `archmap` on 5–10 real TypeScript repos (mix of stacks).
+2. Review HTML, `archmap.md`, warnings in JSON.
+3. Triage issues: bug (new GitHub issue, label `v0.1-polish`) / known limitation (document in README) / acceptable.
+4. Cut a v0.1-polish milestone. Fix. Re-dogfood.
 
-Only after dogfooding passes is v0.1 "done." Then start v0.2 (Vitest, AI provider abstraction, `--ai` flag, npm publishing workflow).
+Only after dogfooding is v0.1 "done." Then start v0.2 (Vitest, AI provider abstraction, `--ai`, npm publishing).
 
 ---
 
 # Notes on Claude Code Desktop
 
-- If caveman isn't auto-activating in Desktop, the explicit `Use caveman plugin mode` instruction in every prompt preamble is the backup.
-- You can't auto-route prompts by difficulty within a single session — pick the model when opening the session. The grouping above keeps each session on one model.
-- If a session drops context or goes sideways, the conventional-commits summary at the top of each prompt is enough to restart fresh.
-- Never generate `.md` or doc files unless the prompt explicitly asks (S6 writes README, H1 writes LICENSE, O7 writes landing page inline docs — that's the whole list).
+- Caveman plugin instruction in the preamble is the backup if auto-activation fails.
+- Model tier is chosen at session start — no auto-routing.
+- If a session drops context, the conventional-commits summary + ticket line is enough to restart fresh.
+- Never generate `.md` or doc files unless the prompt explicitly asks (S6 for README, H1 for LICENSE, S13 for landing-page-prompt — that's the full list for v0.1).
