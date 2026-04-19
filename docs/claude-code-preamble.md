@@ -64,6 +64,7 @@ Only after all four pass, proceed with the task.
 - Good: `chore: pin node version`
 - Bad: `feat: Added a new extractor for TypeScript that handles imports, exports, and type annotations`
 - If you feel you need a body to explain the commit, the PR is doing too much — stop and raise the scope creep with Misbah instead of writing a multi-paragraph commit.
+- never co author commits, always use Misbah's account to commit, or if confused, just give him the commands to run to commit.
 
 ### PR descriptions and the ticket link
 
@@ -89,6 +90,7 @@ Misbah will merge the PR himself. **Never merge on his behalf** — merging is t
 ### Verification before pushing
 
 In order:
+
 1. `pnpm biome:check` — passes with zero issues.
 2. `pnpm typecheck` — passes with zero errors.
 3. `pnpm build` — completes successfully.
