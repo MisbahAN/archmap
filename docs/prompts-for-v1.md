@@ -41,121 +41,18 @@ git worktree remove ../archmap-wt/feature-xyz
 
 ## Session map
 
-| # | Session title | Model | Prompts | Can parallelize? |
-|---|---|---|---|---|
-| 0 | `Project board bootstrap` | Haiku | H0 | no — one-time setup |
-| 1 | `Haiku scaffold cleanup` | Haiku | H1, H2, H3 | yes, all 3 in worktrees |
-| 2 | `Monorepo + tooling foundation` | Sonnet | S1 → S2 → S3, S4, S5, S6 | S3/S4/S5/S6 after S2 |
-| 3 | `Graph types and stubs` | Sonnet | S7 | no — single foundational task |
-| 4 | `Walker and simple renderers` | Sonnet | S8, S9, S10, S12 | yes, all 4 in worktrees |
-| 5 | `Landing page prep for Claude Design` | Sonnet | S13 + Claude Design workflow | no |
-| 6 | `Parser infrastructure` | Opus / Sonnet | O1 → S11 | S11 waits on O1 |
-| 7 | `Route and model extraction` | Opus | O2 | no |
-| 8 | `Graph builder and HTML` | Opus | O3 → O4 | no, O4 needs O3 |
-| 9 | `CLI wiring and smoke test` | Opus | O5 → O6 | no |
-
----
-
-# SESSION 0 — `Project board bootstrap`
-
-One-time setup. Creates the 22 GitHub issues for v0.1 and adds them to the pre-existing `archmap v0.1` project board. The board itself, its columns, workflows, and the `v0.1.0` milestone must already exist before running this — see the Step 0 setup instructions at the bottom of this document for the manual GitHub UI steps.
-
-## H0 — `chore: create v0.1 issues and add to board`
-
-- **Branch:** `main` (read-only — this session uses `gh` CLI only, doesn't commit code)
-- **Parallelizable:** no — one-time setup
-- **Model:** Haiku
-- **Do not open the PR.** This task creates no commits, no PRs.
-
-When you paste this, include this exception line with the ticket line in the preamble:
-
-```
-Ticket: N/A — one-time bootstrap, no issue tracking itself
-Exception: this task runs on main and creates no commits. Skip the branch check.
-```
-
-Then paste the task below:
-
----
-
-Create GitHub issues for archmap v0.1 and add them to the existing project board. All operations via the `gh` CLI (already authenticated via `gh auth status`). Do not commit anything. Do not push anything. Do not modify files in the working directory.
-
-### Step 1 — Verify prerequisites
-
-Run these and confirm each:
-
-- `gh auth status` — authenticated as `MisbahAN`.
-- `gh repo view MisbahAN/archmap` — repo exists and is accessible.
-- `gh milestone list --repo MisbahAN/archmap` — the `v0.1.0` milestone exists. If it doesn't, stop and tell Misbah to create it in the GitHub UI.
-- `gh project list --owner MisbahAN` — a project titled `archmap v0.1` exists. Record its project number. If it doesn't exist, stop and tell Misbah to create it.
-
-If any prerequisite fails, stop. Do not create anything until they all pass.
-
-### Step 2 — Create labels
-
-For each label below, check existence with `gh label list --repo MisbahAN/archmap` first. Create only the missing ones via `gh label create`.
-
-- `tier:haiku` — color `d4edda`, description `Mechanical task — no design judgment`
-- `tier:sonnet` — color `cce5ff`, description `Implementation — pattern-driven`
-- `tier:opus` — color `f8d7da`, description `Subtle / architectural work`
-- `area:core` — color `e0e0e0`
-- `area:cli` — color `e0e0e0`
-- `area:website` — color `e0e0e0`
-- `area:ci` — color `e0e0e0`
-- `area:docs` — color `e0e0e0`
-- `session:1` through `session:9` — each color `fff3cd`
-
-### Step 3 — Create 22 issues
-
-Each issue:
-- Title is exactly the conventional-commit summary from the table below.
-- Body: two lines. First line: a one-sentence description of what the task produces. Second line: `See: docs/prompts-for-v1.md § <prompt ID>`.
-- Labels: tier + area + session.
-- Milestone: `v0.1.0`.
-
-Use `gh issue create` per issue. Capture each issue number as it's created — you'll need them for Step 4.
-
-| # | Title | Tier | Area | Session |
-|---|---|---|---|---|
-| H1 | `chore: add LICENSE file` | haiku | docs | 1 |
-| H2 | `chore: pin node version` | haiku | ci | 1 |
-| H3 | `chore: clean up scaffolded file names` | haiku | core | 1 |
-| S1 | `chore: wire up pnpm workspace + turborepo + tsconfig` | sonnet | ci | 2 |
-| S2 | `chore: set up biome + husky + lint-staged` | sonnet | ci | 2 |
-| S3 | `chore: add changesets` | sonnet | ci | 2 |
-| S4 | `chore: add CI workflow with OS matrix` | sonnet | ci | 2 |
-| S5 | `chore: add CodeRabbit config` | sonnet | ci | 2 |
-| S6 | `docs: write v0.1 README` | sonnet | docs | 2 |
-| S7 | `feat(core): scaffold graph types and shared interfaces` | sonnet | core | 3 |
-| S8 | `feat(core): file walker with gitignore support` | sonnet | core | 4 |
-| S9 | `feat(core): JSON renderer` | sonnet | core | 4 |
-| S10 | `feat(core): markdown + mermaid renderers` | sonnet | core | 4 |
-| S12 | `feat(core): dependency extractor from package.json` | sonnet | core | 4 |
-| S13 | `chore: website scaffold + Claude Design prep notes` | sonnet | website | 5 |
-| O1 | `feat(core): web-tree-sitter parser infrastructure` | opus | core | 6 |
-| S11 | `feat(core): import extractor for TS/JS` | sonnet | core | 6 |
-| O2 | `feat(core): route and model extractors for TS/JS` | opus | core | 7 |
-| O3 | `feat(core): graph builder stitches it all together` | opus | core | 8 |
-| O4 | `feat(core): HTML renderer and template dynamification` | opus | core | 8 |
-| O5 | `feat(cli): wire up analyze command end-to-end` | opus | cli | 9 |
-| O6 | `chore: pnpm-pack smoke test workflow` | opus | ci | 9 |
-
-### Step 4 — Add all 22 issues to the `archmap v0.1` project board
-
-Use `gh project item-add` with the project number from Step 1. Each issue goes into `Todo` by default (the project's `Auto-add to project` workflow should handle this automatically if configured, but explicit `item-add` is a safety net).
-
-### Step 5 — Print summary
-
-Report:
-- Labels created (count)
-- Issues created (count, should be 22)
-- Milestone: `v0.1.0`
-- Project URL
-- Any prerequisites that were missing (if none, say so)
-
-If any step fails, stop and report the failure with the exact `gh` error message. Do not retry blindly. Do not proceed past a failure.
-
-**Do not commit, push, or modify any file in the working directory.**
+| #   | Session title                         | Model         | Prompts                      | Can parallelize?              |
+| --- | ------------------------------------- | ------------- | ---------------------------- | ----------------------------- |
+| 0   | `Project board bootstrap`             | Haiku         | H0                           | no — one-time setup           |
+| 1   | `Haiku scaffold cleanup`              | Haiku         | H1, H2, H3                   | yes, all 3 in worktrees       |
+| 2   | `Monorepo + tooling foundation`       | Sonnet        | S1 → S2 → S3, S4, S5, S6     | S3/S4/S5/S6 after S2          |
+| 3   | `Graph types and stubs`               | Sonnet        | S7                           | no — single foundational task |
+| 4   | `Walker and simple renderers`         | Sonnet        | S8, S9, S10, S12             | yes, all 4 in worktrees       |
+| 5   | `Landing page prep for Claude Design` | Sonnet        | S13 + Claude Design workflow | no                            |
+| 6   | `Parser infrastructure`               | Opus / Sonnet | O1 → S11                     | S11 waits on O1               |
+| 7   | `Route and model extraction`          | Opus          | O2                           | no                            |
+| 8   | `Graph builder and HTML`              | Opus          | O3 → O4                      | no, O4 needs O3               |
+| 9   | `CLI wiring and smoke test`           | Opus          | O5 → O6                      | no                            |
 
 ---
 
@@ -257,6 +154,7 @@ Configure Biome and pre-commit hooks.
 2. **Husky:** add `"prepare": "husky"` to root `package.json`, run `pnpm install`, create `.husky/pre-commit` with `pnpm lint-staged`.
 
 3. **`lint-staged` in root `package.json`:**
+
    ```json
    "lint-staged": {
      "*.{ts,tsx,js,jsx,json}": ["biome check --write --no-errors-on-unmatched"]
@@ -383,9 +281,14 @@ Create `packages/core/src/graph/types.ts` exporting:
 - `AnalysisGraph`:
   ```ts
   interface AnalysisGraph {
-    version: '0.1.0';
+    version: "0.1.0";
     project: { name: string; root: string; analyzedAt: string };
-    stats: { fileCount: number; routeCount: number; modelCount: number; dependencyCount: number };
+    stats: {
+      fileCount: number;
+      routeCount: number;
+      modelCount: number;
+      dependencyCount: number;
+    };
     files: FileNode[];
     functions: FunctionNode[];
     classes: ClassNode[];
@@ -479,11 +382,13 @@ PR title: `feat(core): JSON renderer`.
 10. Footer: `*generated by archmap v{version} at {ISO}*`
 
 Also create `packages/core/src/renderers/mermaid.ts` exporting:
+
 - `renderSystemArchitecture(graph): string` — `flowchart TB`
 - `renderDataFlow(graph, entryPointId): string` — `sequenceDiagram`
 - `renderErDiagram(graph): string` — `erDiagram`
 
 Simple for v0.1:
+
 - System arch: one node per module (directory), edges from aggregated imports.
 - Data flow HTTP route: `Client → Handler → Service(s) → Models`.
 - ERD: one entity per `ModelNode`, relationships from `fields[].references`.
@@ -503,10 +408,12 @@ PR title: `feat(core): markdown + mermaid renderers`.
 - **Depends on:** S7
 
 `packages/core/src/extractors/config.ts` exports:
+
 - `extractDependencies(projectRoot: string): Promise<DependencySpec[]>`
 - `extractProjectMeta(projectRoot: string): Promise<{ name: string }>`
 
 `extractDependencies`:
+
 1. Read `<root>/package.json`. Missing → return `[]`.
 2. Parse safely — malformed → log Warning, return `[]`.
 3. `dependencies`, `peerDependencies`, `optionalDependencies` → `dev: false`.
@@ -562,7 +469,7 @@ Prepare the `website/` folder for a later Claude Design session. Do NOT write th
    2. Hero — one-line headline, two-line subhead, terminal block showing `$ archmap` output (exact text from `docs/archmap-instructions.md` § CLI Output UX). Two CTAs: "Install" (primary purple), "Star on GitHub" (secondary outline). Pixel-reveal canvas to the right.
    3. The problem — two sentences. "AI writes your code. Does your AI assistant understand the architecture? Right now, it doesn't — it just greps."
    4. What archmap does — three columns (no cards, typography + subtle dividers): parses real code with tree-sitter, generates four diagram layers, emits `archmap.md`.
-   5. The `archmap.md` differentiator — two-column narrative + ~30–40 line syntax-highlighted mock of `archmap.md` content (header + ```` ```mermaid ```` fenced block + API surface table). This is the most important section on the page.
+   5. The `archmap.md` differentiator — two-column narrative + ~30–40 line syntax-highlighted mock of `archmap.md` content (header + ` ```mermaid ` fenced block + API surface table). This is the most important section on the page.
    6. Comparison table — archmap vs GitDiagram vs Swark vs CodeViz. Rows: Parses real code (not file trees), Multiple diagram layers, Agent-readable output, Works locally, Open source / free. Use ✓ / ✗ / "partial".
    7. Installation — v0.1 commands (clone + pnpm install + pnpm build + pnpm link). Below, dimmed "coming in v0.2" block with `npx archmap`.
    8. Screenshots — two placeholder divs side-by-side (light + dark mode report previews). HTML comment: "replace with real screenshots once v0.1 generates a report."
@@ -653,6 +560,7 @@ PR title: `feat(core): web-tree-sitter parser infrastructure`.
 `packages/core/src/extractors/imports.ts` exports `extractImports(file: DiscoveredFile, ast: Tree, source: string): ImportEdge[]`.
 
 TS/JS patterns:
+
 1. `import X from 'foo'` — static
 2. `import { X, Y } from 'foo'` — named
 3. `import * as X from 'foo'` — namespace
@@ -666,6 +574,7 @@ Relative imports resolve to absolute paths within the project. Skip `tsconfig pa
 Bare specifiers do NOT create `ImportEdge` — they're in `DependencySpec[]`.
 
 Handle:
+
 - Path resolves to directory → try `index.ts`, `index.js`.
 - No extension → try `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs`, `.cjs`.
 - No resolution → log `Warning` kind `extractor-failure`, skip edge.
@@ -708,6 +617,7 @@ Export `extractRoutes(file, ast, source): { routes: RouteNode[]; warnings: Warni
 **Koa:** syntactically like Express; identify via imports (`koa-router` vs `express`).
 
 For each route, `RouteNode`:
+
 - `method` uppercased
 - `path` as written
 - `handlerId` if handler references in-file or imported named function
@@ -817,9 +727,11 @@ Default Mermaid is blocky and ugly. Inject custom theme:
 ```js
 mermaid.initialize({
   startOnLoad: false,
-  theme: 'base',
-  themeVariables: { /* mapped to CSS custom properties per mode */ },
-  flowchart: { curve: 'basis', padding: 20 },
+  theme: "base",
+  themeVariables: {
+    /* mapped to CSS custom properties per mode */
+  },
+  flowchart: { curve: "basis", padding: 20 },
   sequence: { actorMargin: 60, mirrorActors: false },
 });
 ```
@@ -885,20 +797,20 @@ Commander-based:
 
 ```ts
 #!/usr/bin/env node
-import { Command } from 'commander';
-import { analyzeCommand } from './commands/analyze.js';
-import pkg from '../package.json' with { type: 'json' };
+import { Command } from "commander";
+import { analyzeCommand } from "./commands/analyze.js";
+import pkg from "../package.json" with { type: "json" };
 
 const program = new Command();
 program
-  .name('archmap')
-  .description('See your codebase architecture.')
+  .name("archmap")
+  .description("See your codebase architecture.")
   .version(pkg.version);
 
 program
-  .command('analyze', { isDefault: true })
-  .description('Analyze the current directory and generate reports.')
-  .argument('[path]', 'project directory', process.cwd())
+  .command("analyze", { isDefault: true })
+  .description("Analyze the current directory and generate reports.")
+  .argument("[path]", "project directory", process.cwd())
   .action(async (path: string) => {
     await analyzeCommand(path);
   });
@@ -946,7 +858,7 @@ Best defense against "works on my machine": pack the CLI as npm would and run it
    - Run installed CLI against fixture.
    - Assert three output files exist.
    - Assert `archmap-report.json` parses, has non-zero `stats.fileCount`, `stats.routeCount`, `stats.modelCount`.
-   - Assert `archmap.md` contains `## System architecture` and ```` ```mermaid ```` block.
+   - Assert `archmap.md` contains `## System architecture` and ` ```mermaid ` block.
    - Assert `archmap-report.html` contains `<title>` with fixture name.
    - Cleanup.
 
@@ -959,66 +871,6 @@ PR title: `chore: pnpm-pack smoke test workflow`.
 ---
 
 # Executing this — what to do, in order
-
-17 Claude Code prompts + one Claude Design session. Here's the full sequence.
-
-## Step 0 — manual setup (do now, before any Claude Code sessions)
-
-**File setup:**
-
-1. Add all three docs to your repo under `docs/`:
-   - `docs/archmap-instructions.md`
-   - `docs/claude-code-preamble.md`
-   - `docs/prompts-for-v1.md`
-2. Commit + push directly to `main` (branch protection isn't enforced yet).
-
-**Tooling + identity:**
-
-3. Set git identity globally:
-   ```sh
-   git config --global user.name "Misbah Ahmed Nauman"
-   git config --global user.email "<your-github-email>"
-   ```
-4. Verify `gh` CLI: `gh auth status` — should show you logged in. Install via `brew install gh && gh auth login` if missing.
-5. Verify current Node LTS at nodejs.org. Needed for H2 and S1.
-
-**GitHub UI setup (before H0 can run):**
-
-6. Go to **https://github.com/users/MisbahAN/projects**. Click **New project**.
-7. Template: **Board**. Name: `archmap v0.1`. Description: `v0.1 shipping checklist. Issues move through columns automatically based on PR state.` Click Create.
-8. Link the project to your `archmap` repo: ⋯ menu → Settings → Manage access → add `MisbahAN/archmap`.
-9. Columns: keep the default **Todo**, **In Progress**, **Done**. (Don't add `In Review` — the automation doesn't support it cleanly; three columns is enough.)
-10. Go to ⋯ menu → Workflows:
-    - **Auto-add to project** → turn ON. Filter: `is:issue milestone:v0.1.0`.
-    - **Item closed** → set status to **Done**. Turn ON.
-    - **Pull request merged** → set status to **Done**. Turn ON.
-    - **Auto-archive items** → turn OFF for now.
-11. Create the milestone: go to **https://github.com/MisbahAN/archmap/milestones** → New milestone. Title: `v0.1.0`. Description: `First shippable release. CLI generates HTML report, archmap.md, and JSON. Full extraction for TypeScript/JavaScript; basic extraction for Python/Go/C#/C++/Java. Landing page live at archmap.dev.` No due date. Create.
-
-**Other prep:**
-
-12. Create a Vercel account if you don't have one (needed in Session 5).
-13. Consider buying `archmap.dev` at Cloudflare Registrar (cheapest `.dev` at ~$9/yr). You can also wait until Session 5.
-14. CodeRabbit: free tier requires a public repo. If keeping private for now, skip installation — the config file from S5 will sit dormant until you flip the repo public.
-15. Claude Code Desktop: confirm you can select Haiku/Sonnet/Opus.
-16. Claude Design access: confirm you can start a Design session.
-
-**Pick your working directories:**
-
-17. Primary checkout at e.g. `~/code/archmap`. Create `~/code/archmap-wt/` for worktrees.
-
-## Step 1 — Session 0 (Haiku, ~10 min)
-
-Bootstrap issues.
-
-1. Open Claude Code, select **Haiku**.
-2. Paste `docs/claude-code-preamble.md`.
-3. Paste this ticket line: `Ticket: N/A — one-time bootstrap, no issue tracking itself\nException: this task runs on main and creates no commits. Skip the branch check.`
-4. Paste H0.
-5. Claude Code uses `gh` to create labels, 22 issues, verifies the milestone and project board exist, adds all issues to the board. Prints a summary URL.
-6. Open the board URL. Verify all 22 issues are in Todo.
-
-No PR. No commits.
 
 ## Step 2 — Session 1 (Haiku, ~20 min)
 
