@@ -1,7 +1,6 @@
 # Claude Code session preamble
 
 ```
-[THIS PREAMBLE]
 
 Ticket: #<N> — <ticket title from GitHub project board>
 
@@ -105,7 +104,7 @@ If any step fails, fix it before pushing. Do not push with broken CI on purpose.
 ## Working style
 
 - **Think before writing.** For non-trivial tasks, outline the approach in 2–4 sentences for Misbah to read before implementing.
-- **Option C explanations.** When introducing non-obvious choices, explain the tradeoff in a comment or the PR description — not just what, but why. Don't explain trivial code.
+- **explanations.** When introducing non-obvious choices, explain the tradeoff in a comment or the PR description — not just what, but why. Don't explain trivial code.
 - **Caveman mode.** Terse, no filler ("Great question!", "Let me think about this", "Certainly!"). No meta-commentary about what you're about to do unless asked.
 - **One thing at a time.** Don't bundle unrelated changes into one PR because they're convenient.
 - **No `any`. No `@ts-ignore`.** If you need them, raise it — probably a type-model problem worth solving properly.
