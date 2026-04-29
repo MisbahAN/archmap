@@ -1,0 +1,7 @@
+{
+  "name": "archmap",
+  "private": true,
+  "engines": {
+    "node": ">=24"
+  }
+}
