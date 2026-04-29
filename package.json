@@ -1,7 +1,26 @@
 {
   "name": "archmap",
   "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.18.3",
   "engines": {
     "node": ">=24"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "biome:check": "biome check .",
+    "biome:fix": "biome check --write .",
+    "changeset": "changeset",
+    "changeset:version": "changeset version && pnpm install --lockfile-only"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.13",
+    "@changesets/cli": "^2.31.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "tsup": "^8.5.1",
+    "turbo": "^2.9.6",
+    "typescript": "^5.9.3"
   }
 }
