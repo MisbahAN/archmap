@@ -1,0 +1,43 @@
+language: en-US
+
+tone_instructions: 'Professional and terse. No emojis. Pattern recognition over line-by-line nits.'
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: false
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+  path_filters:
+    - '!dist/**'
+    - '!**/*.md'
+    - '!templates/**'
+    - '!.changeset/**'
+  path_instructions:
+    - path: '**'
+      instructions: |
+        This is archmap, a CLI for static codebase analysis. Prioritize:
+        (1) architectural consistency across the monorepo,
+        (2) defensive handling of parser failures,
+        (3) reusable patterns,
+        (4) deprecated Node or npm APIs,
+        (5) inconsistencies with docs/archmap-instructions.md.
+        Assume the reviewer is a senior FAANG engineer — pattern recognition matters more than line-by-line nits.
+    - path: 'packages/core/src/extractors/**'
+      instructions: |
+        Review as a senior compiler/parser engineer. Flag assumptions about AST node shape that aren't defensively handled. Flag silent data-drops.
+    - path: 'packages/core/src/renderers/**'
+      instructions: |
+        Flag XSS-unsafe string concatenation in HTML output. Flag inconsistencies between html/markdown/json renderers.
+    - path: 'packages/cli/src/**'
+      instructions: |
+        Flag `process.exit` without a clear error first. Flag hardcoded paths.
+    - path: '.github/workflows/**'
+      instructions: |
+        Flag any action pinned to `@latest` or `@main` instead of a version or SHA.
+
+chat:
+  auto_reply: true
