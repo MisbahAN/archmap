@@ -1,0 +1,20 @@
+{
+  "name": "archmap",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "archmap": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@archmap/core": "workspace:*"
+  }
+}
