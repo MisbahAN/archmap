@@ -22,7 +22,7 @@ Requires Node.js `>=24` and `pnpm` (versions pinned in `.nvmrc` and `package.jso
 
 Run `archmap` inside any project directory:
 
-```
+```console
 $ archmap
 
   archmap v0.1.0
