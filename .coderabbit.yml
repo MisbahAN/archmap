@@ -13,7 +13,6 @@ reviews:
     drafts: false
   path_filters:
     - '!dist/**'
-    - '!**/*.md'
     - '!templates/**'
     - '!.changeset/**'
   path_instructions:
@@ -40,4 +39,5 @@ reviews:
         Flag any action pinned to `@latest` or `@main` instead of a version or SHA.
 
 chat:
+  art: false
   auto_reply: true
