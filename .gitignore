@@ -102,3 +102,6 @@ archmap.md
 # Turborepo remote cache
 .turbo
 turbo.log
+
+# claude
+.claude
