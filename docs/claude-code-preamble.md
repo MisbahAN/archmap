@@ -1,7 +1,5 @@
 # Claude Code session preamble
 
-**Paste this block at the top of every Claude Code session.** Then paste the ticket line, then the task prompt. One atomic message, three parts:
-
 ```
 [THIS PREAMBLE]
 
@@ -9,8 +7,6 @@ Ticket: #<N> — <ticket title from GitHub project board>
 
 [TASK PROMPT FROM prompts-for-v1.md]
 ```
-
-The ticket line is mandatory. Copy the issue number and title verbatim from the GitHub project board before starting.
 
 ---
 
