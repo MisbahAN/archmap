@@ -2,7 +2,7 @@
 
 > see your codebase's architecture — open source, local-first, AI-agent-friendly.
 
-archmap is a CLI that analyzes any codebase using [web-tree-sitter](https://github.com/tree-sitter/tree-sitter) AST parsing — not file trees, not LLM guesswork — and emits a self-contained interactive HTML report, an agent-readable `archmap.md` summary, and a raw JSON graph. It runs locally, with no server, account, or API key required for core features. Existing tools either only read file trees, blindly forward source code to an LLM, or charge for SaaS — archmap goes deeper by parsing real code, producing multiple diagram layers, and dropping a markdown architecture summary that Cursor, Claude Code, and Copilot pick up automatically. MIT licensed.
+archmap is a CLI that analyzes any codebase using [web-tree-sitter](https://github.com/tree-sitter/tree-sitter) AST parsing — not file trees, not LLM guesswork — and emits a self-contained interactive HTML report, an agent-readable `archmap.md` summary, and a raw JSON graph. It runs locally, with no server, account, or API key required for core features. Other tools read file trees, forward source code to an LLM, or charge for SaaS. archmap parses real code, producing multiple diagram layers, and dropping a markdown architecture summary that Cursor, Claude Code, and Copilot pick up automatically. MIT licensed.
 
 ## Install
 
@@ -16,7 +16,7 @@ pnpm build
 pnpm --filter archmap link --global
 ```
 
-Requires Node.js `>=24` and `pnpm` (versions pinned in `.nvmrc` and `package.json`).
+Requires Node.js `>=22` and `pnpm` (versions pinned in `.nvmrc` and `package.json`).
 
 ## Usage
 
@@ -50,9 +50,11 @@ Three artifacts, written to the project root:
 
 ## Why `archmap.md`?
 
-AI coding agents read repository markdown by default. A static `archmap.md` at the repo root means every Cursor / Claude Code / Copilot session starts with an accurate, structural view of the codebase — no manual context dumping, no stale wiki pages. No competing tool emits an agent-targeted architecture summary. This is archmap's differentiator.
+AI coding agents read repository markdown by default. A static `archmap.md` at the repo root means every Cursor / Claude Code / Copilot session starts with an accurate, structural view of the codebase — no manual context dumping, no stale wiki pages.
 
 ## Language support
+
+> Planned for v0.1. Not all of this works yet; the table is updated as each language lands.
 
 | Tier  | Languages                                                    | What gets extracted                                                                                                            |
 | ----- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
