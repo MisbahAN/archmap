@@ -13,7 +13,7 @@ git clone https://github.com/MisbahAN/archmap.git
 cd archmap
 pnpm install
 pnpm build
-pnpm --filter archmap link --global
+pnpm --filter @misbahan/archmap link --global
 ```
 
 Requires Node.js `>=22` and `pnpm` (versions pinned in `.nvmrc` and `package.json`).

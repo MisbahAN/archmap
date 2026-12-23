@@ -20,5 +20,6 @@
   "scripts": {
     "build": "tsup",
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "private": true
 }

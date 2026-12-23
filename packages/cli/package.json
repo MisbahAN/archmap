@@ -1,5 +1,5 @@
 {
-  "name": "archmap",
+  "name": "@misbahan/archmap",
   "version": "0.1.0",
   "type": "module",
   "bin": {
@@ -14,7 +14,18 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": {
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MisbahAN/archmap.git",
+    "directory": "packages/cli"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
     "@archmap/core": "workspace:*"
   }
 }
