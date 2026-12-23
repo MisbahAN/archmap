@@ -14,6 +14,7 @@ import {
   linkReferences,
 } from '../extractors/index.js'
 import { createResolver } from '../extractors/resolve.js'
+import { type FileAnalysis, type LanguageSupport, languageToSupport } from '../languages/index.js'
 import { parseSource } from '../parsers/index.js'
 import { walkProject } from '../walker.js'
 import { createEmptyGraph } from './builder.js'
@@ -24,6 +25,8 @@ import type {
   FileNode,
   FileRole,
   FunctionNode,
+  ImportEdge,
+  Language,
   ModelNode,
   RouteNode,
   Warning,
@@ -46,6 +49,7 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
   let models: ModelNode[] = []
   const fileToImports = new Map<string, RawImport[]>()
   const fileToLines = new Map<string, number>()
+  const fileToAnalysis = new Map<string, FileAnalysis>()
 
   for (const file of walked.files) {
     let text: string
@@ -56,7 +60,22 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
       continue
     }
     fileToLines.set(file.path, countLines(text))
-    if (file.language !== 'typescript' && file.language !== 'javascript') continue
+    if (file.language !== 'typescript' && file.language !== 'javascript') {
+      const support = languageToSupport[file.language]
+      if (!support) continue
+      try {
+        const analysis = await analyzeOther(support, file, text)
+        fileToAnalysis.set(file.path, analysis)
+        functions.push(...analysis.functions)
+        classes.push(...analysis.classes)
+        routes.push(...analysis.routes)
+        models.push(...analysis.models)
+        warnings.push(...analysis.warnings)
+      } catch (error) {
+        warnings.push({ file: file.path, kind: 'extractor-failure', message: messageOf(error) })
+      }
+      continue
+    }
 
     try {
       const tree = await parseSource(file.language, file.path, text)
@@ -131,7 +150,10 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
   graph.modules = buildModules(files)
   graph.functions = dedupeById(functions).sort(byId)
   graph.classes = dedupeById(classes).sort(byId)
-  graph.imports = await resolver.resolveImports(fileToImports)
+  graph.imports = mergeEdges(
+    await resolver.resolveImports(fileToImports),
+    resolveOtherImports(walked.files, fileToAnalysis),
+  )
   graph.routes = dedupeById(routes).sort(byId)
   graph.models = models.sort(byId)
   graph.entryPoints = entryPoints.sort(byId)
@@ -148,6 +170,57 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
     dependencyCount: dependencies.length,
   }
   return graph
+}
+
+async function analyzeOther(
+  support: LanguageSupport,
+  file: { path: string; language: Language },
+  text: string,
+): Promise<FileAnalysis> {
+  const tree = await parseSource(file.language, file.path, text)
+  const analysis = support.analyze(file.path, tree)
+  if (tree.rootNode.hasError) {
+    analysis.warnings.push({
+      file: file.path,
+      kind: 'parse-error',
+      message: 'syntax errors; extracted what was readable',
+    })
+  }
+  return analysis
+}
+
+function resolveOtherImports(
+  walkedFiles: Array<{ path: string; language: Language }>,
+  fileToAnalysis: Map<string, FileAnalysis>,
+): ImportEdge[] {
+  const edges: ImportEdge[] = []
+  for (const [language, support] of Object.entries(languageToSupport)) {
+    const ofLanguage = walkedFiles.filter((file) => file.language === language)
+    const resolve = support.createResolver(
+      ofLanguage.map((file) => ({
+        id: file.path,
+        namespaces: fileToAnalysis.get(file.path)?.namespaces ?? [],
+      })),
+    )
+    for (const file of ofLanguage) {
+      for (const raw of fileToAnalysis.get(file.path)?.imports ?? []) {
+        for (const to of resolve(file.path, raw)) {
+          if (to !== file.path) edges.push({ from: file.path, to, kind: raw.kind })
+        }
+      }
+    }
+  }
+  return edges
+}
+
+function mergeEdges(...lists: ImportEdge[][]): ImportEdge[] {
+  const keyToEdge = new Map(
+    lists.flat().map((edge) => [`${edge.from}\0${edge.to}\0${edge.kind}`, edge]),
+  )
+  return [...keyToEdge.values()].sort(
+    (a, b) =>
+      a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.kind.localeCompare(b.kind),
+  )
 }
 
 function messageOf(error: unknown): string {

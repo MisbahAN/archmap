@@ -153,14 +153,17 @@ function decoratorName(decorator: Node): string {
   return callee?.text ?? ''
 }
 
+const matches = (model: ModelNode, references: string | undefined) =>
+  references !== undefined && (model.name === references || model.table === references)
+
 /** Turns model names in `references` into model ids and drops names that match no model. Same-file matches win. */
 export function linkReferences(models: ModelNode[]): ModelNode[] {
   return models.map((model) => ({
     ...model,
     fields: model.fields.map(({ references, ...field }) => {
       const target =
-        models.find((other) => other.name === references && other.fileId === model.fileId) ??
-        models.find((other) => other.name === references)
+        models.find((other) => matches(other, references) && other.fileId === model.fileId) ??
+        models.find((other) => matches(other, references))
       return target ? { ...field, references: target.id } : field
     }),
   }))

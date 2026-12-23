@@ -4,6 +4,8 @@ import type { ImportEdge } from '../graph/types.js'
 export interface RawImport {
   specifier: string
   kind: ImportEdge['kind']
+  /** Names pulled in by `from x import a, b`, which may be submodules of `x`. */
+  names?: string[]
 }
 
 /** Works for the TypeScript, TSX and JavaScript grammars, which share these node names. */

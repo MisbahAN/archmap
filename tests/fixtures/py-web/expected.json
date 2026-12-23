@@ -1,0 +1,403 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "app/db.py",
+      "id": "app/db.py#Base",
+      "methods": [],
+      "name": "Base"
+    },
+    {
+      "exported": true,
+      "fileId": "app/models.py",
+      "id": "app/models.py#Item",
+      "methods": [],
+      "name": "Item"
+    },
+    {
+      "exported": true,
+      "fileId": "app/models.py",
+      "id": "app/models.py#User",
+      "methods": [],
+      "name": "User"
+    },
+    {
+      "exported": true,
+      "fileId": "app/routers/items.py",
+      "id": "app/routers/items.py#ItemIn",
+      "methods": [],
+      "name": "ItemIn"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "app/legacy.py",
+      "id": "http-route:app/legacy.py#GET /legacy/users/:user_id",
+      "kind": "http-route",
+      "label": "GET /legacy/users/:user_id"
+    },
+    {
+      "fileId": "app/legacy.py",
+      "id": "http-route:app/legacy.py#GET /ping",
+      "kind": "http-route",
+      "label": "GET /ping"
+    },
+    {
+      "fileId": "app/legacy.py",
+      "id": "http-route:app/legacy.py#POST /legacy/users/:user_id",
+      "kind": "http-route",
+      "label": "POST /legacy/users/:user_id"
+    },
+    {
+      "fileId": "app/main.py",
+      "id": "http-route:app/main.py#GET /health",
+      "kind": "http-route",
+      "label": "GET /health"
+    },
+    {
+      "fileId": "app/routers/items.py",
+      "id": "http-route:app/routers/items.py#DELETE /items/:item_id",
+      "kind": "http-route",
+      "label": "DELETE /items/:item_id"
+    },
+    {
+      "fileId": "app/routers/items.py",
+      "id": "http-route:app/routers/items.py#GET /items/",
+      "kind": "http-route",
+      "label": "GET /items/"
+    },
+    {
+      "fileId": "app/routers/items.py",
+      "id": "http-route:app/routers/items.py#POST /items/:item_id",
+      "kind": "http-route",
+      "label": "POST /items/:item_id"
+    }
+  ],
+  "files": [
+    {
+      "id": "app/__init__.py",
+      "language": "python",
+      "lines": 0,
+      "moduleId": "app",
+      "path": "app/__init__.py",
+      "role": "other"
+    },
+    {
+      "id": "app/auth.py",
+      "language": "python",
+      "lines": 2,
+      "moduleId": "app",
+      "path": "app/auth.py",
+      "role": "other"
+    },
+    {
+      "id": "app/db.py",
+      "language": "python",
+      "lines": 5,
+      "moduleId": "app",
+      "path": "app/db.py",
+      "role": "other"
+    },
+    {
+      "id": "app/legacy.py",
+      "language": "python",
+      "lines": 16,
+      "moduleId": "app",
+      "path": "app/legacy.py",
+      "role": "route"
+    },
+    {
+      "id": "app/main.py",
+      "language": "python",
+      "lines": 17,
+      "moduleId": "app",
+      "path": "app/main.py",
+      "role": "route"
+    },
+    {
+      "id": "app/models.py",
+      "language": "python",
+      "lines": 25,
+      "moduleId": "app",
+      "path": "app/models.py",
+      "role": "model"
+    },
+    {
+      "id": "app/routers/__init__.py",
+      "language": "python",
+      "lines": 0,
+      "moduleId": "app/routers",
+      "path": "app/routers/__init__.py",
+      "role": "other"
+    },
+    {
+      "id": "app/routers/items.py",
+      "language": "python",
+      "lines": 26,
+      "moduleId": "app/routers",
+      "path": "app/routers/items.py",
+      "role": "route"
+    }
+  ],
+  "functions": [
+    {
+      "exported": true,
+      "fileId": "app/auth.py",
+      "id": "app/auth.py#current_user",
+      "kind": "function",
+      "name": "current_user"
+    },
+    {
+      "exported": true,
+      "fileId": "app/legacy.py",
+      "id": "app/legacy.py#ping",
+      "kind": "function",
+      "name": "ping"
+    },
+    {
+      "exported": true,
+      "fileId": "app/legacy.py",
+      "id": "app/legacy.py#user",
+      "kind": "function",
+      "name": "user"
+    },
+    {
+      "exported": false,
+      "fileId": "app/main.py",
+      "id": "app/main.py#_private",
+      "kind": "function",
+      "name": "_private"
+    },
+    {
+      "exported": true,
+      "fileId": "app/main.py",
+      "id": "app/main.py#health",
+      "kind": "function",
+      "name": "health"
+    },
+    {
+      "exported": true,
+      "fileId": "app/routers/items.py",
+      "id": "app/routers/items.py#create_item",
+      "kind": "function",
+      "name": "create_item"
+    },
+    {
+      "exported": true,
+      "fileId": "app/routers/items.py",
+      "id": "app/routers/items.py#list_items",
+      "kind": "function",
+      "name": "list_items"
+    },
+    {
+      "exported": true,
+      "fileId": "app/routers/items.py",
+      "id": "app/routers/items.py#remove_item",
+      "kind": "function",
+      "name": "remove_item"
+    }
+  ],
+  "imports": [
+    {
+      "from": "app/main.py",
+      "kind": "static",
+      "to": "app/db.py"
+    },
+    {
+      "from": "app/main.py",
+      "kind": "static",
+      "to": "app/models.py"
+    },
+    {
+      "from": "app/main.py",
+      "kind": "static",
+      "to": "app/routers/items.py"
+    },
+    {
+      "from": "app/models.py",
+      "kind": "static",
+      "to": "app/db.py"
+    },
+    {
+      "from": "app/routers/items.py",
+      "kind": "static",
+      "to": "app/auth.py"
+    },
+    {
+      "from": "app/routers/items.py",
+      "kind": "static",
+      "to": "app/models.py"
+    }
+  ],
+  "models": [
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "int"
+        },
+        {
+          "name": "title",
+          "optional": false,
+          "type": "str"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "str"
+        },
+        {
+          "name": "owner_id",
+          "optional": false,
+          "references": "app/models.py#User",
+          "type": "int"
+        },
+        {
+          "name": "owner",
+          "optional": false,
+          "references": "app/models.py#User",
+          "type": "User"
+        }
+      ],
+      "fileId": "app/models.py",
+      "id": "app/models.py#Item",
+      "name": "Item",
+      "orm": "sqlalchemy",
+      "table": "items"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Integer"
+        },
+        {
+          "name": "email",
+          "optional": false,
+          "type": "String",
+          "unique": true
+        },
+        {
+          "name": "bio",
+          "optional": true,
+          "type": "String"
+        },
+        {
+          "name": "items",
+          "optional": false,
+          "references": "app/models.py#Item",
+          "type": "Item[]"
+        }
+      ],
+      "fileId": "app/models.py",
+      "id": "app/models.py#User",
+      "name": "User",
+      "orm": "sqlalchemy",
+      "table": "users"
+    }
+  ],
+  "modules": [
+    {
+      "fileCount": 6,
+      "id": "app",
+      "lines": 65,
+      "path": "app"
+    },
+    {
+      "fileCount": 2,
+      "id": "app/routers",
+      "lines": 26,
+      "path": "app/routers"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "py-web",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "auth": "login_required",
+      "fileId": "app/legacy.py",
+      "framework": "flask",
+      "handler": "user",
+      "handlerId": "app/legacy.py#user",
+      "id": "app/legacy.py#GET /legacy/users/:user_id",
+      "method": "GET",
+      "path": "/legacy/users/:user_id"
+    },
+    {
+      "fileId": "app/legacy.py",
+      "framework": "flask",
+      "handler": "ping",
+      "handlerId": "app/legacy.py#ping",
+      "id": "app/legacy.py#GET /ping",
+      "method": "GET",
+      "path": "/ping"
+    },
+    {
+      "auth": "login_required",
+      "fileId": "app/legacy.py",
+      "framework": "flask",
+      "handler": "user",
+      "handlerId": "app/legacy.py#user",
+      "id": "app/legacy.py#POST /legacy/users/:user_id",
+      "method": "POST",
+      "path": "/legacy/users/:user_id"
+    },
+    {
+      "fileId": "app/main.py",
+      "framework": "fastapi",
+      "handler": "health",
+      "handlerId": "app/main.py#health",
+      "id": "app/main.py#GET /health",
+      "method": "GET",
+      "path": "/health"
+    },
+    {
+      "auth": "Depends(current_user)",
+      "fileId": "app/routers/items.py",
+      "framework": "fastapi",
+      "handler": "remove_item",
+      "handlerId": "app/routers/items.py#remove_item",
+      "id": "app/routers/items.py#DELETE /items/:item_id",
+      "method": "DELETE",
+      "path": "/items/:item_id"
+    },
+    {
+      "fileId": "app/routers/items.py",
+      "framework": "fastapi",
+      "handler": "list_items",
+      "handlerId": "app/routers/items.py#list_items",
+      "id": "app/routers/items.py#GET /items/",
+      "method": "GET",
+      "path": "/items/"
+    },
+    {
+      "auth": "Depends(current_user)",
+      "fileId": "app/routers/items.py",
+      "framework": "fastapi",
+      "handler": "create_item",
+      "handlerId": "app/routers/items.py#create_item",
+      "id": "app/routers/items.py#POST /items/:item_id",
+      "method": "POST",
+      "path": "/items/:item_id",
+      "validation": "pydantic ItemIn"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 8,
+    "lineCount": 91,
+    "modelCount": 2,
+    "moduleCount": 2,
+    "routeCount": 7
+  },
+  "version": "0.1.0",
+  "warnings": []
+}

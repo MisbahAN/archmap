@@ -107,6 +107,8 @@ export interface ModelNode {
   fileId: string
   name: string
   orm: Orm
+  /** Database table name, when the source states it. */
+  table?: string
   fields: ModelField[]
 }
 
