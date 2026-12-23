@@ -26,7 +26,7 @@
       startOnLoad: false,
       theme: 'base',
       fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-      securityLevel: 'loose',
+      securityLevel: 'strict',
       flowchart: { curve: 'basis', padding: 18, nodeSpacing: 44, rankSpacing: 60, useMaxWidth: true },
       sequence:  { actorMargin: 56, messageMargin: 42, mirrorActors: false, useMaxWidth: true, wrap: true },
       er:        { useMaxWidth: true, diagramPadding: 14, layoutDirection: 'LR' },
@@ -54,6 +54,8 @@
         sequenceNumberColor: '#0e0e10',
         attributeBackgroundColorOdd: '#17171b',
         attributeBackgroundColorEven: '#131317',
+        rowOdd: '#17171b',
+        rowEven: '#131317',
       } : {
         background: '#faf9f6',
         primaryColor: '#ffffff',
@@ -78,6 +80,8 @@
         sequenceNumberColor: '#ffffff',
         attributeBackgroundColorOdd: '#ffffff',
         attributeBackgroundColorEven: '#f5f4ef',
+        rowOdd: '#ffffff',
+        rowEven: '#f5f4ef',
       }
     };
   };
@@ -104,6 +108,7 @@
   const DATA = {
     dataFlows: readJSON('__data_flows', []),
     apiRoutes: readJSON('__api_routes', []),
+    diagrams: readJSON('__diagrams', {}),
     files: readJSON('__files', []),
     entities: readJSON('__entities', []),
     deps: readJSON('__deps', []),
@@ -200,11 +205,10 @@
     panels.forEach(p => p.classList.toggle('active', p.dataset.panel === key));
     localStorage.setItem('archmap:tab', key);
     // lazy render + refit diagrams on tab entry
-    if (key === 'arch' && !renderedDiagrams.has('diagram-arch')) {
-      renderDiagram({ hostId: 'diagram-arch', code: document.getElementById('__arch_mermaid').textContent.trim(), refId: 'mmd-arch' });
-    }
-    if (key === 'schema' && !renderedDiagrams.has('diagram-schema')) {
-      renderDiagram({ hostId: 'diagram-schema', code: document.getElementById('__schema_mermaid').textContent.trim(), refId: 'mmd-schema' });
+    for (const layer of ['arch', 'schema', 'api']) {
+      if (key === layer && DATA.diagrams[layer] && !renderedDiagrams.has(`diagram-${layer}`)) {
+        renderDiagram({ hostId: `diagram-${layer}`, code: DATA.diagrams[layer], refId: `mmd-${layer}` });
+      }
     }
     if (key === 'flow') {
       const sel = document.getElementById('flow-select');
@@ -215,6 +219,7 @@
       const entry = renderedDiagrams.get(
         key === 'arch' ? 'diagram-arch' :
         key === 'schema' ? 'diagram-schema' :
+        key === 'api' ? 'diagram-api' :
         key === 'flow' ? 'diagram-flow' : null
       );
       if (entry && entry.pz) { entry.pz.resize(); entry.pz.fit(); entry.pz.center(); }
@@ -257,6 +262,7 @@
 
   // ── API routes table (search + method filter) ──────────────────
   const methodColors = { GET: 'get', POST: 'post', PATCH: 'patch', PUT: 'put', DELETE: 'delete' };
+  const METHOD_ORDER = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'ALL'];
   let apiFilter = { q: '', methods: new Set() };
 
   const renderApiTable = () => {
@@ -271,13 +277,12 @@
       tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No routes match your filters.</td></tr>`;
     } else {
       tbody.innerHTML = rows.map(r => {
-        const path = r.path.replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="param">:$1</span>');
-        const authClass = (r.auth || 'public').toLowerCase();
+        const path = escapeHTML(r.path).replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="param">:$1</span>');
         return `<tr>
           <td><span class="method ${methodColors[r.method] || ''}">${escapeHTML(r.method)}</span></td>
           <td class="path">${path}</td>
           <td class="handler">${escapeHTML(r.handler || '—')}</td>
-          <td><span class="auth ${authClass}">${escapeHTML(r.auth || 'public')}</span></td>
+          <td>${r.auth ? `<span class="auth session">${escapeHTML(r.auth)}</span>` : '<span class="schema">—</span>'}</td>
           <td class="schema">${escapeHTML(r.validation || '—')}</td>
         </tr>`;
       }).join('');
@@ -289,14 +294,19 @@
   const initApiFilters = () => {
     const input = document.getElementById('api-search');
     input.addEventListener('input', () => { apiFilter.q = input.value; renderApiTable(); });
-    document.querySelectorAll('[data-method-chip]').forEach(chip => {
+    const toolbar = document.getElementById('api-toolbar');
+    const present = METHOD_ORDER.filter(m => DATA.apiRoutes.some(r => r.method === m));
+    present.forEach(m => {
+      const chip = document.createElement('button');
+      chip.className = 'chip';
+      chip.textContent = m;
       chip.addEventListener('click', () => {
-        const m = chip.dataset.methodChip;
         if (apiFilter.methods.has(m)) apiFilter.methods.delete(m);
         else apiFilter.methods.add(m);
         chip.classList.toggle('active');
         renderApiTable();
       });
+      toolbar.appendChild(chip);
     });
     renderApiTable();
   };
@@ -399,7 +409,7 @@
   };
   initDeps();
 
-  // ── Copy npx snippet ───────────────────────────────────────────
+  // ── Copy install command ───────────────────────────────────────
   const snippet = document.getElementById('npx-snippet');
   if (snippet) {
     snippet.addEventListener('click', async () => {
@@ -408,9 +418,10 @@
     });
   }
 
-  // ── Export JSON (stub - would serialize DATA) ─────────────────
+  // ── Export JSON ────────────────────────────────────────────────
   document.getElementById('export-json').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+    const graphText = document.getElementById('__graph').textContent;
+    const blob = new Blob([graphText], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url; a.download = 'archmap-report.json'; a.click();
@@ -429,9 +440,7 @@
     renderedDiagrams.clear();
     active.forEach(hostId => {
       const refId = hostId.replace('diagram-', 'mmd-');
-      let code = '';
-      if (hostId === 'diagram-arch') code = document.getElementById('__arch_mermaid').textContent.trim();
-      if (hostId === 'diagram-schema') code = document.getElementById('__schema_mermaid').textContent.trim();
+      let code = DATA.diagrams[hostId.replace('diagram-', '')] || '';
       if (hostId === 'diagram-flow') {
         const sel = document.getElementById('flow-select');
         const f = DATA.dataFlows.find(x => x.id === sel.value);

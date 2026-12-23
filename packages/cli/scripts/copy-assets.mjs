@@ -4,4 +4,6 @@ import path from 'node:path'
 
 const core = path.resolve(import.meta.dirname, '../../core')
 const cli = path.resolve(import.meta.dirname, '..')
-cpSync(path.join(core, 'wasm'), path.join(cli, 'wasm'), { recursive: true })
+for (const dir of ['wasm', 'templates']) {
+  cpSync(path.join(core, dir), path.join(cli, dir), { recursive: true })
+}
