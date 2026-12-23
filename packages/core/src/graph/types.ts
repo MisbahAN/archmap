@@ -74,6 +74,8 @@ export interface RouteNode {
   fileId: string
   method: HttpMethod
   path: string
+  /** Name as written at the route, or `inline` for an anonymous function. */
+  handler?: string
   handlerId?: string
   framework: RouteFramework
   auth?: string
