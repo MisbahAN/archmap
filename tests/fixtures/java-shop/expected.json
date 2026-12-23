@@ -1,0 +1,263 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "src/main/java/com/shop/domain/Item.java",
+      "id": "src/main/java/com/shop/domain/Item.java#Item",
+      "methods": [],
+      "name": "Item"
+    },
+    {
+      "exported": true,
+      "fileId": "src/main/java/com/shop/domain/Owner.java",
+      "id": "src/main/java/com/shop/domain/Owner.java#Owner",
+      "methods": [],
+      "name": "Owner"
+    },
+    {
+      "exported": true,
+      "fileId": "src/main/java/com/shop/service/ItemService.java",
+      "id": "src/main/java/com/shop/service/ItemService.java#ItemService",
+      "methods": [
+        "rename"
+      ],
+      "name": "ItemService"
+    },
+    {
+      "exported": true,
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "id": "src/main/java/com/shop/web/ItemController.java#ItemController",
+      "methods": [
+        "list",
+        "one",
+        "create",
+        "remove",
+        "legacy"
+      ],
+      "name": "ItemController"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "id": "http-route:src/main/java/com/shop/web/ItemController.java#DELETE /api/items/:id",
+      "kind": "http-route",
+      "label": "DELETE /api/items/:id"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "id": "http-route:src/main/java/com/shop/web/ItemController.java#GET /api/items",
+      "kind": "http-route",
+      "label": "GET /api/items"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "id": "http-route:src/main/java/com/shop/web/ItemController.java#GET /api/items/:id",
+      "kind": "http-route",
+      "label": "GET /api/items/:id"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "id": "http-route:src/main/java/com/shop/web/ItemController.java#POST /api/items",
+      "kind": "http-route",
+      "label": "POST /api/items"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "id": "http-route:src/main/java/com/shop/web/ItemController.java#PUT /api/items/legacy",
+      "kind": "http-route",
+      "label": "PUT /api/items/legacy"
+    }
+  ],
+  "files": [
+    {
+      "id": "src/main/java/com/shop/domain/Item.java",
+      "language": "java",
+      "lines": 23,
+      "moduleId": "src/main/java/com/shop/domain",
+      "path": "src/main/java/com/shop/domain/Item.java",
+      "role": "model"
+    },
+    {
+      "id": "src/main/java/com/shop/domain/Owner.java",
+      "language": "java",
+      "lines": 13,
+      "moduleId": "src/main/java/com/shop/domain",
+      "path": "src/main/java/com/shop/domain/Owner.java",
+      "role": "model"
+    },
+    {
+      "id": "src/main/java/com/shop/service/ItemService.java",
+      "language": "java",
+      "lines": 7,
+      "moduleId": "src/main/java/com/shop/service",
+      "path": "src/main/java/com/shop/service/ItemService.java",
+      "role": "service"
+    },
+    {
+      "id": "src/main/java/com/shop/web/ItemController.java",
+      "language": "java",
+      "lines": 26,
+      "moduleId": "src/main/java/com/shop/web",
+      "path": "src/main/java/com/shop/web/ItemController.java",
+      "role": "route"
+    }
+  ],
+  "functions": [],
+  "imports": [
+    {
+      "from": "src/main/java/com/shop/service/ItemService.java",
+      "kind": "static",
+      "to": "src/main/java/com/shop/domain/Owner.java"
+    },
+    {
+      "from": "src/main/java/com/shop/web/ItemController.java",
+      "kind": "static",
+      "to": "src/main/java/com/shop/domain/Item.java"
+    },
+    {
+      "from": "src/main/java/com/shop/web/ItemController.java",
+      "kind": "static",
+      "to": "src/main/java/com/shop/service/ItemService.java"
+    }
+  ],
+  "models": [
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Long"
+        },
+        {
+          "name": "sku",
+          "optional": false,
+          "type": "String",
+          "unique": true
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "String"
+        },
+        {
+          "name": "owner",
+          "optional": false,
+          "references": "src/main/java/com/shop/domain/Owner.java#Owner",
+          "type": "Owner"
+        }
+      ],
+      "fileId": "src/main/java/com/shop/domain/Item.java",
+      "id": "src/main/java/com/shop/domain/Item.java#Item",
+      "name": "Item",
+      "orm": "jpa",
+      "table": "items"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Long"
+        },
+        {
+          "name": "items",
+          "optional": true,
+          "references": "src/main/java/com/shop/domain/Item.java#Item",
+          "type": "List<Item>"
+        }
+      ],
+      "fileId": "src/main/java/com/shop/domain/Owner.java",
+      "id": "src/main/java/com/shop/domain/Owner.java#Owner",
+      "name": "Owner",
+      "orm": "jpa"
+    }
+  ],
+  "modules": [
+    {
+      "fileCount": 2,
+      "id": "src/main/java/com/shop/domain",
+      "lines": 36,
+      "path": "src/main/java/com/shop/domain"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/main/java/com/shop/service",
+      "lines": 7,
+      "path": "src/main/java/com/shop/service"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/main/java/com/shop/web",
+      "lines": 26,
+      "path": "src/main/java/com/shop/web"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "java-shop",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "auth": "@PreAuthorize hasRole('ADMIN')",
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "framework": "spring",
+      "handler": "remove",
+      "handlerId": "src/main/java/com/shop/web/ItemController.java#ItemController",
+      "id": "src/main/java/com/shop/web/ItemController.java#DELETE /api/items/:id",
+      "method": "DELETE",
+      "path": "/api/items/:id"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "framework": "spring",
+      "handler": "list",
+      "handlerId": "src/main/java/com/shop/web/ItemController.java#ItemController",
+      "id": "src/main/java/com/shop/web/ItemController.java#GET /api/items",
+      "method": "GET",
+      "path": "/api/items"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "framework": "spring",
+      "handler": "one",
+      "handlerId": "src/main/java/com/shop/web/ItemController.java#ItemController",
+      "id": "src/main/java/com/shop/web/ItemController.java#GET /api/items/:id",
+      "method": "GET",
+      "path": "/api/items/:id"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "framework": "spring",
+      "handler": "create",
+      "handlerId": "src/main/java/com/shop/web/ItemController.java#ItemController",
+      "id": "src/main/java/com/shop/web/ItemController.java#POST /api/items",
+      "method": "POST",
+      "path": "/api/items",
+      "validation": "Bean Validation (@Valid)"
+    },
+    {
+      "fileId": "src/main/java/com/shop/web/ItemController.java",
+      "framework": "spring",
+      "handler": "legacy",
+      "handlerId": "src/main/java/com/shop/web/ItemController.java#ItemController",
+      "id": "src/main/java/com/shop/web/ItemController.java#PUT /api/items/legacy",
+      "method": "PUT",
+      "path": "/api/items/legacy"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 4,
+    "lineCount": 69,
+    "modelCount": 2,
+    "moduleCount": 3,
+    "routeCount": 5
+  },
+  "version": "0.1.0",
+  "warnings": []
+}
