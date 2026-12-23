@@ -1,0 +1,250 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "src/entity.ts",
+      "id": "src/entity.ts#Account",
+      "methods": [],
+      "name": "Account"
+    },
+    {
+      "exported": false,
+      "fileId": "src/entity.ts",
+      "id": "src/entity.ts#NotAnEntity",
+      "methods": [],
+      "name": "NotAnEntity"
+    },
+    {
+      "exported": false,
+      "fileId": "src/entity.ts",
+      "id": "src/entity.ts#Owner",
+      "methods": [],
+      "name": "Owner"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [],
+  "files": [
+    {
+      "id": "src/entity.ts",
+      "language": "typescript",
+      "lines": 19,
+      "moduleId": "src",
+      "path": "src/entity.ts",
+      "role": "model"
+    },
+    {
+      "id": "src/schema.ts",
+      "language": "typescript",
+      "lines": 12,
+      "moduleId": "src",
+      "path": "src/schema.ts",
+      "role": "model"
+    }
+  ],
+  "functions": [],
+  "imports": [],
+  "models": [
+    {
+      "fields": [
+        {
+          "name": "userId",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Int"
+        },
+        {
+          "name": "orgId",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Int"
+        }
+      ],
+      "fileId": "prisma/schema.prisma",
+      "id": "prisma/schema.prisma#Membership",
+      "name": "Membership",
+      "orm": "prisma"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Int"
+        },
+        {
+          "name": "authorId",
+          "optional": false,
+          "type": "Int"
+        },
+        {
+          "name": "author",
+          "optional": false,
+          "references": "prisma/schema.prisma#User",
+          "type": "User"
+        },
+        {
+          "name": "parentId",
+          "optional": true,
+          "type": "Int"
+        },
+        {
+          "name": "parent",
+          "optional": true,
+          "references": "prisma/schema.prisma#Post",
+          "type": "Post"
+        }
+      ],
+      "fileId": "prisma/schema.prisma",
+      "id": "prisma/schema.prisma#Post",
+      "name": "Post",
+      "orm": "prisma"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Int"
+        },
+        {
+          "name": "email",
+          "optional": false,
+          "type": "String",
+          "unique": true
+        },
+        {
+          "name": "name",
+          "optional": true,
+          "type": "String"
+        },
+        {
+          "name": "posts",
+          "optional": false,
+          "references": "prisma/schema.prisma#Post",
+          "type": "Post[]"
+        }
+      ],
+      "fileId": "prisma/schema.prisma",
+      "id": "prisma/schema.prisma#User",
+      "name": "User",
+      "orm": "prisma"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "number"
+        },
+        {
+          "name": "handle",
+          "optional": false,
+          "type": "string",
+          "unique": true
+        },
+        {
+          "name": "bio",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "name": "owner",
+          "optional": false,
+          "references": "src/entity.ts#Owner",
+          "type": "Owner"
+        }
+      ],
+      "fileId": "src/entity.ts",
+      "id": "src/entity.ts#Account",
+      "name": "Account",
+      "orm": "typeorm"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "number"
+        }
+      ],
+      "fileId": "src/entity.ts",
+      "id": "src/entity.ts#Owner",
+      "name": "Owner",
+      "orm": "typeorm"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "serial"
+        },
+        {
+          "name": "orgId",
+          "optional": false,
+          "references": "src/schema.ts#orgs",
+          "type": "integer"
+        },
+        {
+          "name": "note",
+          "optional": true,
+          "type": "text"
+        }
+      ],
+      "fileId": "src/schema.ts",
+      "id": "src/schema.ts#members",
+      "name": "members",
+      "orm": "drizzle"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "serial"
+        },
+        {
+          "name": "slug",
+          "optional": false,
+          "type": "text",
+          "unique": true
+        }
+      ],
+      "fileId": "src/schema.ts",
+      "id": "src/schema.ts#orgs",
+      "name": "orgs",
+      "orm": "drizzle"
+    }
+  ],
+  "modules": [
+    {
+      "fileCount": 2,
+      "id": "src",
+      "lines": 31,
+      "path": "src"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "ts-models",
+    "root": "<root>"
+  },
+  "routes": [],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 2,
+    "lineCount": 31,
+    "modelCount": 7,
+    "moduleCount": 1,
+    "routeCount": 0
+  },
+  "version": "0.1.0",
+  "warnings": []
+}

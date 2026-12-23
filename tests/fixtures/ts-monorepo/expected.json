@@ -1,0 +1,205 @@
+{
+  "classes": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "express",
+      "version": "^4.0.0"
+    },
+    {
+      "dev": true,
+      "name": "typescript",
+      "version": "^5.0.0"
+    }
+  ],
+  "entryPoints": [
+    {
+      "fileId": "src/main.ts",
+      "id": "cli-main:src/main.ts",
+      "kind": "cli-main",
+      "label": "src/main.ts"
+    },
+    {
+      "fileId": "packages/ui/src/index.ts",
+      "id": "lib-main:packages/ui/src/index.ts",
+      "kind": "lib-main",
+      "label": "@fix/ui"
+    }
+  ],
+  "files": [
+    {
+      "id": "apps/web/src/page.tsx",
+      "language": "typescript",
+      "lines": 2,
+      "moduleId": "apps/web/src",
+      "path": "apps/web/src/page.tsx",
+      "role": "other"
+    },
+    {
+      "id": "packages/ui/src/button.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "packages/ui/src",
+      "path": "packages/ui/src/button.ts",
+      "role": "other"
+    },
+    {
+      "id": "packages/ui/src/index.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "packages/ui/src",
+      "path": "packages/ui/src/index.ts",
+      "role": "entry"
+    },
+    {
+      "id": "src/lib/helper.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src/lib",
+      "path": "src/lib/helper.ts",
+      "role": "util"
+    },
+    {
+      "id": "src/lib/util/index.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src/lib/util",
+      "path": "src/lib/util/index.ts",
+      "role": "util"
+    },
+    {
+      "id": "src/main.ts",
+      "language": "typescript",
+      "lines": 14,
+      "moduleId": "src",
+      "path": "src/main.ts",
+      "role": "entry"
+    },
+    {
+      "id": "src/side-effect.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src",
+      "path": "src/side-effect.ts",
+      "role": "other"
+    },
+    {
+      "id": "src/types.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src",
+      "path": "src/types.ts",
+      "role": "other"
+    }
+  ],
+  "functions": [
+    {
+      "exported": false,
+      "fileId": "src/main.ts",
+      "id": "src/main.ts#later",
+      "kind": "function",
+      "name": "later"
+    }
+  ],
+  "imports": [
+    {
+      "from": "apps/web/src/page.tsx",
+      "kind": "static",
+      "to": "src/lib/util/index.ts"
+    },
+    {
+      "from": "packages/ui/src/index.ts",
+      "kind": "static",
+      "to": "packages/ui/src/button.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "static",
+      "to": "packages/ui/src/button.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "static",
+      "to": "packages/ui/src/index.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "dynamic",
+      "to": "src/lib/helper.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "require",
+      "to": "src/lib/helper.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "static",
+      "to": "src/lib/helper.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "static",
+      "to": "src/lib/util/index.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "side-effect",
+      "to": "src/side-effect.ts"
+    },
+    {
+      "from": "src/main.ts",
+      "kind": "type",
+      "to": "src/types.ts"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "apps/web/src",
+      "lines": 2,
+      "path": "apps/web/src"
+    },
+    {
+      "fileCount": 2,
+      "id": "packages/ui/src",
+      "lines": 2,
+      "path": "packages/ui/src"
+    },
+    {
+      "fileCount": 3,
+      "id": "src",
+      "lines": 16,
+      "path": "src"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/lib",
+      "lines": 1,
+      "path": "src/lib"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/lib/util",
+      "lines": 1,
+      "path": "src/lib/util"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "ts-monorepo",
+    "root": "<root>"
+  },
+  "routes": [],
+  "stats": {
+    "dependencyCount": 2,
+    "fileCount": 8,
+    "lineCount": 22,
+    "modelCount": 0,
+    "moduleCount": 5,
+    "routeCount": 0
+  },
+  "version": "0.1.0",
+  "warnings": []
+}
