@@ -6,6 +6,7 @@
       "!**/dist",
       "!**/node_modules",
       "!**/templates",
+      "!tests/fixtures",
       "!**/*.md",
       "!**/.changeset",
       "!**/.turbo",
