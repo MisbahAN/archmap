@@ -1,0 +1,1 @@
+{ "name": "@fix/ui", "main": "./dist/index.js", "exports": { ".": "./dist/index.js", "./button": "./dist/button.js" } }
