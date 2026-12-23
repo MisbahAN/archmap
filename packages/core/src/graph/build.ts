@@ -281,7 +281,12 @@ function findEntryPoints(
     })
   }
   for (const fileId of fileIds) {
-    if (/(^|\/)(cli|main)\.[cm]?[jt]s$/.test(fileId) || /(^|\/)bin\//.test(fileId)) {
+    if (
+      /(^|\/)(cli|main)\.([cm]?[jt]s|py|go|rs|rb|cpp|cc)$|(^|\/)(__main__\.py|Program\.cs)$/.test(
+        fileId,
+      ) ||
+      /(^|\/)bin\//.test(fileId)
+    ) {
       entries.push({ id: `cli-main:${fileId}`, fileId, label: fileId, kind: 'cli-main' })
     }
   }

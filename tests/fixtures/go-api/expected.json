@@ -21,6 +21,12 @@
   "entryPoints": [
     {
       "fileId": "cmd/server/main.go",
+      "id": "cli-main:cmd/server/main.go",
+      "kind": "cli-main",
+      "label": "cmd/server/main.go"
+    },
+    {
+      "fileId": "cmd/server/main.go",
       "id": "http-route:cmd/server/main.go#ALL /health",
       "kind": "http-route",
       "label": "ALL /health"

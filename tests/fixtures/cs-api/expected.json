@@ -43,6 +43,12 @@
   "dependencies": [],
   "entryPoints": [
     {
+      "fileId": "Program.cs",
+      "id": "cli-main:Program.cs",
+      "kind": "cli-main",
+      "label": "Program.cs"
+    },
+    {
       "fileId": "Controllers/ItemsController.cs",
       "id": "http-route:Controllers/ItemsController.cs#DELETE /api/items/:id",
       "kind": "http-route",

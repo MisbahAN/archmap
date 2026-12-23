@@ -1,0 +1,142 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "include/shop/cart.h",
+      "id": "include/shop/cart.h#Cart",
+      "methods": [
+        "add",
+        "size"
+      ],
+      "name": "Cart"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "src/main.cpp",
+      "id": "cli-main:src/main.cpp",
+      "kind": "cli-main",
+      "label": "src/main.cpp"
+    }
+  ],
+  "files": [
+    {
+      "id": "include/shop/cart.h",
+      "language": "cpp",
+      "lines": 6,
+      "moduleId": "include/shop",
+      "path": "include/shop/cart.h",
+      "role": "other"
+    },
+    {
+      "id": "src/cart.cpp",
+      "language": "cpp",
+      "lines": 4,
+      "moduleId": "src",
+      "path": "src/cart.cpp",
+      "role": "other"
+    },
+    {
+      "id": "src/main.cpp",
+      "language": "cpp",
+      "lines": 6,
+      "moduleId": "src",
+      "path": "src/main.cpp",
+      "role": "entry"
+    },
+    {
+      "id": "src/util.h",
+      "language": "cpp",
+      "lines": 1,
+      "moduleId": "src",
+      "path": "src/util.h",
+      "role": "other"
+    }
+  ],
+  "functions": [
+    {
+      "exported": true,
+      "fileId": "src/cart.cpp",
+      "id": "src/cart.cpp#Cart::add",
+      "kind": "method",
+      "name": "Cart::add"
+    },
+    {
+      "exported": false,
+      "fileId": "src/main.cpp",
+      "id": "src/main.cpp#helper",
+      "kind": "function",
+      "name": "helper"
+    },
+    {
+      "exported": true,
+      "fileId": "src/main.cpp",
+      "id": "src/main.cpp#main",
+      "kind": "function",
+      "name": "main"
+    },
+    {
+      "exported": true,
+      "fileId": "src/main.cpp",
+      "id": "src/main.cpp#run",
+      "kind": "function",
+      "name": "run"
+    },
+    {
+      "exported": true,
+      "fileId": "src/util.h",
+      "id": "src/util.h#twice",
+      "kind": "function",
+      "name": "twice"
+    }
+  ],
+  "imports": [
+    {
+      "from": "src/cart.cpp",
+      "kind": "static",
+      "to": "include/shop/cart.h"
+    },
+    {
+      "from": "src/main.cpp",
+      "kind": "static",
+      "to": "include/shop/cart.h"
+    },
+    {
+      "from": "src/main.cpp",
+      "kind": "static",
+      "to": "src/util.h"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "include/shop",
+      "lines": 6,
+      "path": "include/shop"
+    },
+    {
+      "fileCount": 3,
+      "id": "src",
+      "lines": 11,
+      "path": "src"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "cpp-app",
+    "root": "<root>"
+  },
+  "routes": [],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 4,
+    "lineCount": 17,
+    "modelCount": 0,
+    "moduleCount": 2,
+    "routeCount": 0
+  },
+  "version": "0.1.0",
+  "warnings": []
+}

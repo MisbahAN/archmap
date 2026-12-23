@@ -1,0 +1,117 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "lib/shop.rb",
+      "id": "lib/shop.rb#Shop",
+      "methods": [
+        "version"
+      ],
+      "name": "Shop"
+    },
+    {
+      "exported": true,
+      "fileId": "lib/shop/cart.rb",
+      "id": "lib/shop/cart.rb#Cart",
+      "methods": [
+        "add",
+        "empty"
+      ],
+      "name": "Cart"
+    },
+    {
+      "exported": true,
+      "fileId": "lib/shop/item.rb",
+      "id": "lib/shop/item.rb#Shop::Item",
+      "methods": [
+        "price"
+      ],
+      "name": "Shop::Item"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [],
+  "files": [
+    {
+      "id": "lib/shop.rb",
+      "language": "ruby",
+      "lines": 7,
+      "moduleId": "lib",
+      "path": "lib/shop.rb",
+      "role": "util"
+    },
+    {
+      "id": "lib/shop/cart.rb",
+      "language": "ruby",
+      "lines": 6,
+      "moduleId": "lib/shop",
+      "path": "lib/shop/cart.rb",
+      "role": "util"
+    },
+    {
+      "id": "lib/shop/item.rb",
+      "language": "ruby",
+      "lines": 5,
+      "moduleId": "lib/shop",
+      "path": "lib/shop/item.rb",
+      "role": "util"
+    }
+  ],
+  "functions": [
+    {
+      "exported": true,
+      "fileId": "lib/shop/item.rb",
+      "id": "lib/shop/item.rb#helper",
+      "kind": "function",
+      "name": "helper"
+    }
+  ],
+  "imports": [
+    {
+      "from": "lib/shop.rb",
+      "kind": "static",
+      "to": "lib/shop/cart.rb"
+    },
+    {
+      "from": "lib/shop.rb",
+      "kind": "static",
+      "to": "lib/shop/item.rb"
+    },
+    {
+      "from": "lib/shop/cart.rb",
+      "kind": "static",
+      "to": "lib/shop/item.rb"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "lib",
+      "lines": 7,
+      "path": "lib"
+    },
+    {
+      "fileCount": 2,
+      "id": "lib/shop",
+      "lines": 11,
+      "path": "lib/shop"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "rb-lib",
+    "root": "<root>"
+  },
+  "routes": [],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 3,
+    "lineCount": 18,
+    "modelCount": 0,
+    "moduleCount": 2,
+    "routeCount": 0
+  },
+  "version": "0.1.0",
+  "warnings": []
+}
