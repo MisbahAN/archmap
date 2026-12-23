@@ -123,7 +123,7 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
       warnings.push({ file: prismaFile, kind: 'extractor-failure', message: messageOf(error) })
     }
   }
-  models = linkReferences(models)
+  models = linkReferences([...models, ...hintedCandidates(fileToAnalysis, models)])
 
   const fileIds = new Set(walked.files.map((file) => file.path))
   const resolver = await createResolver(absoluteRoot, fileIds)
@@ -187,6 +187,19 @@ async function analyzeOther(
     })
   }
   return analysis
+}
+
+/** A class becomes a model only when some file in the project registers it as one. */
+function hintedCandidates(
+  fileToAnalysis: Map<string, FileAnalysis>,
+  existing: ModelNode[],
+): ModelNode[] {
+  const analyses = [...fileToAnalysis.values()]
+  const names = new Set(analyses.flatMap((analysis) => analysis.modelNames))
+  const known = new Set(existing.map((model) => model.id))
+  return analyses
+    .flatMap((analysis) => analysis.modelCandidates)
+    .filter((model) => names.has(model.name) && !known.has(model.id))
 }
 
 function resolveOtherImports(
