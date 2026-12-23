@@ -1,0 +1,425 @@
+{
+  "classes": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "express",
+      "version": "^4"
+    },
+    {
+      "dev": false,
+      "name": "fastify",
+      "version": "^4"
+    },
+    {
+      "dev": false,
+      "name": "next",
+      "version": "^14"
+    },
+    {
+      "dev": false,
+      "name": "zod",
+      "version": "^3"
+    }
+  ],
+  "entryPoints": [
+    {
+      "fileId": "src/app/(shop)/items/[...slug]/route.ts",
+      "id": "http-route:src/app/(shop)/items/[...slug]/route.ts#POST /items/:slug*",
+      "kind": "http-route",
+      "label": "POST /items/:slug*"
+    },
+    {
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "id": "http-route:src/app/api/users/[id]/route.ts#DELETE /api/users/:id",
+      "kind": "http-route",
+      "label": "DELETE /api/users/:id"
+    },
+    {
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "id": "http-route:src/app/api/users/[id]/route.ts#GET /api/users/:id",
+      "kind": "http-route",
+      "label": "GET /api/users/:id"
+    },
+    {
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "id": "http-route:src/app/api/users/[id]/route.ts#PATCH /api/users/:id",
+      "kind": "http-route",
+      "label": "PATCH /api/users/:id"
+    },
+    {
+      "fileId": "src/fast.ts",
+      "id": "http-route:src/fast.ts#GET /items",
+      "kind": "http-route",
+      "label": "GET /items"
+    },
+    {
+      "fileId": "src/fast.ts",
+      "id": "http-route:src/fast.ts#GET /ping",
+      "kind": "http-route",
+      "label": "GET /ping"
+    },
+    {
+      "fileId": "src/fast.ts",
+      "id": "http-route:src/fast.ts#POST /items",
+      "kind": "http-route",
+      "label": "POST /items"
+    },
+    {
+      "fileId": "src/pages/api/ping.ts",
+      "id": "http-route:src/pages/api/ping.ts#ALL /api/ping",
+      "kind": "http-route",
+      "label": "ALL /api/ping"
+    },
+    {
+      "fileId": "src/pages/api/posts/index.ts",
+      "id": "http-route:src/pages/api/posts/index.ts#DELETE /api/posts",
+      "kind": "http-route",
+      "label": "DELETE /api/posts"
+    },
+    {
+      "fileId": "src/pages/api/posts/index.ts",
+      "id": "http-route:src/pages/api/posts/index.ts#POST /api/posts",
+      "kind": "http-route",
+      "label": "POST /api/posts"
+    },
+    {
+      "fileId": "src/server.ts",
+      "id": "http-route:src/server.ts#ALL /health",
+      "kind": "http-route",
+      "label": "ALL /health"
+    },
+    {
+      "fileId": "src/server.ts",
+      "id": "http-route:src/server.ts#DELETE /users/:id",
+      "kind": "http-route",
+      "label": "DELETE /users/:id"
+    },
+    {
+      "fileId": "src/server.ts",
+      "id": "http-route:src/server.ts#GET /users",
+      "kind": "http-route",
+      "label": "GET /users"
+    },
+    {
+      "fileId": "src/server.ts",
+      "id": "http-route:src/server.ts#POST /users",
+      "kind": "http-route",
+      "label": "POST /users"
+    }
+  ],
+  "files": [
+    {
+      "id": "src/app/(shop)/items/[...slug]/route.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src/app/(shop)/items/[...slug]",
+      "path": "src/app/(shop)/items/[...slug]/route.ts",
+      "role": "route"
+    },
+    {
+      "id": "src/app/api/users/[id]/route.ts",
+      "language": "typescript",
+      "lines": 4,
+      "moduleId": "src/app/api/users/[id]",
+      "path": "src/app/api/users/[id]/route.ts",
+      "role": "route"
+    },
+    {
+      "id": "src/auth.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src",
+      "path": "src/auth.ts",
+      "role": "other"
+    },
+    {
+      "id": "src/fast.ts",
+      "language": "typescript",
+      "lines": 6,
+      "moduleId": "src",
+      "path": "src/fast.ts",
+      "role": "route"
+    },
+    {
+      "id": "src/pages/api/ping.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "src/pages/api",
+      "path": "src/pages/api/ping.ts",
+      "role": "route"
+    },
+    {
+      "id": "src/pages/api/posts/index.ts",
+      "language": "typescript",
+      "lines": 4,
+      "moduleId": "src/pages/api/posts",
+      "path": "src/pages/api/posts/index.ts",
+      "role": "route"
+    },
+    {
+      "id": "src/server.ts",
+      "language": "typescript",
+      "lines": 24,
+      "moduleId": "src",
+      "path": "src/server.ts",
+      "role": "route"
+    }
+  ],
+  "functions": [
+    {
+      "exported": true,
+      "fileId": "src/app/(shop)/items/[...slug]/route.ts",
+      "id": "src/app/(shop)/items/[...slug]/route.ts#POST",
+      "kind": "function",
+      "name": "POST"
+    },
+    {
+      "exported": true,
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "id": "src/app/api/users/[id]/route.ts#DELETE",
+      "kind": "arrow",
+      "name": "DELETE"
+    },
+    {
+      "exported": true,
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "id": "src/app/api/users/[id]/route.ts#GET",
+      "kind": "function",
+      "name": "GET"
+    },
+    {
+      "exported": true,
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "id": "src/app/api/users/[id]/route.ts#PATCH",
+      "kind": "arrow",
+      "name": "PATCH"
+    },
+    {
+      "exported": true,
+      "fileId": "src/auth.ts",
+      "id": "src/auth.ts#authenticate",
+      "kind": "arrow",
+      "name": "authenticate"
+    },
+    {
+      "exported": false,
+      "fileId": "src/fast.ts",
+      "id": "src/fast.ts#items",
+      "kind": "function",
+      "name": "items"
+    },
+    {
+      "exported": false,
+      "fileId": "src/fast.ts",
+      "id": "src/fast.ts#requireAuth",
+      "kind": "function",
+      "name": "requireAuth"
+    },
+    {
+      "exported": true,
+      "fileId": "src/pages/api/ping.ts",
+      "id": "src/pages/api/ping.ts#handler",
+      "kind": "function",
+      "name": "handler"
+    },
+    {
+      "exported": true,
+      "fileId": "src/pages/api/posts/index.ts",
+      "id": "src/pages/api/posts/index.ts#handler",
+      "kind": "function",
+      "name": "handler"
+    },
+    {
+      "exported": false,
+      "fileId": "src/server.ts",
+      "id": "src/server.ts#listUsers",
+      "kind": "function",
+      "name": "listUsers"
+    },
+    {
+      "exported": false,
+      "fileId": "src/server.ts",
+      "id": "src/server.ts#removeUser",
+      "kind": "function",
+      "name": "removeUser"
+    }
+  ],
+  "imports": [
+    {
+      "from": "src/server.ts",
+      "kind": "static",
+      "to": "src/auth.ts"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 3,
+      "id": "src",
+      "lines": 31,
+      "path": "src"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/app/(shop)/items/[...slug]",
+      "lines": 1,
+      "path": "src/app/(shop)/items/[...slug]"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/app/api/users/[id]",
+      "lines": 4,
+      "path": "src/app/api/users/[id]"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/pages/api",
+      "lines": 1,
+      "path": "src/pages/api"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/pages/api/posts",
+      "lines": 4,
+      "path": "src/pages/api/posts"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "ts-routes",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "src/app/(shop)/items/[...slug]/route.ts",
+      "framework": "next-app",
+      "handler": "POST",
+      "id": "src/app/(shop)/items/[...slug]/route.ts#POST /items/:slug*",
+      "method": "POST",
+      "path": "/items/:slug*"
+    },
+    {
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "framework": "next-app",
+      "handler": "DELETE",
+      "id": "src/app/api/users/[id]/route.ts#DELETE /api/users/:id",
+      "method": "DELETE",
+      "path": "/api/users/:id"
+    },
+    {
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "framework": "next-app",
+      "handler": "GET",
+      "id": "src/app/api/users/[id]/route.ts#GET /api/users/:id",
+      "method": "GET",
+      "path": "/api/users/:id"
+    },
+    {
+      "fileId": "src/app/api/users/[id]/route.ts",
+      "framework": "next-app",
+      "handler": "PATCH",
+      "id": "src/app/api/users/[id]/route.ts#PATCH /api/users/:id",
+      "method": "PATCH",
+      "path": "/api/users/:id"
+    },
+    {
+      "auth": "requireAuth",
+      "fileId": "src/fast.ts",
+      "framework": "fastify",
+      "handler": "items",
+      "id": "src/fast.ts#GET /items",
+      "method": "GET",
+      "path": "/items"
+    },
+    {
+      "fileId": "src/fast.ts",
+      "framework": "fastify",
+      "handler": "inline",
+      "id": "src/fast.ts#GET /ping",
+      "method": "GET",
+      "path": "/ping"
+    },
+    {
+      "auth": "requireAuth",
+      "fileId": "src/fast.ts",
+      "framework": "fastify",
+      "handler": "items",
+      "id": "src/fast.ts#POST /items",
+      "method": "POST",
+      "path": "/items"
+    },
+    {
+      "fileId": "src/pages/api/ping.ts",
+      "framework": "next-pages",
+      "id": "src/pages/api/ping.ts#ALL /api/ping",
+      "method": "ALL",
+      "path": "/api/ping"
+    },
+    {
+      "fileId": "src/pages/api/posts/index.ts",
+      "framework": "next-pages",
+      "id": "src/pages/api/posts/index.ts#DELETE /api/posts",
+      "method": "DELETE",
+      "path": "/api/posts"
+    },
+    {
+      "fileId": "src/pages/api/posts/index.ts",
+      "framework": "next-pages",
+      "id": "src/pages/api/posts/index.ts#POST /api/posts",
+      "method": "POST",
+      "path": "/api/posts"
+    },
+    {
+      "fileId": "src/server.ts",
+      "framework": "express",
+      "handler": "inline",
+      "id": "src/server.ts#ALL /health",
+      "method": "ALL",
+      "path": "/health"
+    },
+    {
+      "auth": "passport.authenticate",
+      "fileId": "src/server.ts",
+      "framework": "express",
+      "handler": "removeUser",
+      "id": "src/server.ts#DELETE /users/:id",
+      "method": "DELETE",
+      "path": "/users/:id"
+    },
+    {
+      "fileId": "src/server.ts",
+      "framework": "express",
+      "handler": "listUsers",
+      "id": "src/server.ts#GET /users",
+      "method": "GET",
+      "path": "/users"
+    },
+    {
+      "auth": "authenticate",
+      "fileId": "src/server.ts",
+      "framework": "express",
+      "handler": "inline",
+      "id": "src/server.ts#POST /users",
+      "method": "POST",
+      "path": "/users",
+      "validation": "zod"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 4,
+    "fileCount": 7,
+    "lineCount": 41,
+    "modelCount": 0,
+    "moduleCount": 5,
+    "routeCount": 14
+  },
+  "version": "0.1.0",
+  "warnings": [
+    {
+      "file": "src/server.ts",
+      "kind": "other",
+      "message": "dynamic route path skipped (PATH)"
+    }
+  ]
+}

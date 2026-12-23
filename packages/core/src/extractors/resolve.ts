@@ -16,21 +16,18 @@ interface PathConfig {
 interface WorkspacePackage {
   dir: string
   entries: string[]
+  bins: string[]
   exportsMap: Record<string, unknown>
 }
 
 type Json = Record<string, unknown>
 
 /**
- * Turns import specifiers into edges between files in `fileIds`.
+ * Resolves import specifiers to files in `fileIds`.
  * Bare package names are dependencies, not edges, so they resolve to null.
  * shortcut: tsconfig `extends` is followed for relative paths only, not packages.
  */
-export async function resolveImports(
-  root: string,
-  fileIds: Set<string>,
-  fileToImports: Map<string, RawImport[]>,
-): Promise<ImportEdge[]> {
+export async function createResolver(root: string, fileIds: Set<string>) {
   const packages = await loadWorkspacePackages(root)
   const dirToConfig = new Map<string, PathConfig | null>()
 
@@ -109,17 +106,39 @@ export async function resolveImports(
     return null
   }
 
-  const edgeKeyToEdge = new Map<string, ImportEdge>()
-  for (const [from, imports] of [...fileToImports].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    for (const { specifier, kind } of imports) {
-      const to = await resolveOne(from, specifier)
-      if (to && to !== from) edgeKeyToEdge.set(`${from}\0${to}\0${kind}`, { from, to, kind })
+  /** Source file each workspace package exposes as its main entry or `bin`. */
+  function packageEntries(): Array<{
+    fileId: string
+    kind: 'lib-main' | 'cli-main'
+    label: string
+  }> {
+    const entries: Array<{ fileId: string; kind: 'lib-main' | 'cli-main'; label: string }> = []
+    for (const pkg of packages) {
+      const main = findInPackage(pkg, null)
+      if (main) entries.push({ fileId: main, kind: 'lib-main', label: pkg.name })
+      for (const bin of pkg.bins) {
+        const found = findInPackage({ ...pkg, entries: [bin] }, null)
+        if (found) entries.push({ fileId: found, kind: 'cli-main', label: pkg.name })
+      }
     }
+    return entries
   }
-  return [...edgeKeyToEdge.values()].sort(
-    (a, b) =>
-      a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.kind.localeCompare(b.kind),
-  )
+
+  async function resolveImports(fileToImports: Map<string, RawImport[]>): Promise<ImportEdge[]> {
+    const edgeKeyToEdge = new Map<string, ImportEdge>()
+    for (const [from, imports] of [...fileToImports].sort(([a], [b]) => (a < b ? -1 : 1))) {
+      for (const { specifier, kind } of imports) {
+        const to = await resolveOne(from, specifier)
+        if (to && to !== from) edgeKeyToEdge.set(`${from}\0${to}\0${kind}`, { from, to, kind })
+      }
+    }
+    return [...edgeKeyToEdge.values()].sort(
+      (a, b) =>
+        a.from.localeCompare(b.from) || a.to.localeCompare(b.to) || a.kind.localeCompare(b.kind),
+    )
+  }
+
+  return { resolveImports, packageEntries }
 }
 
 function matchPattern(pattern: string, specifier: string): string | null {
@@ -233,7 +252,14 @@ async function loadWorkspacePackages(
       typeof json.module === 'string' ? json.module : null,
       typeof json.main === 'string' ? json.main : null,
     ].filter((entry): entry is string => entry !== null)
-    packages.push({ name: json.name, dir: path.posix.dirname(manifest), entries, exportsMap })
+    const bin = json.bin
+    const bins =
+      typeof bin === 'string'
+        ? [bin]
+        : bin !== null && typeof bin === 'object'
+          ? Object.values(bin as Json).filter((value): value is string => typeof value === 'string')
+          : []
+    packages.push({ name: json.name, dir: path.posix.dirname(manifest), entries, bins, exportsMap })
   }
   // Longest name first so `@a/b-core` is not shadowed by `@a/b`.
   return packages.sort((a, b) => b.name.length - a.name.length)

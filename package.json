@@ -13,7 +13,8 @@
     "biome:fix": "biome check --write .",
     "changeset": "changeset",
     "changeset:version": "changeset version && pnpm install --lockfile-only",
-    "prepare": "husky"
+    "prepare": "husky",
+    "test:fixtures": "node tests/run-fixtures.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json}": [
