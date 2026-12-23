@@ -7,11 +7,12 @@
   },
   "files": [
     "dist",
+    "wasm",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsup",
+    "build": "tsup && node scripts/copy-assets.mjs",
     "typecheck": "tsc --noEmit"
   },
   "publishConfig": {
@@ -27,5 +28,9 @@
   },
   "devDependencies": {
     "@archmap/core": "workspace:*"
+  },
+  "dependencies": {
+    "globby": "^17.0.0",
+    "web-tree-sitter": "0.27.3"
   }
 }
