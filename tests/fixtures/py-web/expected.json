@@ -32,6 +32,12 @@
   "dependencies": [],
   "entryPoints": [
     {
+      "fileId": "app/main.py",
+      "id": "cli-main:app/main.py",
+      "kind": "cli-main",
+      "label": "app/main.py"
+    },
+    {
       "fileId": "app/legacy.py",
       "id": "http-route:app/legacy.py#GET /legacy/users/:user_id",
       "kind": "http-route",

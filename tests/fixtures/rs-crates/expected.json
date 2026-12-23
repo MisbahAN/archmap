@@ -1,0 +1,208 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "crates/app/src/config.rs",
+      "id": "crates/app/src/config.rs#Config",
+      "methods": [
+        "load"
+      ],
+      "name": "Config"
+    },
+    {
+      "exported": true,
+      "fileId": "crates/app/src/net/server.rs",
+      "id": "crates/app/src/net/server.rs#Server",
+      "methods": [],
+      "name": "Server"
+    },
+    {
+      "exported": true,
+      "fileId": "crates/core-lib/src/store.rs",
+      "id": "crates/core-lib/src/store.rs#Store",
+      "methods": [
+        "open"
+      ],
+      "name": "Store"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "crates/app/src/main.rs",
+      "id": "cli-main:crates/app/src/main.rs",
+      "kind": "cli-main",
+      "label": "crates/app/src/main.rs"
+    }
+  ],
+  "files": [
+    {
+      "id": "crates/app/src/config.rs",
+      "language": "rust",
+      "lines": 2,
+      "moduleId": "crates/app/src",
+      "path": "crates/app/src/config.rs",
+      "role": "other"
+    },
+    {
+      "id": "crates/app/src/main.rs",
+      "language": "rust",
+      "lines": 7,
+      "moduleId": "crates/app/src",
+      "path": "crates/app/src/main.rs",
+      "role": "entry"
+    },
+    {
+      "id": "crates/app/src/net/client.rs",
+      "language": "rust",
+      "lines": 4,
+      "moduleId": "crates/app/src/net",
+      "path": "crates/app/src/net/client.rs",
+      "role": "other"
+    },
+    {
+      "id": "crates/app/src/net/mod.rs",
+      "language": "rust",
+      "lines": 2,
+      "moduleId": "crates/app/src/net",
+      "path": "crates/app/src/net/mod.rs",
+      "role": "other"
+    },
+    {
+      "id": "crates/app/src/net/server.rs",
+      "language": "rust",
+      "lines": 1,
+      "moduleId": "crates/app/src/net",
+      "path": "crates/app/src/net/server.rs",
+      "role": "other"
+    },
+    {
+      "id": "crates/core-lib/src/lib.rs",
+      "language": "rust",
+      "lines": 1,
+      "moduleId": "crates/core-lib/src",
+      "path": "crates/core-lib/src/lib.rs",
+      "role": "other"
+    },
+    {
+      "id": "crates/core-lib/src/store.rs",
+      "language": "rust",
+      "lines": 3,
+      "moduleId": "crates/core-lib/src",
+      "path": "crates/core-lib/src/store.rs",
+      "role": "other"
+    }
+  ],
+  "functions": [
+    {
+      "exported": false,
+      "fileId": "crates/app/src/main.rs",
+      "id": "crates/app/src/main.rs#main",
+      "kind": "function",
+      "name": "main"
+    },
+    {
+      "exported": true,
+      "fileId": "crates/app/src/net/client.rs",
+      "id": "crates/app/src/net/client.rs#connect",
+      "kind": "function",
+      "name": "connect"
+    },
+    {
+      "exported": false,
+      "fileId": "crates/core-lib/src/store.rs",
+      "id": "crates/core-lib/src/store.rs#private_helper",
+      "kind": "function",
+      "name": "private_helper"
+    }
+  ],
+  "imports": [
+    {
+      "from": "crates/app/src/main.rs",
+      "kind": "static",
+      "to": "crates/app/src/config.rs"
+    },
+    {
+      "from": "crates/app/src/main.rs",
+      "kind": "static",
+      "to": "crates/app/src/net/client.rs"
+    },
+    {
+      "from": "crates/app/src/main.rs",
+      "kind": "static",
+      "to": "crates/app/src/net/mod.rs"
+    },
+    {
+      "from": "crates/app/src/main.rs",
+      "kind": "static",
+      "to": "crates/app/src/net/server.rs"
+    },
+    {
+      "from": "crates/app/src/main.rs",
+      "kind": "static",
+      "to": "crates/core-lib/src/store.rs"
+    },
+    {
+      "from": "crates/app/src/net/client.rs",
+      "kind": "static",
+      "to": "crates/app/src/config.rs"
+    },
+    {
+      "from": "crates/app/src/net/client.rs",
+      "kind": "static",
+      "to": "crates/app/src/net/server.rs"
+    },
+    {
+      "from": "crates/app/src/net/mod.rs",
+      "kind": "static",
+      "to": "crates/app/src/net/client.rs"
+    },
+    {
+      "from": "crates/app/src/net/mod.rs",
+      "kind": "static",
+      "to": "crates/app/src/net/server.rs"
+    },
+    {
+      "from": "crates/core-lib/src/lib.rs",
+      "kind": "static",
+      "to": "crates/core-lib/src/store.rs"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 2,
+      "id": "crates/app/src",
+      "lines": 9,
+      "path": "crates/app/src"
+    },
+    {
+      "fileCount": 3,
+      "id": "crates/app/src/net",
+      "lines": 7,
+      "path": "crates/app/src/net"
+    },
+    {
+      "fileCount": 2,
+      "id": "crates/core-lib/src",
+      "lines": 4,
+      "path": "crates/core-lib/src"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "rs-crates",
+    "root": "<root>"
+  },
+  "routes": [],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 7,
+    "lineCount": 20,
+    "modelCount": 0,
+    "moduleCount": 3,
+    "routeCount": 0
+  },
+  "version": "0.1.0",
+  "warnings": []
+}
