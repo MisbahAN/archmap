@@ -21,5 +21,8 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "globby": "^17.0.0"
+  }
 }
