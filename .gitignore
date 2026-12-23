@@ -104,3 +104,5 @@ turbo.log
 
 # claude
 .claude
+# Grammars copied in at build time
+packages/*/wasm/
