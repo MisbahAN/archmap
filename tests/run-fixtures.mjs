@@ -24,7 +24,9 @@ for (const name of readdirSync(fixturesDir).sort()) {
   } else if (readFileSync(expectedPath, 'utf8').replace(/\r\n/g, '\n') === actual) {
     console.log(`ok      ${name}`)
   } else {
-    console.log(`FAILED  ${name} (run \`node tests/run-fixtures.mjs --update\` and review the diff)`)
+    console.log(
+      `FAILED  ${name} (run \`node tests/run-fixtures.mjs --update\` and review the diff)`,
+    )
     failed++
   }
 }
