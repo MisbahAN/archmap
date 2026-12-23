@@ -11,6 +11,10 @@ export interface FileAnalysis {
   warnings: Warning[]
   /** Packages or namespaces the file declares (Java, C#). */
   namespaces: string[]
+  /** Classes that might be models, kept only when another file names them as one (EF Core `DbSet<T>`). */
+  modelCandidates: ModelNode[]
+  /** Names this file declares as models, for candidates that live in other files. */
+  modelNames: string[]
 }
 
 /** Returns the ids of the project files an import points to, or none for outside code. */
@@ -29,4 +33,6 @@ export const emptyAnalysis = (): FileAnalysis => ({
   models: [],
   warnings: [],
   namespaces: [],
+  modelCandidates: [],
+  modelNames: [],
 })

@@ -1,0 +1,266 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "Controllers/ItemsController.cs",
+      "id": "Controllers/ItemsController.cs#ItemsController",
+      "methods": [
+        "One",
+        "Create",
+        "Remove"
+      ],
+      "name": "ItemsController"
+    },
+    {
+      "exported": true,
+      "fileId": "Models/Item.cs",
+      "id": "Models/Item.cs#Item",
+      "methods": [],
+      "name": "Item"
+    },
+    {
+      "exported": true,
+      "fileId": "Models/Item.cs",
+      "id": "Models/Item.cs#Owner",
+      "methods": [],
+      "name": "Owner"
+    },
+    {
+      "exported": true,
+      "fileId": "Models/Item.cs",
+      "id": "Models/Item.cs#Unrelated",
+      "methods": [],
+      "name": "Unrelated"
+    },
+    {
+      "exported": true,
+      "fileId": "Models/ShopContext.cs",
+      "id": "Models/ShopContext.cs#ShopContext",
+      "methods": [],
+      "name": "ShopContext"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "Controllers/ItemsController.cs",
+      "id": "http-route:Controllers/ItemsController.cs#DELETE /api/items/:id",
+      "kind": "http-route",
+      "label": "DELETE /api/items/:id"
+    },
+    {
+      "fileId": "Controllers/ItemsController.cs",
+      "id": "http-route:Controllers/ItemsController.cs#GET /api/items/:id",
+      "kind": "http-route",
+      "label": "GET /api/items/:id"
+    },
+    {
+      "fileId": "Controllers/ItemsController.cs",
+      "id": "http-route:Controllers/ItemsController.cs#POST /api/items",
+      "kind": "http-route",
+      "label": "POST /api/items"
+    },
+    {
+      "fileId": "Program.cs",
+      "id": "http-route:Program.cs#GET /ping",
+      "kind": "http-route",
+      "label": "GET /ping"
+    },
+    {
+      "fileId": "Program.cs",
+      "id": "http-route:Program.cs#POST /api/orders",
+      "kind": "http-route",
+      "label": "POST /api/orders"
+    }
+  ],
+  "files": [
+    {
+      "id": "Controllers/ItemsController.cs",
+      "language": "csharp",
+      "lines": 26,
+      "moduleId": "Controllers",
+      "path": "Controllers/ItemsController.cs",
+      "role": "route"
+    },
+    {
+      "id": "Models/Item.cs",
+      "language": "csharp",
+      "lines": 24,
+      "moduleId": "Models",
+      "path": "Models/Item.cs",
+      "role": "model"
+    },
+    {
+      "id": "Models/ShopContext.cs",
+      "language": "csharp",
+      "lines": 9,
+      "moduleId": "Models",
+      "path": "Models/ShopContext.cs",
+      "role": "other"
+    },
+    {
+      "id": "Program.cs",
+      "language": "csharp",
+      "lines": 8,
+      "moduleId": ".",
+      "path": "Program.cs",
+      "role": "route"
+    }
+  ],
+  "functions": [],
+  "imports": [
+    {
+      "from": "Controllers/ItemsController.cs",
+      "kind": "static",
+      "to": "Models/Item.cs"
+    },
+    {
+      "from": "Controllers/ItemsController.cs",
+      "kind": "static",
+      "to": "Models/ShopContext.cs"
+    },
+    {
+      "from": "Program.cs",
+      "kind": "static",
+      "to": "Models/Item.cs"
+    },
+    {
+      "from": "Program.cs",
+      "kind": "static",
+      "to": "Models/ShopContext.cs"
+    }
+  ],
+  "models": [
+    {
+      "fields": [
+        {
+          "name": "Id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "int"
+        },
+        {
+          "name": "Name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "Note",
+          "optional": true,
+          "type": "string?"
+        },
+        {
+          "name": "Owner",
+          "optional": true,
+          "references": "Models/Item.cs#Owner",
+          "type": "Owner"
+        }
+      ],
+      "fileId": "Models/Item.cs",
+      "id": "Models/Item.cs#Item",
+      "name": "Item",
+      "orm": "efcore"
+    },
+    {
+      "fields": [
+        {
+          "name": "OwnerId",
+          "optional": false,
+          "primaryKey": true,
+          "type": "int"
+        },
+        {
+          "name": "Items",
+          "optional": true,
+          "references": "Models/Item.cs#Item",
+          "type": "List<Item>"
+        }
+      ],
+      "fileId": "Models/Item.cs",
+      "id": "Models/Item.cs#Owner",
+      "name": "Owner",
+      "orm": "efcore"
+    }
+  ],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": ".",
+      "lines": 8,
+      "path": "."
+    },
+    {
+      "fileCount": 1,
+      "id": "Controllers",
+      "lines": 26,
+      "path": "Controllers"
+    },
+    {
+      "fileCount": 2,
+      "id": "Models",
+      "lines": 33,
+      "path": "Models"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "cs-api",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "Controllers/ItemsController.cs",
+      "framework": "aspnet",
+      "handler": "Remove",
+      "handlerId": "Controllers/ItemsController.cs#ItemsController",
+      "id": "Controllers/ItemsController.cs#DELETE /api/items/:id",
+      "method": "DELETE",
+      "path": "/api/items/:id"
+    },
+    {
+      "fileId": "Controllers/ItemsController.cs",
+      "framework": "aspnet",
+      "handler": "One",
+      "handlerId": "Controllers/ItemsController.cs#ItemsController",
+      "id": "Controllers/ItemsController.cs#GET /api/items/:id",
+      "method": "GET",
+      "path": "/api/items/:id"
+    },
+    {
+      "auth": "[Authorize] Roles=Admin",
+      "fileId": "Controllers/ItemsController.cs",
+      "framework": "aspnet",
+      "handler": "Create",
+      "handlerId": "Controllers/ItemsController.cs#ItemsController",
+      "id": "Controllers/ItemsController.cs#POST /api/items",
+      "method": "POST",
+      "path": "/api/items",
+      "validation": "ModelState"
+    },
+    {
+      "fileId": "Program.cs",
+      "framework": "aspnet",
+      "id": "Program.cs#GET /ping",
+      "method": "GET",
+      "path": "/ping"
+    },
+    {
+      "auth": "RequireAuthorization",
+      "fileId": "Program.cs",
+      "framework": "aspnet",
+      "id": "Program.cs#POST /api/orders",
+      "method": "POST",
+      "path": "/api/orders"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 4,
+    "lineCount": 67,
+    "modelCount": 2,
+    "moduleCount": 3,
+    "routeCount": 5
+  },
+  "version": "0.1.0",
+  "warnings": []
+}
