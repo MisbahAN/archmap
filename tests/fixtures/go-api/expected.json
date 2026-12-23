@@ -1,0 +1,268 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "internal/store/store.go",
+      "id": "internal/store/store.go#Post",
+      "methods": [],
+      "name": "Post"
+    },
+    {
+      "exported": true,
+      "fileId": "internal/store/store.go",
+      "id": "internal/store/store.go#User",
+      "methods": [
+        "Display"
+      ],
+      "name": "User"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "cmd/server/main.go",
+      "id": "http-route:cmd/server/main.go#ALL /health",
+      "kind": "http-route",
+      "label": "ALL /health"
+    },
+    {
+      "fileId": "cmd/server/main.go",
+      "id": "http-route:cmd/server/main.go#DELETE /api/admin/users/:id",
+      "kind": "http-route",
+      "label": "DELETE /api/admin/users/:id"
+    },
+    {
+      "fileId": "cmd/server/main.go",
+      "id": "http-route:cmd/server/main.go#GET /api/ping",
+      "kind": "http-route",
+      "label": "GET /api/ping"
+    },
+    {
+      "fileId": "cmd/server/main.go",
+      "id": "http-route:cmd/server/main.go#GET /items/:id",
+      "kind": "http-route",
+      "label": "GET /items/:id"
+    }
+  ],
+  "files": [
+    {
+      "id": "cmd/server/main.go",
+      "language": "go",
+      "lines": 28,
+      "moduleId": "cmd/server",
+      "path": "cmd/server/main.go",
+      "role": "route"
+    },
+    {
+      "id": "internal/store/store.go",
+      "language": "go",
+      "lines": 21,
+      "moduleId": "internal/store",
+      "path": "internal/store/store.go",
+      "role": "model"
+    },
+    {
+      "id": "internal/store/store_test.go",
+      "language": "go",
+      "lines": 3,
+      "moduleId": "internal/store",
+      "path": "internal/store/store_test.go",
+      "role": "other"
+    }
+  ],
+  "functions": [
+    {
+      "exported": false,
+      "fileId": "cmd/server/main.go",
+      "id": "cmd/server/main.go#authMiddleware",
+      "kind": "function",
+      "name": "authMiddleware"
+    },
+    {
+      "exported": false,
+      "fileId": "cmd/server/main.go",
+      "id": "cmd/server/main.go#listItems",
+      "kind": "function",
+      "name": "listItems"
+    },
+    {
+      "exported": false,
+      "fileId": "cmd/server/main.go",
+      "id": "cmd/server/main.go#main",
+      "kind": "function",
+      "name": "main"
+    },
+    {
+      "exported": false,
+      "fileId": "cmd/server/main.go",
+      "id": "cmd/server/main.go#ping",
+      "kind": "function",
+      "name": "ping"
+    },
+    {
+      "exported": true,
+      "fileId": "internal/store/store.go",
+      "id": "internal/store/store.go#RemoveUser",
+      "kind": "function",
+      "name": "RemoveUser"
+    },
+    {
+      "exported": false,
+      "fileId": "internal/store/store_test.go",
+      "id": "internal/store/store_test.go#helper",
+      "kind": "function",
+      "name": "helper"
+    }
+  ],
+  "imports": [
+    {
+      "from": "cmd/server/main.go",
+      "kind": "static",
+      "to": "internal/store/store.go"
+    }
+  ],
+  "models": [
+    {
+      "fields": [
+        {
+          "name": "ID",
+          "optional": false,
+          "primaryKey": true,
+          "type": "uint"
+        },
+        {
+          "name": "Title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "name": "Note",
+          "optional": true,
+          "type": "*string"
+        },
+        {
+          "name": "UserID",
+          "optional": false,
+          "type": "uint"
+        },
+        {
+          "name": "Author",
+          "optional": false,
+          "references": "internal/store/store.go#User",
+          "type": "User"
+        }
+      ],
+      "fileId": "internal/store/store.go",
+      "id": "internal/store/store.go#Post",
+      "name": "Post",
+      "orm": "gorm"
+    },
+    {
+      "fields": [
+        {
+          "name": "ID",
+          "optional": false,
+          "primaryKey": true,
+          "type": "uint"
+        },
+        {
+          "name": "CreatedAt",
+          "optional": false,
+          "type": "time.Time"
+        },
+        {
+          "name": "UpdatedAt",
+          "optional": false,
+          "type": "time.Time"
+        },
+        {
+          "name": "DeletedAt",
+          "optional": true,
+          "type": "gorm.DeletedAt"
+        },
+        {
+          "name": "Email",
+          "optional": false,
+          "type": "string",
+          "unique": true
+        },
+        {
+          "name": "Posts",
+          "optional": false,
+          "references": "internal/store/store.go#Post",
+          "type": "[]Post"
+        }
+      ],
+      "fileId": "internal/store/store.go",
+      "id": "internal/store/store.go#User",
+      "name": "User",
+      "orm": "gorm"
+    }
+  ],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "cmd/server",
+      "lines": 28,
+      "path": "cmd/server"
+    },
+    {
+      "fileCount": 2,
+      "id": "internal/store",
+      "lines": 24,
+      "path": "internal/store"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "go-api",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "cmd/server/main.go",
+      "framework": "net-http",
+      "handler": "inline",
+      "id": "cmd/server/main.go#ALL /health",
+      "method": "ALL",
+      "path": "/health"
+    },
+    {
+      "auth": "authMiddleware()",
+      "fileId": "cmd/server/main.go",
+      "framework": "gin",
+      "handler": "RemoveUser",
+      "id": "cmd/server/main.go#DELETE /api/admin/users/:id",
+      "method": "DELETE",
+      "path": "/api/admin/users/:id"
+    },
+    {
+      "fileId": "cmd/server/main.go",
+      "framework": "gin",
+      "handler": "ping",
+      "handlerId": "cmd/server/main.go#ping",
+      "id": "cmd/server/main.go#GET /api/ping",
+      "method": "GET",
+      "path": "/api/ping"
+    },
+    {
+      "fileId": "cmd/server/main.go",
+      "framework": "net-http",
+      "handler": "listItems",
+      "handlerId": "cmd/server/main.go#listItems",
+      "id": "cmd/server/main.go#GET /items/:id",
+      "method": "GET",
+      "path": "/items/:id"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 3,
+    "lineCount": 52,
+    "modelCount": 2,
+    "moduleCount": 2,
+    "routeCount": 4
+  },
+  "version": "0.1.0",
+  "warnings": []
+}
