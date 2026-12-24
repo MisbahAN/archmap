@@ -6,7 +6,7 @@ archmap is a CLI that analyzes any codebase using [web-tree-sitter](https://gith
 
 ## Install
 
-v0.1 is not yet on npm. Install from source:
+v0.1 is not yet on npm (it will be `npx @misbahan/archmap`). Install from source:
 
 ```bash
 git clone https://github.com/MisbahAN/archmap.git
@@ -52,16 +52,28 @@ Three artifacts, written to the project root:
 
 AI coding agents read repository markdown by default. A static `archmap.md` at the repo root means every Cursor / Claude Code / Copilot session starts with an accurate, structural view of the codebase — no manual context dumping, no stale wiki pages.
 
+## Usage
+
+```bash
+archmap [path] [--out <dir>]
+```
+
+Writes `archmap-report.html`, `archmap.md` and `archmap-report.json` to the project root (or `--out`).
+
 ## Language support
 
-> Planned for v0.1. Not all of this works yet; the table is updated as each language lands.
+Every language below gets the architecture layer from real import edges, plus functions and classes. The other layers depend on the framework.
 
-| Tier  | Languages                                                    | What gets extracted                                                                                                            |
-| ----- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Full  | TypeScript, JavaScript                                       | Imports, exports, classes, functions, Express/Fastify/Next.js routes, Prisma/Drizzle/TypeORM models, Zod schemas               |
-| Basic | Python, Go, C#, C++, Java                                    | File-level dependencies only                                                                                                   |
+| Language   | Routes and API surface        | Schema                         |
+| ---------- | ----------------------------- | ------------------------------ |
+| TypeScript, JavaScript | Express, Fastify, Koa, Next.js | Prisma, Drizzle, TypeORM |
+| Python     | FastAPI, Flask                | SQLAlchemy                     |
+| Go         | net/http, Gin                 | GORM                           |
+| Java       | Spring                        | JPA                            |
+| C#         | ASP.NET (controllers, minimal APIs) | EF Core                  |
+| C++, Rust, Ruby | none (empty state shown) | none (empty state shown)       |
 
-Adding a new language means dropping in a new extractor module under `packages/core/src/extractors/`.
+Known limits are listed in each language's source file as `shortcut:` comments (for example, Go imports are matched by folder name, not `go.mod`).
 
 ## Roadmap
 
@@ -69,7 +81,7 @@ Adding a new language means dropping in a new extractor module under `packages/c
 - **v0.3 — Drift detection.** `archmap snapshot` and `archmap diff` for tracking architectural change over time.
 - **v0.4 — GitHub Action.** PR-time architecture diffs commented inline.
 - **v0.5 — VS Code extension.** Webview panel, Copilot integration via VS Code Language Model API.
-- **Future.** Watch mode, GitHub URL input, deeper language support (Rust, Ruby, PHP, Kotlin, Swift).
+- **Future.** Watch mode, GitHub URL input, PHP, Kotlin and Swift.
 
 ## Contributing
 

@@ -189,17 +189,34 @@ async function analyzeOther(
   return analysis
 }
 
-/** A class becomes a model only when some file in the project registers it as one. */
+/**
+ * A class becomes a model only when some file in the project registers it as one. When two
+ * classes share a name, the one closest to the registering file wins.
+ */
 function hintedCandidates(
   fileToAnalysis: Map<string, FileAnalysis>,
   existing: ModelNode[],
 ): ModelNode[] {
-  const analyses = [...fileToAnalysis.values()]
-  const names = new Set(analyses.flatMap((analysis) => analysis.modelNames))
   const known = new Set(existing.map((model) => model.id))
-  return analyses
-    .flatMap((analysis) => analysis.modelCandidates)
-    .filter((model) => names.has(model.name) && !known.has(model.id))
+  const candidates = [...fileToAnalysis.values()].flatMap((analysis) => analysis.modelCandidates)
+  const picked = new Map<string, ModelNode>()
+  for (const [registrar, analysis] of fileToAnalysis) {
+    for (const name of analysis.modelNames) {
+      const closest = candidates
+        .filter((model) => model.name === name && !known.has(model.id))
+        .sort((a, b) => sharedDirs(registrar, b.fileId) - sharedDirs(registrar, a.fileId))[0]
+      if (closest) picked.set(closest.id, closest)
+    }
+  }
+  return [...picked.values()]
+}
+
+function sharedDirs(a: string, b: string): number {
+  const left = a.split('/')
+  const right = b.split('/')
+  let count = 0
+  while (count < left.length - 1 && left[count] === right[count]) count++
+  return count
 }
 
 function resolveOtherImports(
