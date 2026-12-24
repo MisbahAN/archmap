@@ -19,7 +19,7 @@
     "test:diff": "node tests/diff-smoke.mjs"
   },
   "lint-staged": {
-    "*.{ts,tsx,js,jsx,json}": [
+    "*.{ts,tsx,js,jsx,mjs,json}": [
       "biome check --write --no-errors-on-unmatched"
     ]
   },
