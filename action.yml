@@ -1,0 +1,60 @@
+name: archmap
+description: Comment on a pull request with how it changes the architecture (modules, imports, routes, models, dependencies).
+author: MisbahAN
+branding:
+  icon: map
+  color: purple
+
+inputs:
+  github-token:
+    description: Token used to post the comment. The workflow needs `pull-requests: write`.
+    default: ${{ github.token }}
+  version:
+    description: Version of @misbahan/archmap to run.
+    default: latest
+  path:
+    description: Folder to analyze. Overrides `path` in .archmap.yml. Default is the repo root.
+    default: ''
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+
+    - name: Diff the architecture against the base branch
+      shell: bash
+      env:
+        INPUT_PATH: ${{ inputs.path }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        target="$INPUT_PATH"
+        if [ -z "$target" ] && [ -f .archmap.yml ]; then
+          target=$(sed -n 's/^path:[[:space:]]*//p' .archmap.yml | head -1 | tr -d "\"' ")
+        fi
+        target="${target:-.}"
+        base=$(node -p "require(process.env.GITHUB_EVENT_PATH).pull_request.base.sha")
+        git cat-file -e "$base" 2>/dev/null || git fetch --depth=1 origin "$base"
+        git worktree add --detach "$RUNNER_TEMP/archmap-base" "$base"
+        npx -y "@misbahan/archmap@$VERSION" diff "$target" \
+          --against "$RUNNER_TEMP/archmap-base/$target" --out "$RUNNER_TEMP/archmap-out"
+
+    - name: Post or update the comment
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        set -euo pipefail
+        marker='<!-- archmap-diff -->'
+        { echo "$marker"; head -c 60000 "$RUNNER_TEMP/archmap-out/archmap-diff.md"; } > "$RUNNER_TEMP/comment.md"
+        id=$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+          --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+        if [ -n "$id" ]; then
+          gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+        else
+          gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" >/dev/null
+        fi
