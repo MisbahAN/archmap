@@ -17,13 +17,13 @@ const HELP = `archmap: map a codebase into an HTML report, archmap.md and a JSON
 
 Usage: archmap [path] [--out <dir>]
        archmap snapshot [path] [--name <name>]
-       archmap diff [path] [--from <snapshot>] [--out <dir>]
+       archmap diff [path] [--from <snapshot> | --against <dir>] [--out <dir>]
 
   path         project to scan (default: current directory)
   --out <dir>  where to write the three files (default: the project root)
   snapshot     save the current graph to .archmap/snapshots/
-  diff         compare a snapshot (default: the latest) with the code now,
-               write archmap-diff.md
+  diff         compare a snapshot (default: the latest) or another folder
+               (--against) with the code now, write archmap-diff.md
   --version    print the version
   --help       print this help
 `
@@ -47,6 +47,7 @@ async function main(): Promise<void> {
       out: { type: 'string' },
       name: { type: 'string' },
       from: { type: 'string' },
+      against: { type: 'string' },
       help: { type: 'boolean' },
       version: { type: 'boolean' },
     },
@@ -63,7 +64,7 @@ async function main(): Promise<void> {
     throw new Error(`${root} is not a directory`)
   const outDir = path.resolve(values.out ?? root)
   if (command === 'snapshot') return snapshot(root, values.name)
-  if (command === 'diff') return diff(root, outDir, values.from)
+  if (command === 'diff') return diff(root, outDir, values.from, values.against)
   const started = performance.now()
   const graph = await buildGraph(root)
   const seconds = ((performance.now() - started) / 1000).toFixed(1)
@@ -99,24 +100,26 @@ async function snapshot(root: string, name?: string): Promise<void> {
   )
 }
 
-async function diff(root: string, outDir: string, from?: string): Promise<void> {
+async function diff(root: string, outDir: string, from?: string, against?: string): Promise<void> {
   const dir = snapshotsDir(root)
   const names = (await readdir(dir).catch(() => [])).filter((name) => name.endsWith('.json')).sort()
   const chosen = from ? `${from.replace(/\.json$/, '')}.json` : names.at(-1)
-  if (!chosen || !names.includes(chosen))
+  if (!against && (!chosen || !names.includes(chosen)))
     throw new Error(
       from
         ? `no snapshot named ${from} in ${dir}`
         : `no snapshots in ${dir}; run "archmap snapshot" first`,
     )
-  const before: AnalysisGraph = JSON.parse(await readFile(path.join(dir, chosen), 'utf8'))
+  const before: AnalysisGraph = against
+    ? await buildGraph(path.resolve(against))
+    : JSON.parse(await readFile(path.join(dir, chosen ?? ''), 'utf8'))
   const after = await buildGraph(root)
   const file = path.join(outDir, 'archmap-diff.md')
   await mkdir(outDir, { recursive: true })
   await writeFile(file, renderDiffMarkdown(before, after))
 
   const changes = diffGraphs(before, after)
-  console.log(`Compared ${chosen} with the code now`)
+  console.log(`Compared ${against ?? chosen} with the code now`)
   console.log(
     isEmptyDiff(changes)
       ? 'No architectural changes'

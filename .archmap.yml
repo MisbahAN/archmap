@@ -1,0 +1,2 @@
+# Folder the archmap GitHub Action analyzes, relative to the repo root.
+path: .
