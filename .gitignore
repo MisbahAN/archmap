@@ -110,3 +110,7 @@ packages/*/templates/vendor/
 packages/cli/templates/
 packages/cli/README.md
 packages/cli/LICENSE
+packages/vscode/wasm/
+packages/vscode/templates/
+packages/vscode/LICENSE
+packages/vscode/*.vsix
