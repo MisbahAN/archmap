@@ -111,6 +111,7 @@ function firstString(node: Node): string | undefined {
 function routePath(parts: Array<string | undefined>, controller = ''): string {
   const joined = `/${parts.filter(Boolean).join('/')}`
     .replace(/\[controller\]/gi, controller)
+    .replace(/\[(action|area)\]/gi, ':$1')
     .replace(/\{(\w+)(?::[^}]*)?\??\}/g, ':$1')
     .replace(/\/+/g, '/')
   return joined.length > 1 ? joined.replace(/\/$/, '') : joined
