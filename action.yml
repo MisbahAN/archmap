@@ -7,13 +7,13 @@ branding:
 
 inputs:
   github-token:
-    description: Token used to post the comment. The workflow needs `pull-requests: write`.
+    description: 'Token used to post the comment. The workflow needs pull-requests: write.'
     default: ${{ github.token }}
   version:
     description: Version of @misbahan/archmap to run.
     default: latest
   path:
-    description: Folder to analyze. Overrides `path` in .archmap.yml. Default is the repo root.
+    description: 'Folder to analyze. Overrides path in .archmap.yml. Default is the repo root.'
     default: ''
 
 runs:
@@ -22,6 +22,7 @@ runs:
     - uses: actions/setup-node@v5
       with:
         node-version: 24
+        package-manager-cache: false
 
     - name: Diff the architecture against the base branch
       shell: bash
