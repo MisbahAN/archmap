@@ -1,0 +1,7 @@
+**
+!dist/**
+!wasm/**
+!templates/**
+!README.md
+!LICENSE
+!package.json

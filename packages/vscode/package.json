@@ -1,0 +1,45 @@
+{
+  "name": "archmap-vscode",
+  "displayName": "archmap",
+  "description": "See your codebase's architecture inside VS Code: modules, data flow, schema and API surface.",
+  "version": "0.1.0",
+  "private": true,
+  "publisher": "misbahan",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MisbahAN/archmap.git",
+    "directory": "packages/vscode"
+  },
+  "engines": {
+    "vscode": "^1.95.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "main": "./dist/extension.cjs",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "archmap.showReport",
+        "title": "archmap: Show architecture report"
+      },
+      {
+        "command": "archmap.summarize",
+        "title": "archmap: Summarize architecture with Copilot"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "tsup && node scripts/copy-assets.mjs",
+    "typecheck": "tsc --noEmit",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@archmap/core": "workspace:*",
+    "@types/vscode": "^1.95.0",
+    "@vscode/vsce": "^3.6.0"
+  }
+}
