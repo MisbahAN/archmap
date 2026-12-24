@@ -1,0 +1,41 @@
+name: release
+
+# Publishing uses npm trusted publishing (OIDC): no npm token is stored in this repo.
+# Push a tag like v0.1.1 after bumping the version in packages/cli/package.json.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm build
+
+      - run: pnpm test:fixtures
+
+      - run: pnpm test:pack
+
+      - name: Tag matches package version
+        run: test "v$(node -p "require('./packages/cli/package.json').version")" = "${GITHUB_REF_NAME}"
+
+      - name: Publish
+        working-directory: packages/cli
+        run: npm publish --provenance --access public
