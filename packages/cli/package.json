@@ -1,6 +1,20 @@
 {
   "name": "@misbahan/archmap",
   "version": "0.1.0",
+  "description": "Map a codebase into an interactive HTML report, an archmap.md for AI agents and a JSON graph.",
+  "keywords": [
+    "architecture",
+    "tree-sitter",
+    "mermaid",
+    "codebase",
+    "cli",
+    "documentation"
+  ],
+  "license": "MIT",
+  "homepage": "https://github.com/MisbahAN/archmap#readme",
+  "bugs": {
+    "url": "https://github.com/MisbahAN/archmap/issues"
+  },
   "type": "module",
   "bin": {
     "archmap": "dist/index.js"

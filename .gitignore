@@ -108,3 +108,5 @@ turbo.log
 packages/*/wasm/
 packages/*/templates/vendor/
 packages/cli/templates/
+packages/cli/README.md
+packages/cli/LICENSE
