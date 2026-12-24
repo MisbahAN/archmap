@@ -15,7 +15,8 @@
     "changeset:version": "changeset version && pnpm install --lockfile-only",
     "prepare": "husky",
     "test:fixtures": "node tests/run-fixtures.mjs",
-    "test:pack": "node tests/pack-smoke.mjs"
+    "test:pack": "node tests/pack-smoke.mjs",
+    "test:diff": "node tests/diff-smoke.mjs"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,json}": [

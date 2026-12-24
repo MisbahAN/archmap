@@ -1,3 +1,4 @@
+export * from './diff.js'
 export * from './extractors/index.js'
 export * from './graph/index.js'
 export * from './parsers/index.js'
