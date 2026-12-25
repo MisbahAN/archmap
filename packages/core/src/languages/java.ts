@@ -53,7 +53,7 @@ export const java: LanguageSupport = {
       result.classes.push(klass)
     }
     result.routes = extractRoutes(fileId, tree)
-    result.models = extractEntities(fileId, tree)
+    Object.assign(result, extractEntities(fileId, tree))
     return result
   },
 
@@ -183,12 +183,23 @@ function extractRoutes(fileId: string, tree: Tree): RouteNode[] {
   return routes
 }
 
-function extractEntities(fileId: string, tree: Tree): ModelNode[] {
+function extractEntities(
+  fileId: string,
+  tree: Tree,
+): { models: ModelNode[]; superclasses: ModelNode[] } {
   const models: ModelNode[] = []
+  const superclasses: ModelNode[] = []
   for (const klass of tree.rootNode.descendantsOfType('class_declaration')) {
     const header = klass ? modifiersOf(klass) : null
     const name = klass?.childForFieldName('name')?.text
-    if (!klass || !name || !header?.annotations.some((a) => a.name === 'Entity')) continue
+    const mappedSuperclass = header?.annotations.some((a) => a.name === 'MappedSuperclass')
+    if (
+      !klass ||
+      !name ||
+      !header ||
+      !(mappedSuperclass || header.annotations.some((a) => a.name === 'Entity'))
+    )
+      continue
     const table = header.annotations.find((a) => a.name === 'Table')
     const tableName = table ? argStrings(table, ['name'])[0] : undefined
 
@@ -216,14 +227,17 @@ function extractEntities(fileId: string, tree: Tree): ModelNode[] {
         ...(target ? { references: target } : {}),
       })
     }
-    models.push({
+    const parent = klass.childForFieldName('superclass')?.namedChildren[0]?.text
+    const node: ModelNode = {
       id: `${fileId}#${name}`,
       fileId,
       name,
       orm: 'jpa',
       ...(tableName ? { table: tableName } : {}),
+      ...(parent ? { extends: parent.replace(/<.*$/s, '') } : {}),
       fields,
-    })
+    }
+    ;(mappedSuperclass ? superclasses : models).push(node)
   }
-  return models
+  return { models, superclasses }
 }

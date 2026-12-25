@@ -18,6 +18,7 @@ import { type FileAnalysis, type LanguageSupport, languageToSupport } from '../l
 import { parseSource } from '../parsers/index.js'
 import { walkProject } from '../walker.js'
 import { createEmptyGraph } from './builder.js'
+import { inheritFields } from './inherit.js'
 import type {
   AnalysisGraph,
   ClassNode,
@@ -110,6 +111,7 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
   for (const prismaFile of await globby('**/*.prisma', {
     cwd: absoluteRoot,
     gitignore: true,
+    ignoreFiles: ['.archmapignore'],
     ignore: ['**/node_modules/**'],
   })) {
     try {
@@ -123,7 +125,10 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
       warnings.push({ file: prismaFile, kind: 'extractor-failure', message: messageOf(error) })
     }
   }
-  models = linkReferences([...models, ...hintedCandidates(fileToAnalysis, models)])
+  const superclasses = [...fileToAnalysis.values()].flatMap((analysis) => analysis.superclasses)
+  models = linkReferences(
+    inheritFields([...models, ...hintedCandidates(fileToAnalysis, models)], superclasses),
+  )
 
   const fileIds = new Set(walked.files.map((file) => file.path))
   const resolver = await createResolver(absoluteRoot, fileIds)

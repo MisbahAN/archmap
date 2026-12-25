@@ -37,7 +37,7 @@ export const python: LanguageSupport = {
     }
     const frameworks = frameworksIn(result.imports)
     if (frameworks.length > 0) result.routes = extractRoutes(fileId, tree, frameworks, classes)
-    result.models = extractModels(fileId, classes)
+    Object.assign(result, extractModels(fileId, classes))
     return result
   },
 
@@ -292,15 +292,27 @@ function prefixes(tree: Tree): Map<string, string> {
 // Models -----------------------------------------------------------------
 
 const COLUMN_CALL = /(^|\.)(Column|mapped_column)$/
+// Pydantic uses `Field` too, so it only counts as a column inside SQLModel classes.
+const FIELD_CALL = /(^|\.)Field$/
+const RELATIONSHIP_CALL = /(^|\.)[Rr]elationship$/
 
-function extractModels(fileId: string, classes: Array<Node | null>): ModelNode[] {
+function extractModels(
+  fileId: string,
+  classes: Array<Node | null>,
+): { models: ModelNode[]; superclasses: ModelNode[] } {
   const models: ModelNode[] = []
+  const superclasses: ModelNode[] = []
   for (const klass of classes) {
     const name = klass?.childForFieldName('name')?.text
     const body = klass?.childForFieldName('body')
     if (!klass || !name || !body) continue
     const bases =
       klass.childForFieldName('superclasses')?.namedChildren.map((base) => base?.text ?? '') ?? []
+
+    // SQLModel marks a table with `table=True`; its plain annotations are columns too.
+    const sqlmodelTable = bases.some((base) => base.replace(/\s/g, '') === 'table=True')
+    const sqlmodelParent = !sqlmodelTable && bases.includes('SQLModel')
+    const sqlmodel = sqlmodelTable || sqlmodelParent
 
     let table: string | undefined
     let abstract = false
@@ -312,35 +324,55 @@ function extractModels(fileId: string, classes: Array<Node | null>): ModelNode[]
       if (assignment?.type !== 'assignment') continue
       const attribute = assignment.childForFieldName('left')?.text ?? ''
       const value = assignment.childForFieldName('right')
+      const annotation = assignment.childForFieldName('type')
       if (attribute === '__tablename__') table = stringValue(value) ?? undefined
       else if (attribute === '__abstract__') abstract = value?.text === 'True'
       else if (value?.type === 'call') {
         if (COLUMN_CALL.test(value.childForFieldName('function')?.text ?? '')) columns++
-        const field = readField(attribute, value, assignment.childForFieldName('type'))
+        const field = readField(attribute, value, annotation, sqlmodel)
         if (field) fields.push(field)
+      } else if (sqlmodel && annotation && !annotation.text.startsWith('ClassVar')) {
+        fields.push({
+          name: attribute,
+          type: annotation.text,
+          optional: /Optional|None/.test(annotation.text),
+        })
       }
     }
+    const id = `${fileId}#${name}`
+    if (sqlmodelParent) {
+      superclasses.push({ id, fileId, name, orm: 'sqlmodel', fields })
+      continue
+    }
     const isModelBase = bases.some((base) => /(^|\.)(\w*Base|Model|DeclarativeBase)$/.test(base))
-    if (abstract || columns === 0 || !(table || isModelBase)) continue
+    if (abstract || !(sqlmodelTable || (columns > 0 && (table || isModelBase)))) continue
+    const parent = bases.find((base) => base !== 'SQLModel' && !base.includes('='))
     models.push({
-      id: `${fileId}#${name}`,
+      id,
       fileId,
       name,
-      orm: 'sqlalchemy',
-      ...(table ? { table } : {}),
+      orm: sqlmodel ? 'sqlmodel' : 'sqlalchemy',
+      // SQLModel names the table after the lowercased class when none is given.
+      ...(table || sqlmodelTable ? { table: table ?? name.toLowerCase() } : {}),
+      ...(sqlmodelTable && parent ? { extends: parent } : {}),
       fields,
     })
   }
-  return models
+  return { models, superclasses }
 }
 
-function readField(name: string, call: Node, annotation: Node | null): ModelField | null {
+function readField(
+  name: string,
+  call: Node,
+  annotation: Node | null,
+  sqlmodel: boolean,
+): ModelField | null {
   const callee = call.childForFieldName('function')?.text ?? ''
   const args = keywordArgs(call)
-  const mapped = annotation?.text.match(/^Mapped\[(.*)\]$/s)?.[1]
+  const mapped = annotation?.text.replace(/^Mapped\[(.*)\]$/s, '$1')
   const flag = (key: string) => args.get(key)?.text === 'True'
 
-  if (callee.endsWith('relationship')) {
+  if (RELATIONSHIP_CALL.test(callee)) {
     const target =
       stringValue(positionalArgs(call)[0]) ?? positionalArgs(call)[0]?.text ?? modelName(mapped)
     if (!target) return null
@@ -353,17 +385,20 @@ function readField(name: string, call: Node, annotation: Node | null): ModelFiel
       references: target,
     }
   }
-  if (!COLUMN_CALL.test(callee)) return null
+  if (!(COLUMN_CALL.test(callee) || (sqlmodel && FIELD_CALL.test(callee)))) return null
 
   const positional = positionalArgs(call)
   const typeNode = positional.find(
     (arg) => arg.type !== 'string' && !arg.text.startsWith('ForeignKey'),
   )
-  const foreignKey = [...positional, ...call.descendantsOfType('call')]
-    .filter(
-      (node) => node?.type === 'call' && node.childForFieldName('function')?.text === 'ForeignKey',
-    )
-    .map((node) => (node ? stringValue(positionalArgs(node)[0]) : null))[0]
+  const foreignKey =
+    [...positional, ...call.descendantsOfType('call')]
+      .filter(
+        (node) =>
+          node?.type === 'call' && node.childForFieldName('function')?.text === 'ForeignKey',
+      )
+      .map((node) => (node ? stringValue(positionalArgs(node)[0]) : null))[0] ??
+    stringValue(args.get('foreign_key') ?? null)
   const type = mapped ?? typeNode?.text.replace(/\(.*$/s, '') ?? 'unknown'
   const primaryKey = flag('primary_key')
   const nullable = args.get('nullable')?.text

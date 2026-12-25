@@ -2,6 +2,20 @@
   "classes": [
     {
       "exported": true,
+      "fileId": "src/main/java/com/shop/domain/BaseEntity.java",
+      "id": "src/main/java/com/shop/domain/BaseEntity.java#BaseEntity",
+      "methods": [],
+      "name": "BaseEntity"
+    },
+    {
+      "exported": true,
+      "fileId": "src/main/java/com/shop/domain/Category.java",
+      "id": "src/main/java/com/shop/domain/Category.java#Category",
+      "methods": [],
+      "name": "Category"
+    },
+    {
+      "exported": true,
       "fileId": "src/main/java/com/shop/domain/Item.java",
       "id": "src/main/java/com/shop/domain/Item.java#Item",
       "methods": [],
@@ -72,6 +86,22 @@
   ],
   "files": [
     {
+      "id": "src/main/java/com/shop/domain/BaseEntity.java",
+      "language": "java",
+      "lines": 12,
+      "moduleId": "src/main/java/com/shop/domain",
+      "path": "src/main/java/com/shop/domain/BaseEntity.java",
+      "role": "other"
+    },
+    {
+      "id": "src/main/java/com/shop/domain/Category.java",
+      "language": "java",
+      "lines": 9,
+      "moduleId": "src/main/java/com/shop/domain",
+      "path": "src/main/java/com/shop/domain/Category.java",
+      "role": "model"
+    },
+    {
       "id": "src/main/java/com/shop/domain/Item.java",
       "language": "java",
       "lines": 23,
@@ -132,6 +162,30 @@
           "type": "Long"
         },
         {
+          "name": "createdBy",
+          "optional": false,
+          "type": "String"
+        },
+        {
+          "name": "label",
+          "optional": false,
+          "type": "String"
+        }
+      ],
+      "fileId": "src/main/java/com/shop/domain/Category.java",
+      "id": "src/main/java/com/shop/domain/Category.java#Category",
+      "name": "Category",
+      "orm": "jpa"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
+          "optional": false,
+          "primaryKey": true,
+          "type": "Long"
+        },
+        {
           "name": "sku",
           "optional": false,
           "type": "String",
@@ -178,9 +232,9 @@
   ],
   "modules": [
     {
-      "fileCount": 2,
+      "fileCount": 4,
       "id": "src/main/java/com/shop/domain",
-      "lines": 36,
+      "lines": 57,
       "path": "src/main/java/com/shop/domain"
     },
     {
@@ -252,9 +306,9 @@
   ],
   "stats": {
     "dependencyCount": 0,
-    "fileCount": 4,
-    "lineCount": 69,
-    "modelCount": 2,
+    "fileCount": 6,
+    "lineCount": 90,
+    "modelCount": 3,
     "moduleCount": 3,
     "routeCount": 5
   },

@@ -15,6 +15,8 @@ export interface FileAnalysis {
   modelCandidates: ModelNode[]
   /** Names this file declares as models, for candidates that live in other files. */
   modelNames: string[]
+  /** Parent classes that only pass fields on to models (JPA `@MappedSuperclass`, SQLModel bases). */
+  superclasses: ModelNode[]
 }
 
 /** Returns the ids of the project files an import points to, or none for outside code. */
@@ -35,4 +37,5 @@ export const emptyAnalysis = (): FileAnalysis => ({
   namespaces: [],
   modelCandidates: [],
   modelNames: [],
+  superclasses: [],
 })

@@ -87,6 +87,7 @@ export type Orm =
   | 'drizzle'
   | 'typeorm'
   | 'sqlalchemy'
+  | 'sqlmodel'
   | 'gorm'
   | 'jpa'
   | 'efcore'
@@ -109,6 +110,8 @@ export interface ModelNode {
   orm: Orm
   /** Database table name, when the source states it. */
   table?: string
+  /** Parent class whose fields this model inherits. Used while building, never in the output. */
+  extends?: string
   fields: ModelField[]
 }
 
