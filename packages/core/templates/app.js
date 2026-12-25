@@ -65,10 +65,18 @@
   const views = [...canvas.querySelectorAll('.view')]
   const search = $('arch-search')
   const testsBox = $('show-tests')
+  const phone = matchMedia('(max-width: 600px)')
+  const hasHover = matchMedia('(hover: hover)').matches
+  if (hasHover && !phone.matches) search.placeholder = 'Search modules (press /)'
   let zoom = 1
   let pinned = null
   let hovered = null
-  const viewIndex = () => (testsBox.checked && views.length > 1 ? 1 : 0)
+  // Views come as every tests/direction pair; phones get the top-to-bottom layout.
+  const viewIndex = () => {
+    const tests = String(testsBox.checked && views.some((view) => view.dataset.tests === 'true'))
+    const dir = phone.matches ? 'TB' : 'LR'
+    return Math.max(0, views.findIndex((view) => view.dataset.tests === tests && view.dataset.dir === dir))
+  }
   const svg = () => views[viewIndex()]?.querySelector('svg')
   const edges = () => report.edges[viewIndex()] ?? []
   const neighbors = (id) => ({
@@ -78,17 +86,25 @@
   const nodeEl = (id) => [...svg().querySelectorAll('.node')].find((node) => node.dataset.id === id)
   const nodeY = (id) => Number(/translate\([\d.]+ ([\d.]+)\)/.exec(nodeEl(id)?.getAttribute('transform') ?? '')?.[1] ?? 0)
 
+  // A diagram narrower than the canvas is enlarged to fill it, up to 3x.
+  const baseScale = (width) => Math.min(3, Math.max(1, (canvas.clientWidth - 18) / width))
+  const scaleOf = (el) => {
+    const [, , width] = el.getAttribute('viewBox').split(' ').map(Number)
+    return Math.min(3, Math.max(0.5, baseScale(width) * zoom))
+  }
   const applyZoom = () => {
     for (const view of views) {
       const el = view.querySelector('svg')
       const [, , width, height] = el.getAttribute('viewBox').split(' ').map(Number)
-      el.setAttribute('width', Math.round(width * zoom))
-      el.setAttribute('height', Math.round(height * zoom))
+      const scale = scaleOf(el)
+      el.setAttribute('width', Math.round(width * scale))
+      el.setAttribute('height', Math.round(height * scale))
     }
-    $('zoom-level').textContent = `${Math.round(zoom * 100)}%`
+    $('zoom-level').textContent = `${Math.round(scaleOf(svg()) * 100)}%`
+    $('scroll-hint').hidden = canvas.scrollWidth <= canvas.clientWidth + 1
   }
   const setZoom = (value) => {
-    zoom = Math.min(3, Math.max(0.5, value))
+    zoom = Math.min(6, Math.max(0.25, value))
     applyZoom()
   }
   $('zoom-in').addEventListener('click', () => setZoom(zoom * 1.25))
@@ -113,17 +129,15 @@
       edge.classList.toggle('on', Boolean(id) && (edge.dataset.from === id || edge.dataset.to === id))
   }
   const renderSide = (id) => {
-    if (!id || !report.nodes[id]) {
-      side.innerHTML = '<p class="muted">Select a module to list its files and what it imports.</p>'
-      return
-    }
+    side.hidden = !id || !report.nodes[id]
+    if (side.hidden) return
     const node = report.nodes[id]
     const near = neighbors(id)
     const files = node.files.filter(([, , isTest]) => testsBox.checked || !isTest)
     const links = (ids) => ids.length
       ? `<ul>${ids.map((other) => `<li><button class="link" data-pin="${esc(other)}" type="button">${esc(report.nodes[other].label)}</button></li>`).join('')}</ul>`
       : '<p class="muted">None.</p>'
-    side.innerHTML = `<div class="pop"><h3>${esc(node.label)}</h3>
+    side.innerHTML = `<div class="pop"><button class="btn close" data-close type="button" aria-label="Close details">Close</button><h3>${esc(node.label)}</h3>
       <p class="muted">${files.length} ${files.length === 1 ? 'file' : 'files'}, ${files.reduce((sum, file) => sum + file[1], 0).toLocaleString('en-US')} lines</p>
       <h4>Imports (${near.imports.length})</h4>${links(near.imports)}
       <h4>Imported by (${near.importers.length})</h4>${links(near.importers)}
@@ -132,7 +146,7 @@
   const refresh = () => {
     const id = hovered ?? pinned
     highlight(id)
-    renderSide(id)
+    renderSide(pinned)
   }
   const pin = (id) => {
     pinned = pinned === id ? null : id
@@ -190,6 +204,7 @@
     if (next) nodeEl(next)?.focus()
   })
   side.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close]')) { pinned = null; refresh(); return }
     const id = event.target.closest('[data-pin]')?.dataset.pin
     if (id) { pinned = id; hovered = null; refresh(); nodeEl(id)?.focus() }
   })
@@ -199,12 +214,16 @@
     const first = svg().querySelector('.node.match')
     if (first) { pinned = first.dataset.id; refresh(); first.focus() }
   })
-  testsBox.addEventListener('change', () => {
+  const showView = () => {
     views.forEach((view, index) => { view.hidden = index !== viewIndex() })
     if (pinned && !nodeEl(pinned)) pinned = null
+    applyZoom()
     applySearch()
     refresh()
-  })
+  }
+  testsBox.addEventListener('change', showView)
+  phone.addEventListener('change', showView)
+  new ResizeObserver(applyZoom).observe(canvas)
   $('copy-arch').addEventListener('click', (event) => copy(event.currentTarget, report.mermaid.arch ?? ''))
   $('copy-schema').addEventListener('click', (event) => copy(event.currentTarget, report.mermaid.schema ?? ''))
   document.addEventListener('keydown', (event) => {
@@ -218,7 +237,7 @@
       document.activeElement?.blur?.()
     }
   })
-  if (views.length) { applyZoom(); refresh() }
+  if (views.length) { showView() }
 
   // Data flow
   const FLOW_TITLES = {

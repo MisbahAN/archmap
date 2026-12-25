@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { buildGraph, renderHtml, renderJson } from '../packages/core/dist/index.js'
+import { checkLayout, denseGraph } from './layout-check.mjs'
 
 const fixturesDir = path.resolve(import.meta.dirname, 'fixtures')
 const update = process.argv.includes('--update')
@@ -39,4 +40,11 @@ else {
   console.log('FAILED  report layout is not deterministic')
   failed++
 }
+const layoutProblems = await checkLayout(denseGraph(), 'dense graph')
+for (const name of readdirSync(fixturesDir).sort())
+  layoutProblems.push(...(await checkLayout(await buildGraph(path.join(fixturesDir, name)), name)))
+if (layoutProblems.length) {
+  console.log(`FAILED  arrows cross boxes:\n${layoutProblems.join('\n')}`)
+  failed++
+} else console.log('ok      no arrow crosses an unrelated box')
 process.exit(failed ? 1 : 0)

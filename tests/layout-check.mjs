@@ -1,0 +1,98 @@
+// Fails when an arrow runs through a box it does not connect, or when two arrows share an end.
+// Standalone: `node tests/layout-check.mjs <project dir>...` checks real projects too.
+import path from 'node:path'
+import { buildGraph, createEmptyGraph, layoutArchitecture } from '../packages/core/dist/index.js'
+
+/** Liang-Barsky: does the segment pass through the inside of the box? */
+function crossesBox([x1, y1], [x2, y2], box) {
+  const inset = 1
+  const [left, right] = [box.x + inset, box.x + box.w - inset]
+  const [top, bottom] = [box.y + inset, box.y + box.h - inset]
+  let [enter, leave] = [0, 1]
+  const [dx, dy] = [x2 - x1, y2 - y1]
+  for (const [p, q] of [
+    [-dx, x1 - left],
+    [dx, right - x1],
+    [-dy, y1 - top],
+    [dy, bottom - y1],
+  ]) {
+    if (p === 0) {
+      if (q < 0) return false
+    } else {
+      const t = q / p
+      if (p < 0) enter = Math.max(enter, t)
+      else leave = Math.min(leave, t)
+    }
+  }
+  return enter < leave
+}
+
+export async function checkLayout(graph, name) {
+  const problems = []
+  const layout = await layoutArchitecture(graph)
+  for (const view of layout?.views ?? []) {
+    const where = `${name} (tests ${view.tests}, ${view.dir})`
+    const ends = new Set()
+    for (const { from, to, points } of view.routes) {
+      if (points.length < 2) problems.push(`${where}: ${from} -> ${to} has no route`)
+      for (const [index, point] of points.entries()) {
+        const next = points[index + 1]
+        if (!next) continue
+        for (const [id, box] of Object.entries(view.boxes))
+          if (id !== from && id !== to && crossesBox(point, next, box))
+            problems.push(`${where}: ${from} -> ${to} crosses ${id}`)
+      }
+      for (const [kind, point] of [
+        ['start', points[0]],
+        ['end', points.at(-1)],
+      ]) {
+        if (!point) continue
+        const key = `${point[0].toFixed(1)},${point[1].toFixed(1)}`
+        if (ends.has(key)) problems.push(`${where}: two arrows share ${kind} point ${key}`)
+        ends.add(key)
+      }
+    }
+  }
+  return problems
+}
+
+/** A dense graph with cycles and back edges, built from a fixed seed. */
+export function denseGraph() {
+  const graph = createEmptyGraph({ name: 'dense', root: '.' })
+  const folders = ['api', 'core', 'db', 'ui', 'jobs']
+  const moduleIds = folders.flatMap((folder) =>
+    ['', 'a', 'b', 'c'].map((sub) => (sub ? `${folder}/${sub}` : folder)),
+  )
+  for (const id of moduleIds) {
+    graph.modules.push({ id, path: id, fileCount: 2, lines: 20 })
+    for (const file of ['x', 'y'])
+      graph.files.push({
+        id: `${id}/${file}.ts`,
+        path: `${id}/${file}.ts`,
+        language: 'typescript',
+        lines: 10,
+        moduleId: id,
+      })
+  }
+  let seed = 7
+  const next = (n) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed % n
+  }
+  for (let i = 0; i < 70; i++)
+    graph.imports.push({
+      from: `${moduleIds[next(moduleIds.length)]}/x.ts`,
+      to: `${moduleIds[next(moduleIds.length)]}/y.ts`,
+      kind: 'static',
+    })
+  return graph
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  let problems = await checkLayout(denseGraph(), 'dense')
+  for (const dir of process.argv.slice(2))
+    problems = problems.concat(await checkLayout(await buildGraph(path.resolve(dir)), dir))
+  for (const problem of problems.slice(0, 30)) console.log(problem)
+  console.log(problems.length ? `${problems.length} problems` : 'no arrow crosses a box')
+  process.exit(problems.length ? 1 : 0)
+}

@@ -1,4 +1,5 @@
 export * from './html.js'
 export * from './json.js'
+export { layoutArchitecture } from './layout.js'
 export * from './markdown.js'
 export * from './mermaid.js'

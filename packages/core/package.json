@@ -28,7 +28,7 @@
     "web-tree-sitter": "0.27.3"
   },
   "devDependencies": {
-    "@dagrejs/dagre": "^3.1.5",
+    "elkjs": "^0.12.2",
     "tree-sitter-c-sharp": "0.25.0",
     "tree-sitter-cpp": "0.23.4",
     "tree-sitter-go": "0.25.0",
