@@ -35,7 +35,7 @@
     {{ARCH_EMPTY}}
     <div{{ARCH_HIDDEN}}>
       <div class="toolbar">
-        <label class="field"><span class="sr">Search modules</span><input id="arch-search" type="search" placeholder="Search modules (press /)" autocomplete="off"></label>
+        <label class="field"><span class="sr">Search modules</span><input id="arch-search" type="search" placeholder="Search modules" autocomplete="off"></label>
         <label class="check"{{HAS_TESTS}}><input id="show-tests" type="checkbox"> Show tests</label>
         <span class="grow"></span>
         <button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -46,8 +46,9 @@
       <p class="hint">Hover or focus a module to see what it imports and what imports it. Click to pin it. {{ARCH_NOTE}}</p>
       <div class="arch-grid">
         <div class="canvas" id="arch-canvas">{{ARCH_VIEWS}}</div>
-        <aside class="side" id="arch-side" aria-live="polite"></aside>
+        <aside class="side" id="arch-side" aria-live="polite" hidden></aside>
       </div>
+      <p class="hint" id="scroll-hint" hidden>The diagram is wider than the screen. Scroll sideways to see the rest.</p>
     </div>
   </section>
 

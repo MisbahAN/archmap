@@ -80,8 +80,8 @@ export async function renderHtml(
     read('app.js'),
   ])
 
-  const architecture = layoutArchitecture(graph)
-  const schemaSvg = layoutSchema(graph)
+  const architecture = await layoutArchitecture(graph)
+  const schemaSvg = await layoutSchema(graph)
   const { stats } = graph
 
   // The HTTP server is the main story when there is one, so it opens first.
@@ -113,8 +113,8 @@ export async function renderHtml(
   const archViews = architecture
     ? architecture.views
         .map(
-          (view) =>
-            `<div class="view" data-tests="${view.tests}"${view.tests ? ' hidden' : ''}>${view.svg}</div>`,
+          (view, index) =>
+            `<div class="view" data-tests="${view.tests}" data-dir="${view.dir}"${index ? ' hidden' : ''}>${view.svg}</div>`,
         )
         .join('')
     : ''
@@ -136,7 +136,7 @@ export async function renderHtml(
     ARCH_EMPTY: architecture
       ? ''
       : empty('No source files found.', 'archmap did not find files in a supported language.'),
-    HAS_TESTS: architecture && architecture.views.length > 1 ? '' : ' hidden',
+    HAS_TESTS: architecture && architecture.views.length > 2 ? '' : ' hidden',
     SCHEMA_SVG: schemaSvg ?? '',
     SCHEMA_HIDDEN: schemaSvg ? '' : ' hidden',
     SCHEMA_EMPTY: schemaSvg

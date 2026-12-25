@@ -1,16 +1,23 @@
-import dagre from '@dagrejs/dagre'
+import ELK, { type ElkExtendedEdge, type ElkNode } from 'elkjs/lib/elk.bundled.js'
 import type { AnalysisGraph } from '../graph/types.js'
 import { fieldLabels } from './fields.js'
 import { groupModules } from './mermaid.js'
 
-// Layout happens here so the browser only draws what it is given. dagre gives the same output for the same input order, and every list below is sorted first.
+// Layout happens here so the browser only draws what it is given. ELK gives the same output for the same input order, and every list below is sorted first.
+// ELK routes every edge around the boxes it does not connect, and each edge gets its own port on both ends.
 
-const MONO_CHAR = 7.8 // width of one character in the 13px monospace labels
+const MONO_CHAR = 9 // width of one character in the 15px monospace labels
 const SMALL_CHAR = 7.3 // the same for the 12px labels
-const NODE_HEIGHT = 48
+const NODE_HEIGHT = 56
 const GROUP_PAD = 16
-const GROUP_TITLE = 36
+const GROUP_TITLE = 38
 const MARGIN = 8
+const CORNER = 6
+
+const elk = new ELK()
+
+export type Direction = 'LR' | 'TB'
+type Point = [number, number]
 
 export interface ArchNode {
   label: string
@@ -21,8 +28,12 @@ export interface ArchNode {
 
 export interface ArchView {
   tests: boolean
+  dir: Direction
   svg: string
   edges: Array<[string, string, number]>
+  /** Geometry for tests; never written to the report. */
+  boxes: Record<string, Box>
+  routes: Array<{ from: string; to: string; points: Point[] }>
 }
 
 export interface ArchLayout {
@@ -51,7 +62,7 @@ export function isTestPath(file: string): boolean {
 const round = (value: number) => Math.round(value * 10) / 10
 const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
-interface Box {
+export interface Box {
   x: number
   y: number
   w: number
@@ -81,21 +92,68 @@ function nodeSize(label: string): { width: number; height: number } {
   return { width: Math.max(112, Math.ceil(label.length * MONO_CHAR) + 28), height: NODE_HEIGHT }
 }
 
-function edgePath(from: Box, to: Box): string {
-  const bend = (a: number, b: number) => Math.max(36, Math.abs(b - a) / 2)
-  if (to.x >= from.x + from.w + 8) {
-    const [x1, y1, x2, y2] = [from.x + from.w, from.y + from.h / 2, to.x, to.y + to.h / 2]
-    return `M${round(x1)} ${round(y1)}C${round(x1 + bend(x1, x2))} ${round(y1)} ${round(x2 - bend(x1, x2))} ${round(y2)} ${round(x2)} ${round(y2)}`
+const toward = (from: Point, to: Point, distance: number): Point => {
+  const length = Math.hypot(to[0] - from[0], to[1] - from[1]) || 1
+  return [
+    from[0] + ((to[0] - from[0]) / length) * distance,
+    from[1] + ((to[1] - from[1]) / length) * distance,
+  ]
+}
+const at = (point: Point) => `${round(point[0])} ${round(point[1])}`
+
+/** A polyline with small rounded corners. */
+function roundedPath(points: Point[]): string {
+  const [first] = points
+  if (!first) return ''
+  let d = `M${at(first)}`
+  for (let index = 1; index < points.length; index++) {
+    const [prev, cur, next] = [points[index - 1], points[index], points[index + 1]]
+    if (!prev || !cur) continue
+    if (!next) {
+      d += `L${at(cur)}`
+      continue
+    }
+    const radius = Math.min(
+      CORNER,
+      Math.hypot(cur[0] - prev[0], cur[1] - prev[1]) / 2,
+      Math.hypot(next[0] - cur[0], next[1] - cur[1]) / 2,
+    )
+    d += `L${at(toward(cur, prev, radius))}Q${at(cur)} ${at(toward(cur, next, radius))}`
   }
-  if (to.x + to.w <= from.x - 8) {
-    const [x1, y1, x2, y2] = [from.x, from.y + from.h / 2, to.x + to.w, to.y + to.h / 2]
-    return `M${round(x1)} ${round(y1)}C${round(x1 - bend(x1, x2))} ${round(y1)} ${round(x2 + bend(x1, x2))} ${round(y2)} ${round(x2)} ${round(y2)}`
+  return d
+}
+
+function routeOf(edge: ElkExtendedEdge): Point[] {
+  const section = edge.sections?.[0]
+  if (!section) return []
+  return [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(
+    (point): Point => [point.x, point.y],
+  )
+}
+
+const boxOf = (node: ElkNode): Box => ({
+  x: node.x ?? 0,
+  y: node.y ?? 0,
+  w: node.width ?? 0,
+  h: node.height ?? 0,
+})
+
+function layoutOptions(dir: Direction, gap: number, layerGap: number): Record<string, string> {
+  return {
+    'elk.algorithm': 'layered',
+    'elk.direction': dir === 'LR' ? 'RIGHT' : 'DOWN',
+    'elk.hierarchyHandling': 'INCLUDE_CHILDREN',
+    'elk.edgeRouting': 'ORTHOGONAL',
+    'elk.json.edgeCoords': 'ROOT',
+    'elk.json.shapeCoords': 'ROOT',
+    'elk.padding': `[top=${MARGIN},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
+    'elk.spacing.nodeNode': String(gap),
+    'elk.spacing.edgeNode': '14',
+    'elk.spacing.edgeEdge': '10',
+    'elk.layered.spacing.nodeNodeBetweenLayers': String(layerGap),
+    'elk.layered.spacing.edgeNodeBetweenLayers': '14',
+    'elk.layered.spacing.edgeEdgeBetweenLayers': '10',
   }
-  const down = to.y > from.y
-  const [x1, y1] = [from.x + from.w / 2, down ? from.y + from.h : from.y]
-  const [x2, y2] = [to.x + to.w / 2, down ? to.y : to.y + to.h]
-  const mid = (y1 + y2) / 2
-  return `M${round(x1)} ${round(y1)}C${round(x1)} ${round(mid)} ${round(x2)} ${round(mid)} ${round(x2)} ${round(y2)}`
 }
 
 type NodeFiles = Map<string, Array<[string, number, boolean]>>
@@ -110,7 +168,7 @@ interface ViewInput {
   fileToNode: Map<string, string>
 }
 
-export function layoutArchitecture(graph: AnalysisGraph): ArchLayout | null {
+export async function layoutArchitecture(graph: AnalysisGraph): Promise<ArchLayout | null> {
   if (graph.modules.length === 0) return null
   const { moduleToGroup, groups, note } = groupModules(graph)
 
@@ -155,11 +213,13 @@ export function layoutArchitecture(graph: AnalysisGraph): ArchLayout | null {
     fileToNode,
   }
   const hasTests = [...nodeToFiles.values()].some((files) => files.some((file) => file[2]))
-  const views = (hasTests ? [false, true] : [false]).map((tests) => buildView(input, tests))
+  const views: ArchView[] = []
+  for (const tests of hasTests ? [false, true] : [false])
+    for (const dir of ['LR', 'TB'] as const) views.push(await buildView(input, tests, dir))
   return { nodes, views, note }
 }
 
-function buildView(input: ViewInput, tests: boolean): ArchView {
+async function buildView(input: ViewInput, tests: boolean, dir: Direction): Promise<ArchView> {
   const { graph, nodeIds, nodeToGroup, groupToSize, labelOf, nodeToFiles, fileToNode } = input
   const nodeToCount = new Map<string, number>()
   for (const id of nodeIds) {
@@ -183,113 +243,110 @@ function buildView(input: ViewInput, tests: boolean): ArchView {
       return [from, to, count]
     })
 
-  // 1. Lay out the modules inside each group.
-  const groupToNodes = new Map<string, string[]>()
+  // Each edge leaves and enters its modules through a port of its own, so no two arrows share an end.
+  const [out, into] = dir === 'LR' ? ['EAST', 'WEST'] : ['SOUTH', 'NORTH']
+  const moduleNode = (id: string): ElkNode => {
+    const size = nodeSize(labelOf(id))
+    const ports: ElkNode['ports'] = []
+    edges.forEach(([from, to], index) => {
+      if (from === id) ports.push({ id: `out${index}`, layoutOptions: { 'elk.port.side': out } })
+      if (to === id) ports.push({ id: `in${index}`, layoutOptions: { 'elk.port.side': into } })
+    })
+    return {
+      id,
+      ...size,
+      ports,
+      layoutOptions: {
+        'elk.portConstraints': 'FIXED_SIDE',
+        'elk.nodeSize.constraints': '[PORTS, MINIMUM_SIZE]',
+        'elk.nodeSize.minimum': `(${size.width}, ${size.height})`,
+        'elk.portAlignment.default': 'DISTRIBUTED',
+      },
+    }
+  }
+  const groupToMembers = new Map<string, string[]>()
   for (const id of visible) {
     const group = nodeToGroup.get(id) ?? id
-    groupToNodes.set(group, [...(groupToNodes.get(group) ?? []), id])
+    groupToMembers.set(group, [...(groupToMembers.get(group) ?? []), id])
   }
-  const groupNames = [...groupToNodes.keys()].sort(byText)
-  const inner = new Map<string, { w: number; h: number; boxes: Map<string, Box> }>()
-  for (const group of groupNames) {
-    const members = groupToNodes.get(group) ?? []
-    const g = new dagre.graphlib.Graph()
-    g.setGraph({ rankdir: 'LR', nodesep: 16, ranksep: 56, marginx: 0, marginy: 0 })
-    g.setDefaultEdgeLabel(() => ({}))
-    for (const id of members) g.setNode(id, nodeSize(labelOf(id)))
-    for (const [from, to] of edges)
-      if (members.includes(from) && members.includes(to)) g.setEdge(from, to)
-    dagre.layout(g)
-    const boxes = new Map<string, Box>()
-    for (const id of members) {
-      const node = g.node(id)
-      boxes.set(id, {
-        x: node.x - node.width / 2,
-        y: node.y - node.height / 2,
-        w: node.width,
-        h: node.height,
-      })
-    }
-    inner.set(group, { w: g.graph().width ?? 0, h: g.graph().height ?? 0, boxes })
+  const groupNames = [...groupToMembers.keys()].sort(byText)
+  const isBoxed = (group: string) => (groupToSize.get(group) ?? 1) > 1
+  const children: ElkNode[] = groupNames.flatMap((group): ElkNode[] => {
+    const members = (groupToMembers.get(group) ?? []).map(moduleNode)
+    if (!isBoxed(group)) return members
+    return [
+      {
+        id: `group:${group}`,
+        children: members,
+        labels: [{ text: group, width: group.length * 8 + GROUP_PAD * 2, height: 16 }],
+        layoutOptions: {
+          'elk.padding': `[top=${GROUP_TITLE},left=${GROUP_PAD},bottom=${GROUP_PAD},right=${GROUP_PAD}]`,
+          'elk.nodeSize.constraints': '[NODE_LABELS, MINIMUM_SIZE]',
+          'elk.nodeLabels.placement': '[H_LEFT, V_TOP, INSIDE]',
+        },
+      },
+    ]
+  })
+  const root: ElkNode = {
+    id: 'root',
+    layoutOptions: layoutOptions(dir, dir === 'LR' ? 20 : 14, dir === 'LR' ? 72 : 56),
+    children,
+    edges: edges.map((_, index) => ({
+      id: `edge${index}`,
+      sources: [`out${index}`],
+      targets: [`in${index}`],
+    })),
   }
+  const result = await elk.layout(root)
 
-  // 2. Lay out the groups as blocks.
-  const top = new dagre.graphlib.Graph()
-  top.setGraph({ rankdir: 'LR', nodesep: 32, ranksep: 96, marginx: MARGIN, marginy: MARGIN })
-  top.setDefaultEdgeLabel(() => ({}))
-  for (const group of groupNames) {
-    const content = inner.get(group)
-    const boxed = (groupToSize.get(group) ?? 1) > 1
-    top.setNode(group, {
-      width: (content?.w ?? 0) + (boxed ? GROUP_PAD * 2 : 0),
-      height: (content?.h ?? 0) + (boxed ? GROUP_PAD + GROUP_TITLE : 0),
-    })
-  }
-  const groupEdges = new Set<string>()
-  for (const [from, to] of edges) {
-    const a = nodeToGroup.get(from) ?? from
-    const b = nodeToGroup.get(to) ?? to
-    if (a === b || groupEdges.has(`${a}\0${b}`)) continue
-    groupEdges.add(`${a}\0${b}`)
-    top.setEdge(a, b)
-  }
-  dagre.layout(top)
-
-  // 3. Place modules at their final positions.
+  const boxes: Record<string, Box> = {}
   const groupToBox = new Map<string, Box>()
-  const nodeToBox = new Map<string, Box>()
-  for (const group of groupNames) {
-    const node = top.node(group)
-    const outer: Box = {
-      x: node.x - node.width / 2,
-      y: node.y - node.height / 2,
-      w: node.width,
-      h: node.height,
-    }
-    groupToBox.set(group, outer)
-    const boxed = (groupToSize.get(group) ?? 1) > 1
-    for (const [id, box] of inner.get(group)?.boxes ?? [])
-      nodeToBox.set(id, {
-        ...box,
-        x: outer.x + box.x + (boxed ? GROUP_PAD : 0),
-        y: outer.y + box.y + (boxed ? GROUP_TITLE : 0),
-      })
+  for (const child of result.children ?? []) {
+    if (child.id.startsWith('group:')) {
+      groupToBox.set(child.id.slice('group:'.length), boxOf(child))
+      for (const member of child.children ?? []) boxes[member.id] = boxOf(member)
+    } else boxes[child.id] = boxOf(child)
   }
+  const idToEdge = new Map((result.edges ?? []).map((edge) => [edge.id, edge]))
+  const routes = edges.map(([from, to], index) => {
+    const edge = idToEdge.get(`edge${index}`)
+    return { from, to, points: edge ? routeOf(edge) : [] }
+  })
 
-  const width = Math.ceil(top.graph().width ?? 0)
-  const height = Math.ceil(top.graph().height ?? 0)
+  const width = Math.ceil(result.width ?? 0)
+  const height = Math.ceil(result.height ?? 0)
   const parts: string[] = ['<g class="clusters">']
   for (const group of groupNames) {
     const box = groupToBox.get(group)
-    if (!box || (groupToSize.get(group) ?? 1) < 2) continue
+    if (!box) continue
     parts.push(
-      `<g class="cluster"><rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.w)}" height="${round(box.h)}" rx="12"/><text x="${round(box.x + GROUP_PAD)}" y="${round(box.y + 23)}">${esc(group)}</text></g>`,
+      `<g class="cluster"><rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.w)}" height="${round(box.h)}" rx="12"/><text x="${round(box.x + GROUP_PAD)}" y="${round(box.y + 24)}">${esc(group)}</text></g>`,
     )
   }
   parts.push('</g><g class="edges">')
-  for (const [from, to, count] of edges) {
-    const a = nodeToBox.get(from)
-    const b = nodeToBox.get(to)
-    if (!a || !b) continue
+  edges.forEach(([from, to, count], index) => {
     const stroke = round(Math.min(2.5, 1 + Math.log2(count) / 3))
     parts.push(
-      `<path class="edge" data-from="${esc(from)}" data-to="${esc(to)}" d="${edgePath(a, b)}" stroke-width="${stroke}" marker-end="url(#arrow)"><title>${esc(from)} imports ${esc(to)} (${count})</title></path>`,
+      `<path class="edge" data-from="${esc(from)}" data-to="${esc(to)}" d="${roundedPath(routes[index]?.points ?? [])}" stroke-width="${stroke}" marker-end="url(#arrow)"><title>${esc(from)} imports ${esc(to)} (${count})</title></path>`,
     )
-  }
+  })
   parts.push('</g><g class="nodes">')
   for (const id of visible) {
-    const box = nodeToBox.get(id)
+    const box = boxes[id]
     if (!box) continue
     const count = nodeToCount.get(id) ?? 0
     const files = `${count} ${count === 1 ? 'file' : 'files'}`
     parts.push(
-      `<g class="node" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(`${id}, ${files}`)}" transform="translate(${round(box.x)} ${round(box.y)})"><rect width="${round(box.w)}" height="${round(box.h)}" rx="6"/><text class="name" x="14" y="21">${esc(labelOf(id))}</text><text class="meta" x="14" y="38">${files}</text></g>`,
+      `<g class="node" data-id="${esc(id)}" tabindex="0" role="button" aria-label="${esc(`${id}, ${files}`)}" transform="translate(${round(box.x)} ${round(box.y)})"><rect width="${round(box.w)}" height="${round(box.h)}" rx="6"/><text class="name" x="14" y="24">${esc(labelOf(id))}</text><text class="meta" x="14" y="44">${files}</text></g>`,
     )
   }
   parts.push('</g>')
   return {
     tests,
+    dir,
     edges,
+    boxes,
+    routes,
     svg: `<svg class="arch" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="Module map">${parts.join('')}</svg>`,
   }
 }
@@ -300,14 +357,12 @@ const MAX_FIELD_ROWS = 14
 const ROW_HEIGHT = 22
 const HEAD_HEIGHT = 34
 
-export function layoutSchema(graph: AnalysisGraph): string | null {
+export async function layoutSchema(graph: AnalysisGraph): Promise<string | null> {
   if (graph.models.length === 0) return null
   const models = [...graph.models].sort((a, b) => byText(a.id, b.id))
-  const g = new dagre.graphlib.Graph()
-  g.setGraph({ rankdir: 'LR', nodesep: 32, ranksep: 88, marginx: MARGIN, marginy: MARGIN })
-  g.setDefaultEdgeLabel(() => ({}))
   const idToModel = new Map(models.map((model) => [model.id, model]))
   const idToSize = new Map<string, { w: number; h: number; shown: number }>()
+  const children: ElkNode[] = []
   for (const model of models) {
     const shown = Math.min(model.fields.length, MAX_FIELD_ROWS)
     const labels = fieldLabels(model)
@@ -322,7 +377,7 @@ export function layoutSchema(graph: AnalysisGraph): string | null {
     const extraRow = model.fields.length > shown ? 1 : 0
     const h = HEAD_HEIGHT + (shown + extraRow) * ROW_HEIGHT + 8
     idToSize.set(model.id, { w, h, shown })
-    g.setNode(model.id, { width: w, height: h })
+    children.push({ id: model.id, width: w, height: h })
   }
   const relations: Array<[string, string]> = []
   for (const model of models)
@@ -331,21 +386,31 @@ export function layoutSchema(graph: AnalysisGraph): string | null {
       if (!target || field.type.endsWith('[]') || target.id === model.id) continue
       if (relations.some(([a, b]) => a === model.id && b === target.id)) continue
       relations.push([model.id, target.id])
-      g.setEdge(model.id, target.id)
     }
-  dagre.layout(g)
+  const root: ElkNode = {
+    id: 'root',
+    layoutOptions: layoutOptions('LR', 32, 88),
+    children,
+    edges: relations.map(([from, to], index) => ({
+      id: `edge${index}`,
+      sources: [from],
+      targets: [to],
+    })),
+  }
+  const result = await elk.layout(root)
+  const idToNode = new Map((result.children ?? []).map((node) => [node.id, node]))
 
   const parts: string[] = ['<g class="edges">']
-  for (const [from, to] of relations) {
-    const points = (g.edge(from, to).points ?? []) as Array<{ x: number; y: number }>
-    const d = points
-      .map((p, index) => `${index === 0 ? 'M' : 'L'}${round(p.x)} ${round(p.y)}`)
-      .join('')
-    parts.push(`<path class="edge" d="${d}" stroke-width="1.5" marker-end="url(#arrow)"/>`)
-  }
+  const idToEdge = new Map((result.edges ?? []).map((edge) => [edge.id, edge]))
+  relations.forEach((_, index) => {
+    const edge = idToEdge.get(`edge${index}`)
+    parts.push(
+      `<path class="edge" d="${roundedPath(edge ? routeOf(edge) : [])}" stroke-width="1.5" marker-end="url(#arrow)"/>`,
+    )
+  })
   parts.push('</g><g class="entities">')
   for (const model of models) {
-    const node = g.node(model.id)
+    const node = idToNode.get(model.id)
     const size = idToSize.get(model.id)
     if (!node || !size) continue
     const labels = fieldLabels(model)
@@ -360,11 +425,11 @@ export function layoutSchema(graph: AnalysisGraph): string | null {
         `<text class="type" x="14" y="${HEAD_HEIGHT + size.shown * ROW_HEIGHT + 16}">+${model.fields.length - size.shown} more fields</text>`,
       )
     parts.push(
-      `<g class="entity" transform="translate(${round(node.x - size.w / 2)} ${round(node.y - size.h / 2)})"><rect width="${size.w}" height="${size.h}" rx="6"/><line x1="0" x2="${size.w}" y1="${HEAD_HEIGHT}" y2="${HEAD_HEIGHT}"/><text class="name" x="14" y="22">${esc(model.name)}</text>${rows.join('')}</g>`,
+      `<g class="entity" transform="translate(${round(node.x ?? 0)} ${round(node.y ?? 0)})"><rect width="${size.w}" height="${size.h}" rx="6"/><line x1="0" x2="${size.w}" y1="${HEAD_HEIGHT}" y2="${HEAD_HEIGHT}"/><text class="name" x="14" y="22">${esc(model.name)}</text>${rows.join('')}</g>`,
     )
   }
   parts.push('</g>')
-  const width = Math.ceil(g.graph().width ?? 0)
-  const height = Math.ceil(g.graph().height ?? 0)
+  const width = Math.ceil(result.width ?? 0)
+  const height = Math.ceil(result.height ?? 0)
   return `<svg class="schema" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="Database models">${parts.join('')}</svg>`
 }

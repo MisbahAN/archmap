@@ -55,10 +55,12 @@ output { min-width: 4ch; text-align: center; font: 13px var(--mono); color: var(
 .hint { color: var(--muted); max-width: 80ch; margin-bottom: 12px; }
 .empty { padding: 48px 0; color: var(--muted); }
 
-.arch-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.arch-grid { position: relative; }
 .canvas { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow-x: auto; padding: 8px; }
 .canvas svg { display: block; }
-.side { border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: 14px; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+.side { position: absolute; top: 12px; right: 12px; width: 320px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+.side[hidden] { display: none; }
+.side .close { float: right; margin-left: 8px; }
 .side h3 { margin: 0 0 4px; font: 500 15px var(--mono); overflow-wrap: anywhere; }
 .side h4 { margin: 16px 0 4px; font-size: 14px; font-weight: 500; }
 .side ul { list-style: none; margin: 0; padding: 0; }
@@ -70,12 +72,12 @@ output { min-width: 4ch; text-align: center; font: 13px var(--mono); color: var(
 
 /* architecture svg */
 svg.arch .cluster rect { fill: var(--bg); stroke: var(--border); }
-svg.arch .cluster text { fill: var(--muted); font: 500 13px var(--sans); }
+svg.arch .cluster text { fill: var(--muted); font: 500 14px var(--sans); }
 svg .edge { fill: none; stroke: var(--edge); transition: opacity 150ms var(--ease); }
 #arrow path { fill: var(--edge); }
 svg .node rect, svg .entity rect { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
 svg .node { cursor: pointer; transition: opacity 150ms var(--ease); outline: none; }
-svg .node .name { font: 500 13px var(--mono); fill: var(--text); }
+svg .node .name { font: 500 15px var(--mono); fill: var(--text); }
 svg .node .meta { font: 12px var(--sans); fill: var(--muted); }
 svg .node:focus-visible rect { stroke: var(--accent); stroke-width: 2; }
 svg .node.pinned rect { stroke: var(--accent); stroke-width: 2; fill: var(--accent-soft); }
@@ -123,8 +125,7 @@ td.path .param { color: var(--accent); }
 .dep .meta { color: var(--muted); white-space: nowrap; }
 
 @media (max-width: 960px) {
-  .arch-grid { grid-template-columns: minmax(0, 1fr); }
-  .side { position: static; max-height: none; }
+  .side { position: static; width: auto; max-width: none; max-height: none; margin-top: 12px; box-shadow: none; }
   .cols { grid-template-columns: minmax(0, 1fr); }
   .deps { grid-template-columns: minmax(0, 1fr); }
   .field input { min-width: 0; width: 100%; }
