@@ -41,7 +41,7 @@ export function renderMarkdown(graph: AnalysisGraph, version: string, ai?: AiSum
     `- Modules: ${stats.moduleCount}`,
     `- Routes: ${stats.routeCount}`,
     `- Models: ${stats.modelCount}`,
-    `- Dependencies: ${stats.dependencyCount}`,
+    `- Dependencies: ${dependencyStat(graph)}`,
   )
 
   const architecture = renderSystemArchitecture(graph)
@@ -101,7 +101,7 @@ export function renderMarkdown(graph: AnalysisGraph, version: string, ai?: AiSum
 
   const dependencyLines = (dev: boolean) => {
     const list = graph.dependencies.filter((dependency) => dependency.dev === dev)
-    if (list.length === 0) return ['None.']
+    if (list.length === 0) return [graph.unreadManifests.length && !dev ? 'None read.' : 'None.']
     const shown = list.slice(0, MAX_DEPENDENCIES).map((d) => `- ${d.name} ${d.version}`)
     return list.length > MAX_DEPENDENCIES
       ? [...shown, `- and ${list.length - MAX_DEPENDENCIES} more`]
@@ -122,11 +122,19 @@ export function renderMarkdown(graph: AnalysisGraph, version: string, ai?: AiSum
   return out.join('\n')
 }
 
+/** "not read" is never the same as 0: some package files are listed but archmap cannot parse them yet. */
+export function dependencyStat(graph: AnalysisGraph): string {
+  const count = graph.stats.dependencyCount
+  if (graph.unreadManifests.length === 0) return String(count)
+  const unread = `${graph.unreadManifests.join(', ')} not read`
+  return count === 0 ? `not read (${unread})` : `${count} (${unread})`
+}
+
 function summary(graph: AnalysisGraph): string {
   const languages = [...new Set(graph.files.map((file) => file.language))].sort()
   const { stats } = graph
   if (stats.fileCount === 0) return `No source files were found in \`${graph.project.name}\`.`
-  return `\`${graph.project.name}\` has ${stats.fileCount} source files (${stats.lineCount} lines) in ${stats.moduleCount} modules, written in ${languages.join(', ')}. It has ${stats.routeCount} routes, ${stats.modelCount} models and ${stats.dependencyCount} dependencies.`
+  return `\`${graph.project.name}\` has ${stats.fileCount} source files (${stats.lineCount} lines) in ${stats.moduleCount} modules, written in ${languages.join(', ')}. It has ${stats.routeCount} routes and ${stats.modelCount} models. Dependencies: ${dependencyStat(graph)}.`
 }
 
 function keyFiles(graph: AnalysisGraph): string[] {

@@ -154,5 +154,7 @@ export interface AnalysisGraph {
   models: ModelNode[]
   entryPoints: EntryPoint[]
   dependencies: DependencySpec[]
+  /** Package files archmap found but cannot read yet, so zero dependencies there means unknown. */
+  unreadManifests: string[]
   warnings: Warning[]
 }

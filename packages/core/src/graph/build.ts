@@ -133,7 +133,11 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
   const fileIds = new Set(walked.files.map((file) => file.path))
   const resolver = await createResolver(absoluteRoot, fileIds)
   const entryPoints = findEntryPoints(routes, resolver.packageEntries(), fileIds)
-  const { dependencies, warnings: dependencyWarnings } = await extractDependencies(absoluteRoot)
+  const {
+    dependencies,
+    unreadManifests,
+    warnings: dependencyWarnings,
+  } = await extractDependencies(absoluteRoot)
   warnings.push(...dependencyWarnings)
 
   const roles = assignRoles(
@@ -163,6 +167,7 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
   graph.models = models.sort(byId)
   graph.entryPoints = entryPoints.sort(byId)
   graph.dependencies = dependencies
+  graph.unreadManifests = unreadManifests
   graph.warnings = warnings.sort((a, b) =>
     `${a.file}${a.message}`.localeCompare(`${b.file}${b.message}`),
   )

@@ -40,7 +40,23 @@
       "name": "ShopContext"
     }
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "Ardalis.Specification",
+      "version": "9.0.0"
+    },
+    {
+      "dev": false,
+      "name": "Microsoft.EntityFrameworkCore",
+      "version": "9.0.0"
+    },
+    {
+      "dev": false,
+      "name": "Serilog",
+      "version": "4.0.0"
+    }
+  ],
   "entryPoints": [
     {
       "fileId": "Program.cs",
@@ -260,13 +276,14 @@
     }
   ],
   "stats": {
-    "dependencyCount": 0,
+    "dependencyCount": 3,
     "fileCount": 4,
     "lineCount": 67,
     "modelCount": 2,
     "moduleCount": 3,
     "routeCount": 5
   },
+  "unreadManifests": [],
   "version": "0.1.0",
   "warnings": []
 }

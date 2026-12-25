@@ -248,12 +248,17 @@
   // API
   const methodSet = new Set()
   let apiQuery = ''
+  const baseName = (file) => file.slice(file.lastIndexOf('/') + 1)
+  // Minimal APIs and inline functions have no handler name, so name the file instead.
+  const handlerCell = (route) => route.handler && route.handler !== 'inline'
+    ? esc(route.handler)
+    : `${route.handler ? 'inline in ' : ''}${esc(baseName(route.fileId))}`
   const renderApi = () => {
     const rows = graph.routes.filter((route) =>
       (!methodSet.size || methodSet.has(route.method)) &&
       `${route.path} ${route.handler ?? ''} ${route.validation ?? ''}`.toLowerCase().includes(apiQuery))
     $('api-body').innerHTML = rows.length
-      ? rows.map((route) => `<tr><td class="method">${esc(route.method)}</td><td class="path">${esc(route.path).replace(/:([A-Za-z_]\w*)/g, '<span class="param">:$1</span>')}</td><td class="handler">${esc(route.handler ?? '—')}</td><td>${esc(route.auth ?? '—')}</td><td>${esc(route.validation ?? '—')}</td></tr>`).join('')
+      ? rows.map((route) => `<tr><td class="method">${esc(route.method)}</td><td class="path">${esc(route.path).replace(/:([A-Za-z_]\w*)/g, '<span class="param">:$1</span>')}</td><td class="handler">${handlerCell(route)}</td><td>${esc(route.auth ?? '—')}</td><td>${esc(route.validation ?? '—')}</td></tr>`).join('')
       : '<tr><td colspan="5" class="muted">No routes match.</td></tr>'
     $('api-count').textContent = `${rows.length} of ${graph.routes.length}`
   }
@@ -280,7 +285,7 @@
   }
   const entities = [
     ...graph.models.map((item) => ({ type: 'model', name: item.name, path: item.fileId })),
-    ...graph.classes.map((item) => ({ type: item.fileId.endsWith('.go') ? 'type' : 'class', name: item.name, path: item.fileId })),
+    ...graph.classes.filter((item) => !graph.models.some((model) => model.name === item.name && model.fileId === item.fileId)).map((item) => ({ type: item.fileId.endsWith('.go') ? 'type' : 'class', name: item.name, path: item.fileId })),
     ...[...graph.functions].sort((a, b) => Number(b.exported) - Number(a.exported)).map((item) => ({ type: 'function', name: item.name, path: item.fileId })),
   ]
   const renderFiles = () => {
@@ -298,7 +303,9 @@
   renderFiles()
   renderEntities()
   $('deps-count').textContent = String(graph.dependencies.length)
+  if (graph.dependencies.length && graph.unreadManifests.length)
+    $('deps-count').textContent += ` (not read: ${graph.unreadManifests.join(', ')})`
   $('deps-list').innerHTML = graph.dependencies.length
     ? graph.dependencies.map((dep) => `<div class="dep"><span>${esc(dep.name)}</span><span class="meta">${esc(dep.version)}${dep.dev ? ' dev' : ''}</span></div>`).join('')
-    : '<p class="muted">No dependencies found. archmap reads package.json and go.mod files.</p>'
+    : `<p class="muted">${graph.unreadManifests.length ? `Not read: archmap cannot read ${esc(graph.unreadManifests.join(', '))} yet.` : 'No dependencies found. archmap reads package.json, go.mod, .csproj and Directory.Packages.props files.'}</p>`
 })()
