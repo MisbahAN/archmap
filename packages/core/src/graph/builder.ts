@@ -23,5 +23,6 @@ export function createEmptyGraph(project: { name: string; root: string }): Analy
     dependencies: [],
     unreadManifests: [],
     warnings: [],
+    system: { parts: [], links: [] },
   }
 }

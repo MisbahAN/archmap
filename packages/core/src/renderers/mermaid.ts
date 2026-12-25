@@ -1,5 +1,5 @@
 import path from 'node:path'
-import type { AnalysisGraph, EntryPoint, RouteNode } from '../graph/types.js'
+import type { AnalysisGraph, EntryPoint, RouteNode, SystemKind } from '../graph/types.js'
 import { fieldLabels } from './fields.js'
 
 export interface Diagram {
@@ -273,4 +273,39 @@ export function renderApiDiagram(graph: AnalysisGraph): Diagram | null {
         ? `Showing ${MAX_API_ROUTES} of ${graph.routes.length} routes; the rest are in the table and the JSON.`
         : undefined,
   }
+}
+
+/** The parts of the system and how they talk. Dashed arrows are the likely ones. */
+export function renderSystemDesign(graph: AnalysisGraph): Diagram | null {
+  const { parts, links } = graph.system
+  if (parts.length < 2) return null
+  const idToNode = new Map(parts.map((part, index) => [part.id, `p${index}`]))
+  const kindToShape: Record<SystemKind, [string, string]> = {
+    client: ['(', ')'],
+    web: ['[', ']'],
+    service: ['[', ']'],
+    worker: ['[', ']'],
+    database: ['[(', ')]'],
+    cache: ['([', '])'],
+    queue: ['[[', ']]'],
+    storage: ['[/', '\\]'],
+    external: ['[', ']'],
+  }
+  const lines = ['flowchart LR']
+  for (const part of parts) {
+    const [open, close] = kindToShape[part.kind]
+    const text = [part.name, part.tech ?? '']
+      .filter((line) => line !== '')
+      .map((line) => escapeLabel(line))
+      .join('<br/>')
+    lines.push(`  ${idToNode.get(part.id)}${open}"${text}"${close}`)
+  }
+  for (const link of links) {
+    const [from, to] = [idToNode.get(link.from), idToNode.get(link.to)]
+    if (from && to)
+      lines.push(
+        `  ${from} ${link.certainty === 'found' ? '-->' : '-.->'}|${escapeLabel(link.label)}| ${to}`,
+      )
+  }
+  return { source: lines.join('\n') }
 }

@@ -1,0 +1,343 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "worker/Program.cs",
+      "id": "worker/Program.cs#Program",
+      "methods": [
+        "Main"
+      ],
+      "name": "Program"
+    }
+  ],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "Npgsql",
+      "version": "4.1.9"
+    },
+    {
+      "dev": false,
+      "name": "StackExchange.Redis",
+      "version": "2.2.4"
+    },
+    {
+      "dev": false,
+      "name": "express",
+      "version": "^4.18.2"
+    },
+    {
+      "dev": false,
+      "name": "pg",
+      "version": "^8.8.0"
+    }
+  ],
+  "entryPoints": [
+    {
+      "fileId": "worker/Program.cs",
+      "id": "cli-main:worker/Program.cs",
+      "kind": "cli-main",
+      "label": "worker/Program.cs"
+    },
+    {
+      "fileId": "result/server.js",
+      "id": "http-route:result/server.js#GET /",
+      "kind": "http-route",
+      "label": "GET /"
+    },
+    {
+      "fileId": "result/server.js",
+      "id": "http-route:result/server.js#GET /votes",
+      "kind": "http-route",
+      "label": "GET /votes"
+    },
+    {
+      "fileId": "vote/app.py",
+      "id": "http-route:vote/app.py#GET /",
+      "kind": "http-route",
+      "label": "GET /"
+    },
+    {
+      "fileId": "vote/app.py",
+      "id": "http-route:vote/app.py#POST /",
+      "kind": "http-route",
+      "label": "POST /"
+    }
+  ],
+  "files": [
+    {
+      "id": "result/server.js",
+      "language": "javascript",
+      "lines": 9,
+      "moduleId": "result",
+      "path": "result/server.js",
+      "role": "route"
+    },
+    {
+      "id": "vote/app.py",
+      "language": "python",
+      "lines": 15,
+      "moduleId": "vote",
+      "path": "vote/app.py",
+      "role": "route"
+    },
+    {
+      "id": "worker/Program.cs",
+      "language": "csharp",
+      "lines": 19,
+      "moduleId": "worker",
+      "path": "worker/Program.cs",
+      "role": "entry"
+    }
+  ],
+  "functions": [
+    {
+      "exported": true,
+      "fileId": "vote/app.py",
+      "id": "vote/app.py#get_redis",
+      "kind": "function",
+      "name": "get_redis"
+    },
+    {
+      "exported": true,
+      "fileId": "vote/app.py",
+      "id": "vote/app.py#hello",
+      "kind": "function",
+      "name": "hello"
+    }
+  ],
+  "imports": [],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "result",
+      "lines": 9,
+      "path": "result"
+    },
+    {
+      "fileCount": 1,
+      "id": "vote",
+      "lines": 15,
+      "path": "vote"
+    },
+    {
+      "fileCount": 1,
+      "id": "worker",
+      "lines": 19,
+      "path": "worker"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "system-voting",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "result/server.js",
+      "framework": "express",
+      "handler": "inline",
+      "id": "result/server.js#GET /",
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "fileId": "result/server.js",
+      "framework": "express",
+      "handler": "inline",
+      "id": "result/server.js#GET /votes",
+      "method": "GET",
+      "path": "/votes"
+    },
+    {
+      "fileId": "vote/app.py",
+      "framework": "flask",
+      "handler": "hello",
+      "handlerId": "vote/app.py#hello",
+      "id": "vote/app.py#GET /",
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "fileId": "vote/app.py",
+      "framework": "flask",
+      "handler": "hello",
+      "handlerId": "vote/app.py#hello",
+      "id": "vote/app.py#POST /",
+      "method": "POST",
+      "path": "/"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 4,
+    "fileCount": 3,
+    "lineCount": 43,
+    "modelCount": 0,
+    "moduleCount": 3,
+    "routeCount": 4
+  },
+  "system": {
+    "links": [
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "result/server.js",
+            "line": 2,
+            "note": "uses PostgreSQL"
+          }
+        ],
+        "from": "result",
+        "label": "SQL",
+        "to": "db"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "seed-data/generate-votes.sh",
+            "line": 2,
+            "note": "sends requests to vote"
+          }
+        ],
+        "from": "seed",
+        "label": "HTTP",
+        "to": "vote"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "vote/app.py",
+            "line": 14,
+            "note": "publish on Redis"
+          },
+          {
+            "file": "vote/app.py",
+            "line": 2,
+            "note": "uses Redis"
+          }
+        ],
+        "from": "vote",
+        "label": "publish",
+        "to": "redis"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "worker/Program.cs",
+            "line": 1,
+            "note": "uses PostgreSQL"
+          }
+        ],
+        "from": "worker",
+        "label": "SQL",
+        "to": "db"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "worker/Program.cs",
+            "line": 13,
+            "note": "consume on Redis"
+          },
+          {
+            "file": "worker/Program.cs",
+            "line": 2,
+            "note": "uses Redis"
+          }
+        ],
+        "from": "worker",
+        "label": "consume",
+        "to": "redis"
+      }
+    ],
+    "parts": [
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 24,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "db",
+        "kind": "database",
+        "name": "db",
+        "tech": "PostgreSQL"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 22,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "redis",
+        "kind": "queue",
+        "name": "redis",
+        "tech": "Redis"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 9,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "result",
+        "kind": "web",
+        "name": "result",
+        "tech": "Node.js / Express"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 29,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "seed",
+        "kind": "worker",
+        "name": "seed"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 2,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "vote",
+        "kind": "web",
+        "name": "vote",
+        "tech": "Python / Flask"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 16,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "worker",
+        "kind": "worker",
+        "name": "worker",
+        "tech": ".NET"
+      }
+    ]
+  },
+  "unreadManifests": [
+    "vote/requirements.txt"
+  ],
+  "version": "0.1.0",
+  "warnings": []
+}

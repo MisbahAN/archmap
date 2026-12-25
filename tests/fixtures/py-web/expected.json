@@ -491,6 +491,10 @@
     "moduleCount": 2,
     "routeCount": 7
   },
+  "system": {
+    "links": [],
+    "parts": []
+  },
   "unreadManifests": [
     "requirements.txt"
   ],

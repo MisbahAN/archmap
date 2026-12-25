@@ -275,6 +275,10 @@
     "moduleCount": 2,
     "routeCount": 4
   },
+  "system": {
+    "links": [],
+    "parts": []
+  },
   "unreadManifests": [],
   "version": "0.1.0",
   "warnings": []

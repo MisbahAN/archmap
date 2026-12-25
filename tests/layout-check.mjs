@@ -1,7 +1,12 @@
 // Fails when an arrow runs through a box it does not connect, or when two arrows share an end.
 // Standalone: `node tests/layout-check.mjs <project dir>...` checks real projects too.
 import path from 'node:path'
-import { buildGraph, createEmptyGraph, layoutArchitecture } from '../packages/core/dist/index.js'
+import {
+  buildGraph,
+  createEmptyGraph,
+  layoutArchitecture,
+  layoutSystem,
+} from '../packages/core/dist/index.js'
 
 /** Liang-Barsky: does the segment pass through the inside of the box? */
 function crossesBox([x1, y1], [x2, y2], box) {
@@ -30,8 +35,9 @@ function crossesBox([x1, y1], [x2, y2], box) {
 export async function checkLayout(graph, name) {
   const problems = []
   const layout = await layoutArchitecture(graph)
-  for (const view of layout?.views ?? []) {
-    const where = `${name} (tests ${view.tests}, ${view.dir})`
+  const system = await layoutSystem(graph)
+  for (const view of [...(layout?.views ?? []), ...(system?.views ?? [])]) {
+    const where = `${name} (${view.tests === undefined ? 'system' : `tests ${view.tests}`}, ${view.dir})`
     const ends = new Set()
     for (const { from, to, points } of view.routes) {
       if (points.length < 2) problems.push(`${where}: ${from} -> ${to} has no route`)
@@ -95,4 +101,48 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const problem of problems.slice(0, 30)) console.log(problem)
   console.log(problems.length ? `${problems.length} problems` : 'no arrow crosses a box')
   process.exit(problems.length ? 1 : 0)
+}
+
+/** Twelve parts and many arrows, including two arrows between the same pair, from a fixed seed. */
+export function denseSystem() {
+  const graph = createEmptyGraph({ name: 'dense-system', root: '.' })
+  const kinds = [
+    'client',
+    'web',
+    'service',
+    'service',
+    'worker',
+    'worker',
+    'database',
+    'cache',
+    'queue',
+    'storage',
+    'external',
+    'external',
+  ]
+  graph.system.parts = kinds.map((kind, index) => ({
+    id: `p${index}`,
+    name: `${kind}-${index}`,
+    kind,
+    tech: 'Tech',
+    evidence: [{ file: 'x', line: 1, note: 'x' }],
+  }))
+  let seed = 11
+  const next = (n) => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed % n
+  }
+  for (let index = 0; index < 22; index++) {
+    const from = next(8)
+    const to = 4 + next(8)
+    if (from === to) continue
+    graph.system.links.push({
+      from: `p${from}`,
+      to: `p${to}`,
+      label: index % 3 === 0 ? 'WebSocket' : 'HTTP',
+      certainty: index % 4 === 0 ? 'likely' : 'found',
+      evidence: [{ file: 'x', line: 1, note: 'x' }],
+    })
+  }
+  return graph
 }

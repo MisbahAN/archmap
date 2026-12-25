@@ -1,0 +1,368 @@
+{
+  "classes": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "react",
+      "version": "^19.0.0"
+    },
+    {
+      "dev": true,
+      "name": "vite",
+      "version": "^8.0.0"
+    }
+  ],
+  "entryPoints": [
+    {
+      "fileId": "cmd/build/main.go",
+      "id": "cli-main:cmd/build/main.go",
+      "kind": "cli-main",
+      "label": "cmd/build/main.go"
+    },
+    {
+      "fileId": "cmd/loadtest/main.go",
+      "id": "cli-main:cmd/loadtest/main.go",
+      "kind": "cli-main",
+      "label": "cmd/loadtest/main.go"
+    },
+    {
+      "fileId": "cmd/server/main.go",
+      "id": "cli-main:cmd/server/main.go",
+      "kind": "cli-main",
+      "label": "cmd/server/main.go"
+    },
+    {
+      "fileId": "internal/api/api.go",
+      "id": "http-route:internal/api/api.go#GET /api/search",
+      "kind": "http-route",
+      "label": "GET /api/search"
+    },
+    {
+      "fileId": "internal/api/api.go",
+      "id": "http-route:internal/api/api.go#GET /api/ws",
+      "kind": "http-route",
+      "label": "GET /api/ws"
+    }
+  ],
+  "files": [
+    {
+      "id": "cmd/build/main.go",
+      "language": "go",
+      "lines": 5,
+      "moduleId": "cmd/build",
+      "path": "cmd/build/main.go",
+      "role": "entry"
+    },
+    {
+      "id": "cmd/loadtest/main.go",
+      "language": "go",
+      "lines": 3,
+      "moduleId": "cmd/loadtest",
+      "path": "cmd/loadtest/main.go",
+      "role": "entry"
+    },
+    {
+      "id": "cmd/server/main.go",
+      "language": "go",
+      "lines": 5,
+      "moduleId": "cmd/server",
+      "path": "cmd/server/main.go",
+      "role": "entry"
+    },
+    {
+      "id": "internal/api/api.go",
+      "language": "go",
+      "lines": 15,
+      "moduleId": "internal/api",
+      "path": "internal/api/api.go",
+      "role": "route"
+    },
+    {
+      "id": "internal/wikidata/client.go",
+      "language": "go",
+      "lines": 7,
+      "moduleId": "internal/wikidata",
+      "path": "internal/wikidata/client.go",
+      "role": "other"
+    },
+    {
+      "id": "internal/wikidata/client_test.go",
+      "language": "go",
+      "lines": 3,
+      "moduleId": "internal/wikidata",
+      "path": "internal/wikidata/client_test.go",
+      "role": "other"
+    },
+    {
+      "id": "web/src/api.ts",
+      "language": "typescript",
+      "lines": 12,
+      "moduleId": "web/src",
+      "path": "web/src/api.ts",
+      "role": "other"
+    }
+  ],
+  "functions": [
+    {
+      "exported": false,
+      "fileId": "cmd/build/main.go",
+      "id": "cmd/build/main.go#main",
+      "kind": "function",
+      "name": "main"
+    },
+    {
+      "exported": false,
+      "fileId": "cmd/loadtest/main.go",
+      "id": "cmd/loadtest/main.go#main",
+      "kind": "function",
+      "name": "main"
+    },
+    {
+      "exported": false,
+      "fileId": "cmd/server/main.go",
+      "id": "cmd/server/main.go#main",
+      "kind": "function",
+      "name": "main"
+    },
+    {
+      "exported": true,
+      "fileId": "internal/api/api.go",
+      "id": "internal/api/api.go#Serve",
+      "kind": "function",
+      "name": "Serve"
+    },
+    {
+      "exported": false,
+      "fileId": "internal/api/api.go",
+      "id": "internal/api/api.go#entityURL",
+      "kind": "function",
+      "name": "entityURL"
+    },
+    {
+      "exported": false,
+      "fileId": "internal/api/api.go",
+      "id": "internal/api/api.go#handleSearch",
+      "kind": "function",
+      "name": "handleSearch"
+    },
+    {
+      "exported": false,
+      "fileId": "internal/api/api.go",
+      "id": "internal/api/api.go#handleWS",
+      "kind": "function",
+      "name": "handleWS"
+    },
+    {
+      "exported": true,
+      "fileId": "internal/wikidata/client.go",
+      "id": "internal/wikidata/client.go#Fetch",
+      "kind": "function",
+      "name": "Fetch"
+    },
+    {
+      "exported": false,
+      "fileId": "web/src/api.ts",
+      "id": "web/src/api.ts#getJSON",
+      "kind": "function",
+      "name": "getJSON"
+    },
+    {
+      "exported": true,
+      "fileId": "web/src/api.ts",
+      "id": "web/src/api.ts#openSearch",
+      "kind": "function",
+      "name": "openSearch"
+    },
+    {
+      "exported": true,
+      "fileId": "web/src/api.ts",
+      "id": "web/src/api.ts#search",
+      "kind": "arrow",
+      "name": "search"
+    }
+  ],
+  "imports": [
+    {
+      "from": "cmd/build/main.go",
+      "kind": "static",
+      "to": "internal/wikidata/client.go"
+    },
+    {
+      "from": "cmd/server/main.go",
+      "kind": "static",
+      "to": "internal/api/api.go"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "cmd/build",
+      "lines": 5,
+      "path": "cmd/build"
+    },
+    {
+      "fileCount": 1,
+      "id": "cmd/loadtest",
+      "lines": 3,
+      "path": "cmd/loadtest"
+    },
+    {
+      "fileCount": 1,
+      "id": "cmd/server",
+      "lines": 5,
+      "path": "cmd/server"
+    },
+    {
+      "fileCount": 1,
+      "id": "internal/api",
+      "lines": 15,
+      "path": "internal/api"
+    },
+    {
+      "fileCount": 2,
+      "id": "internal/wikidata",
+      "lines": 10,
+      "path": "internal/wikidata"
+    },
+    {
+      "fileCount": 1,
+      "id": "web/src",
+      "lines": 12,
+      "path": "web/src"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "system-sixdegrees",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "internal/api/api.go",
+      "framework": "net-http",
+      "handler": "handleSearch",
+      "handlerId": "internal/api/api.go#handleSearch",
+      "id": "internal/api/api.go#GET /api/search",
+      "method": "GET",
+      "path": "/api/search"
+    },
+    {
+      "fileId": "internal/api/api.go",
+      "framework": "net-http",
+      "handler": "handleWS",
+      "handlerId": "internal/api/api.go#handleWS",
+      "id": "internal/api/api.go#GET /api/ws",
+      "method": "GET",
+      "path": "/api/ws"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 2,
+    "fileCount": 7,
+    "lineCount": 50,
+    "modelCount": 0,
+    "moduleCount": 6,
+    "routeCount": 2
+  },
+  "system": {
+    "links": [
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "web/src/api.ts",
+            "line": 8,
+            "note": "calls /api/search, which api.go defines"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "six-degrees-api"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "web/src/api.ts",
+            "line": 11,
+            "note": "calls /api/ws, which api.go defines"
+          }
+        ],
+        "from": "browser",
+        "label": "WebSocket",
+        "to": "six-degrees-api"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "internal/wikidata/client.go",
+            "line": 5,
+            "note": "calls the Wikidata API"
+          }
+        ],
+        "from": "build",
+        "label": "HTTP",
+        "to": "wikidata"
+      }
+    ],
+    "parts": [
+      {
+        "evidence": [
+          {
+            "file": "web/vercel.json",
+            "line": 1,
+            "note": "vercel.json"
+          }
+        ],
+        "id": "browser",
+        "kind": "client",
+        "name": "Browser",
+        "tech": "React"
+      },
+      {
+        "evidence": [
+          {
+            "file": "internal/wikidata/client.go",
+            "line": 5,
+            "note": "calls the Wikidata API"
+          }
+        ],
+        "id": "wikidata",
+        "kind": "external",
+        "name": "Wikidata",
+        "tech": "SPARQL API"
+      },
+      {
+        "evidence": [
+          {
+            "file": "cmd/build/main.go",
+            "line": 1,
+            "note": "Go program"
+          }
+        ],
+        "id": "build",
+        "kind": "worker",
+        "name": "build",
+        "tech": "Go"
+      },
+      {
+        "evidence": [
+          {
+            "file": "render.yaml",
+            "line": 2,
+            "note": "Render service"
+          }
+        ],
+        "id": "six-degrees-api",
+        "kind": "service",
+        "name": "six-degrees-api",
+        "tech": "Go"
+      }
+    ]
+  },
+  "unreadManifests": [],
+  "version": "0.1.0",
+  "warnings": []
+}

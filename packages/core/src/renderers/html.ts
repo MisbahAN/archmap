@@ -8,6 +8,7 @@ import { renderJson } from './json.js'
 import { layoutArchitecture, layoutSchema } from './layout.js'
 import { dependencyStat } from './markdown.js'
 import { renderErDiagram, renderSystemArchitecture, resourceOf } from './mermaid.js'
+import { layoutSystem, systemGap } from './system.js'
 
 // Core and the CLI bundle both keep `templates/` one level above their `dist/`.
 const templatesDir = fileURLToPath(new URL('../templates/', import.meta.url))
@@ -92,6 +93,8 @@ export async function renderHtml(
 
   const architecture = await layoutArchitecture(graph)
   const schemaSvg = await layoutSchema(graph)
+  const system = await layoutSystem(graph)
+  const gap = systemGap(graph)
   const { stats } = graph
 
   // The HTTP server is the main story when there is one, so it opens first.
@@ -140,7 +143,17 @@ export async function renderHtml(
     VERSION: escapeHtml(version),
     SUMMARY: escapeHtml(summary),
     ANALYSIS_TIME: escapeHtml(`${graph.project.analyzedAt.slice(0, 16).replace('T', ' ')} UTC`),
-    ARCH_NOTE: escapeHtml(architecture?.note ?? ''),
+    ARCH_NOTE: escapeHtml(
+      [architecture?.note, gap ? `System design is empty: ${gap}` : ''].filter(Boolean).join(' '),
+    ),
+    SYS_VIEWS: (system?.views ?? [])
+      .map(
+        (view) =>
+          `<div class="view" data-dir="${view.dir}"${view.dir === 'LR' ? '' : ' hidden'}>${view.svg}</div>`,
+      )
+      .join(''),
+    SYS_HIDDEN: system ? '' : ' hidden',
+    SYS_EMPTY: system ? '' : empty('System design is empty.', gap ?? ''),
     ARCH_VIEWS: archViews,
     ARCH_HIDDEN: architecture ? '' : ' hidden',
     ARCH_EMPTY: architecture

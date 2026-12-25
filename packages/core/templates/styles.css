@@ -78,7 +78,7 @@ svg.arch .cluster rect { fill: var(--bg); stroke: var(--border); }
 svg.arch .cluster text { fill: var(--muted); font: 500 14px var(--sans); }
 svg .edge { fill: none; stroke: var(--edge); transition: opacity 150ms var(--ease); }
 #arrow path { fill: var(--edge); }
-svg .node rect, svg .entity rect { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
+svg .node rect, svg .node path, svg .node line, svg .entity rect { fill: var(--bg); stroke: var(--border); stroke-width: 1; }
 svg .node { cursor: pointer; transition: opacity 150ms var(--ease); outline: none; }
 svg .node .name { font: 400 15px var(--mono); fill: var(--text); }
 svg .node .meta { font: 12px var(--sans); fill: var(--muted); }
@@ -144,3 +144,17 @@ td.path .param { color: var(--accent); }
 
 .file { white-space: nowrap; }
 html.embed .top, html.embed .summary, html.embed .hint { display: none; }
+
+/* system design */
+svg.system .node .role { font: 500 11px var(--sans); letter-spacing: 0.06em; fill: var(--muted); }
+svg.system .node .badge { font: 10px var(--sans); fill: var(--accent); }
+svg.system .node .inner { fill: none; }
+svg.system .node.external rect { stroke-dasharray: 5 4; }
+svg.system .link { cursor: pointer; outline: none; transition: opacity 150ms var(--ease); }
+svg.system .link .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
+svg.system .edge.likely { stroke-dasharray: 6 4; }
+svg.system .elabel { font: 12px var(--sans); fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 10px; stroke-linejoin: round; }
+svg.system .link:focus-visible .edge, svg.system .link.pinned .edge { stroke: var(--accent); stroke-width: 2.5; }
+svg.system.focus .link:not(.on) { opacity: 0.2; }
+svg.system.focus .link.on .edge { stroke: var(--accent); }
+svg.system.focus .edge { opacity: 1; }

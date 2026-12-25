@@ -5,6 +5,6 @@ export default defineConfig({
   format: ['esm'],
   dts: false,
   banner: { js: '#!/usr/bin/env node' },
-  noExternal: ['@archmap/core', 'elkjs'],
+  noExternal: ['@archmap/core', 'elkjs', 'yaml'],
   clean: true,
 })

@@ -324,4 +324,99 @@
   $('deps-list').innerHTML = graph.dependencies.length
     ? graph.dependencies.map((dep) => `<div class="dep"><span>${esc(dep.name)}</span><span class="meta">${esc(dep.version)}${dep.dev ? ' dev' : ''}</span></div>`).join('')
     : `<p class="muted">${graph.unreadManifests.length ? `Not read: archmap cannot read ${esc(graph.unreadManifests.join(', '))} yet.` : 'No dependencies found. archmap reads package.json, go.mod, .csproj and Directory.Packages.props files.'}</p>`
+  // System design
+  const sysCanvas = $('sys-canvas')
+  const sysSide = $('sys-side')
+  const system = graph.system
+  const sysViews = [...sysCanvas.querySelectorAll('.view')]
+  const partById = new Map(system.parts.map((part) => [part.id, part]))
+  const KIND_NAMES = { client: 'client', web: 'web app', service: 'service', worker: 'worker', database: 'database', cache: 'cache', queue: 'queue', storage: 'file storage', external: 'outside API' }
+  let sysPinned = null
+  let sysHovered = null
+  const sysSvg = () => sysViews.find((view) => !view.hidden)?.querySelector('svg')
+  const sysFit = () => {
+    for (const view of sysViews) {
+      const el = view.querySelector('svg')
+      const [, , width, height] = el.getAttribute('viewBox').split(' ').map(Number)
+      const scale = Math.min(2, Math.max(1, (sysCanvas.clientWidth - 18) / width))
+      el.setAttribute('width', Math.round(width * scale))
+      el.setAttribute('height', Math.round(height * scale))
+    }
+    $('sys-hint').hidden = sysCanvas.scrollWidth <= sysCanvas.clientWidth + 1
+  }
+  const proof = (list) => `<ul>${list.map((item) => `<li>${esc(item.file)}:${item.line} <span class="loc">${esc(item.note)}</span></li>`).join('')}</ul>`
+  const linkText = (link) => `${esc(partById.get(link.from).name)} → ${esc(partById.get(link.to).name)}`
+  const sysSideHtml = () => {
+    if (sysPinned === null) return ''
+    const close = '<button class="btn close" data-close type="button" aria-label="Close details">Close</button>'
+    if (sysPinned.startsWith('link:')) {
+      const link = system.links[Number(sysPinned.slice(5))]
+      if (!link) return ''
+      const how = link.certainty === 'found'
+        ? '<p>Solid arrow: found in code or config that connects the two.</p>'
+        : `<p>Dashed arrow: likely. ${esc(link.reason ?? '')}</p>`
+      return `<div class="pop">${close}<h3>${linkText(link)}</h3><p class="muted">${esc(link.label)}${link.addedByYou ? ' · added by you' : ''}</p>${how}<h4>Proof</h4>${proof(link.evidence)}</div>`
+    }
+    const part = partById.get(sysPinned)
+    if (!part) return ''
+    const arrows = system.links
+      .map((link, index) => [link, index])
+      .filter(([link]) => link.from === part.id || link.to === part.id)
+    return `<div class="pop">${close}<h3>${esc(part.name)}</h3><p class="muted">${KIND_NAMES[part.kind]}${part.tech ? ` · ${esc(part.tech)}` : ''}${part.addedByYou ? ' · added by you' : ''}</p>
+      <h4>Proof it exists</h4>${proof(part.evidence)}
+      <h4>Arrows (${arrows.length})</h4>${arrows.length ? `<ul>${arrows.map(([link, index]) => `<li><button class="link" data-pin="link:${index}" type="button">${linkText(link)}</button> <span class="loc">${esc(link.label)}${link.certainty === 'likely' ? ', likely' : ''}</span></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}</div>`
+  }
+  const sysRefresh = () => {
+    const el = sysSvg()
+    if (!el) return
+    const focus = sysHovered ?? sysPinned
+    el.classList.toggle('focus', focus !== null)
+    for (const node of el.querySelectorAll('.node')) {
+      const link = focus?.startsWith('link:') ? system.links[Number(focus.slice(5))] : null
+      const near = focus && !link && system.links.some((l) => (l.from === focus && l.to === node.dataset.id) || (l.to === focus && l.from === node.dataset.id))
+      node.classList.toggle('on', focus === node.dataset.id || Boolean(near) || Boolean(link && (link.from === node.dataset.id || link.to === node.dataset.id)))
+      node.classList.toggle('pinned', node.dataset.id === sysPinned)
+    }
+    for (const arrow of el.querySelectorAll('.link')) {
+      const key = `link:${arrow.dataset.link}`
+      arrow.classList.toggle('on', focus === key || (focus !== null && !focus.startsWith('link:') && (arrow.dataset.from === focus || arrow.dataset.to === focus)))
+      arrow.classList.toggle('pinned', key === sysPinned)
+    }
+    sysSide.innerHTML = sysSideHtml()
+    sysSide.hidden = sysSide.innerHTML === ''
+  }
+  const sysTarget = (event) => {
+    const el = event.target.closest('.node, .link')
+    return el ? (el.classList.contains('node') ? el.dataset.id : `link:${el.dataset.link}`) : null
+  }
+  sysCanvas.addEventListener('mouseover', (event) => { const id = sysTarget(event); if (id && id !== sysHovered) { sysHovered = id; sysRefresh() } })
+  sysCanvas.addEventListener('mouseout', (event) => { if (sysTarget(event) && !event.relatedTarget?.closest?.('.node, .link')) { sysHovered = null; sysRefresh() } })
+  sysCanvas.addEventListener('focusin', (event) => { const id = sysTarget(event); if (id) { sysHovered = id; sysRefresh() } })
+  sysCanvas.addEventListener('focusout', () => { sysHovered = null; sysRefresh() })
+  sysCanvas.addEventListener('click', (event) => {
+    const id = sysTarget(event)
+    if (id) { sysPinned = sysPinned === id ? null : id; sysRefresh() }
+  })
+  sysCanvas.addEventListener('keydown', (event) => {
+    const id = sysTarget(event)
+    if (id && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); sysPinned = sysPinned === id ? null : id; sysRefresh() }
+  })
+  sysSide.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close]')) { sysPinned = null; sysRefresh(); return }
+    const id = event.target.closest('[data-pin]')?.dataset.pin
+    if (id) { sysPinned = id; sysHovered = null; sysRefresh() }
+  })
+  const showSysView = () => {
+    const dir = phone.matches ? 'TB' : 'LR'
+    sysViews.forEach((view) => { view.hidden = view.dataset.dir !== dir })
+    sysFit()
+    sysRefresh()
+  }
+  if (sysViews.length) {
+    phone.addEventListener('change', showSysView)
+    new ResizeObserver(sysFit).observe(sysCanvas)
+    showSysView()
+  }
+  // The report opens on the system design when there is one, and on the modules when there is not.
+  showTab(tabs[system.parts.length >= 2 ? 0 : 1])
 })()

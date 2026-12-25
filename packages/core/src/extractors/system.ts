@@ -1,0 +1,988 @@
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
+import { globby } from 'globby'
+import { isMap, isScalar, isSeq, LineCounter, parseDocument, type YAMLMap } from 'yaml'
+import type {
+  AnalysisGraph,
+  SystemDesign,
+  SystemEvidence,
+  SystemKind,
+  SystemLink,
+  SystemPart,
+  Warning,
+} from '../graph/types.js'
+import { IGNORED } from '../walker.js'
+
+// Every note below is our own wording. Source text, env values and connection strings are never copied.
+
+interface StoreTech {
+  id: string
+  name: string
+  kind: SystemKind
+  label: string
+  image?: RegExp
+  code: RegExp
+  /** Redis list and pub/sub commands, matched only in files that already use the store. */
+  publish?: RegExp
+  consume?: RegExp
+}
+
+const QUEUE_PUBLISH = /\b(basic_?publish|publish|produce[rd]?|send_?message)\b/i
+const QUEUE_CONSUME = /\b(basic_?consume|consume[rd]?|consumer|subscribe|receive_?message)\b/i
+
+const STORES: StoreTech[] = [
+  {
+    id: 'postgres',
+    name: 'PostgreSQL',
+    kind: 'database',
+    label: 'SQL',
+    image: /(^|\/)(postgres|postgis\/postgis|bitnami\/postgresql)(:|$)/,
+    code: /\bnpgsql\b|\bpsycopg2?\b|['"]pg['"]|\bpgx\b|lib\/pq|driver\/postgres|org\.postgresql|postgres(ql)?:\/\//i,
+  },
+  {
+    id: 'mysql',
+    name: 'MySQL',
+    kind: 'database',
+    label: 'SQL',
+    image: /(^|\/)(mysql|mariadb)(:|$)/,
+    code: /['"]mysql2?['"]|\bpymysql\b|mysqlclient|MySql\.Data|MySqlConnector|EntityFrameworkCore\.MySql|go-sql-driver\/mysql|driver\/mysql|mysql:\/\//i,
+  },
+  {
+    id: 'sqlserver',
+    name: 'SQL Server',
+    kind: 'database',
+    label: 'SQL',
+    image: /mssql|azure-sql-edge|sql-server/,
+    code: /UseSqlServer|EntityFrameworkCore\.SqlServer|Data\.SqlClient|\bpyodbc\b|\bpymssql\b|['"](mssql|tedious)['"]|go-mssqldb|driver\/sqlserver|sqlserver:\/\/|com\.microsoft\.sqlserver/i,
+  },
+  {
+    id: 'mongodb',
+    name: 'MongoDB',
+    kind: 'database',
+    label: 'MongoDB',
+    image: /(^|\/)mongo(:|$)/,
+    code: /\bpymongo\b|MongoDB\.Driver|mongo-driver|['"](mongodb|mongoose)['"]|mongodb(\+srv)?:\/\//i,
+  },
+  {
+    id: 'redis',
+    name: 'Redis',
+    kind: 'cache',
+    label: 'Redis',
+    image: /(^|\/)(redis|valkey)(:|$)/,
+    code: /(from|import) redis\b|StackExchange\.Redis|['"](ioredis|redis)['"]|go-redis|redis:\/\//i,
+    publish: /\b(rpush|lpush|publish|xadd)\b|ListRightPush|ListLeftPush/i,
+    consume: /\b(blpop|brpop|lpop|rpop|subscribe|xreadgroup)\b|ListLeftPop|ListRightPop/i,
+  },
+  {
+    id: 'memcached',
+    name: 'Memcached',
+    kind: 'cache',
+    label: 'Memcached',
+    image: /(^|\/)memcached(:|$)/,
+    code: /['"]memcached['"]|pymemcache|EnyimMemcached/i,
+  },
+  {
+    id: 'kafka',
+    name: 'Kafka',
+    kind: 'queue',
+    label: 'Kafka',
+    image: /kafka|redpanda/,
+    code: /kafkajs|confluent[-_.]kafka|Confluent\.Kafka|segmentio\/kafka-go|[Ss]arama|org\.apache\.kafka|spring-kafka|from kafka import|aiokafka/,
+    publish: QUEUE_PUBLISH,
+    consume: QUEUE_CONSUME,
+  },
+  {
+    id: 'rabbitmq',
+    name: 'RabbitMQ',
+    kind: 'queue',
+    label: 'AMQP',
+    image: /rabbitmq/,
+    code: /amqplib|\bpika\b|RabbitMQ\.Client|amqp091|streadway\/amqp|spring-rabbit|amqp:\/\//i,
+    publish: QUEUE_PUBLISH,
+    consume: QUEUE_CONSUME,
+  },
+  {
+    id: 'sqs',
+    name: 'SQS',
+    kind: 'queue',
+    label: 'SQS',
+    code: /@aws-sdk\/client-sqs|AWSSDK\.SQS|client\(['"]sqs['"]|aws-sdk-go.*\/sqs|\bSqsClient\b/,
+    publish: QUEUE_PUBLISH,
+    consume: QUEUE_CONSUME,
+  },
+  {
+    id: 's3',
+    name: 'S3',
+    kind: 'storage',
+    label: 'S3',
+    image: /minio/,
+    code: /@aws-sdk\/client-s3|AWSSDK\.S3|(client|resource)\(['"]s3['"]|aws-sdk-go.*\/s3|\bS3Client\b|AmazonS3/,
+  },
+]
+
+interface ExternalApi {
+  id: string
+  name: string
+  tech: string
+  code: RegExp
+}
+
+const EXTERNALS: ExternalApi[] = [
+  {
+    id: 'wikidata',
+    name: 'Wikidata',
+    tech: 'SPARQL API',
+    code: /query\.wikidata\.org|wikidata\.org\/w\/api\.php/i,
+  },
+  {
+    id: 'stripe',
+    name: 'Stripe',
+    tech: 'Stripe API',
+    code: /api\.stripe\.com|['"]stripe['"]|import stripe\b|Stripe\.net|stripe-go/i,
+  },
+  {
+    id: 'openai',
+    name: 'OpenAI',
+    tech: 'OpenAI API',
+    code: /api\.openai\.com|['"]openai['"]|import openai\b|from openai import/i,
+  },
+  {
+    id: 'anthropic',
+    name: 'Anthropic',
+    tech: 'Claude API',
+    code: /api\.anthropic\.com|@anthropic-ai\/sdk|import anthropic\b|from anthropic import/i,
+  },
+  {
+    id: 'sendgrid',
+    name: 'SendGrid',
+    tech: 'SendGrid API',
+    code: /api\.sendgrid\.com|@sendgrid\/mail|sendgrid-python|SendGrid\.Helpers/i,
+  },
+  {
+    id: 'twilio',
+    name: 'Twilio',
+    tech: 'Twilio API',
+    code: /api\.twilio\.com|['"]twilio['"]|import twilio\b|from twilio\b/i,
+  },
+  {
+    id: 'slack',
+    name: 'Slack',
+    tech: 'Slack API',
+    code: /slack\.com\/api|@slack\/(web-api|bolt)|slack_sdk/i,
+  },
+  {
+    id: 'github',
+    name: 'GitHub',
+    tech: 'GitHub API',
+    code: /api\.github\.com|@octokit\//i,
+  },
+]
+
+const KINDS: SystemKind[] = [
+  'client',
+  'web',
+  'service',
+  'worker',
+  'database',
+  'cache',
+  'queue',
+  'storage',
+  'external',
+]
+
+const CODE_EXTENSIONS = /\.(tsx?|jsx?|mjs|cjs|py|go|java|cs|rb|rs|cpp|cc|hpp|sh|csproj)$/
+const TEST_PATH =
+  /(^|\/)(tests?|__tests__|spec|e2e|fixtures|testdata)\/|\.(test|spec)\.[jt]sx?$|_test\.go$|Tests?\.cs$/
+const COMMENT = /^\s*(\/\/|#|\*|\/\*|--)/
+const TEMPLATE_FILES = '**/*.{html,cshtml,razor,ejs,hbs,pug,jinja,j2,njk}'
+
+const LANGUAGE_TO_TECH: Record<string, string> = {
+  typescript: 'Node.js',
+  javascript: 'Node.js',
+  python: 'Python',
+  go: 'Go',
+  java: 'Java',
+  csharp: '.NET',
+  cpp: 'C++',
+  rust: 'Rust',
+  ruby: 'Ruby',
+}
+
+const FRAMEWORK_TO_TECH: Record<string, string> = {
+  express: 'Express',
+  fastify: 'Fastify',
+  koa: 'Koa',
+  'next-app': 'Next.js',
+  'next-pages': 'Next.js',
+  fastapi: 'FastAPI',
+  flask: 'Flask',
+  gin: 'Gin',
+  spring: 'Spring',
+  aspnet: 'ASP.NET',
+}
+
+const FRONTEND_DEPENDENCIES: Array<[string, string]> = [
+  ['react', 'React'],
+  ['vue', 'Vue'],
+  ['svelte', 'Svelte'],
+  ['solid-js', 'Solid'],
+  ['preact', 'Preact'],
+]
+
+/** A deployable piece of the repo. Its code lives under `dir`; `optional` ones are drawn only when they connect to something. */
+interface Unit {
+  name: string
+  kind: SystemKind
+  tech?: string
+  evidence: SystemEvidence
+  dir?: string
+  dockerfile?: string
+  ports?: boolean
+  optional?: boolean
+  store?: StoreTech
+  composeName?: string
+  composeFile?: string
+  /** `depends_on` entries: the service name and the line that names it. */
+  dependsOn: Array<{ name: string; line: number }>
+}
+
+interface Found {
+  first: SystemEvidence
+  publish?: SystemEvidence
+  consume?: SystemEvidence
+}
+
+interface Scan {
+  stores: Map<string, Found>
+  externals: Map<string, SystemEvidence>
+  hosts: Map<string, SystemEvidence>
+}
+
+type LinkDraft = Omit<SystemLink, 'from' | 'to'> & { from: Unit; to: Unit }
+type LinesOf = (file: string) => Promise<string[]>
+
+interface SystemConfig {
+  rename: Map<string, string>
+  hide: Set<string>
+  adds: Array<{ name: string; kind: SystemKind; tech?: string; line: number }>
+  links: Array<{ from: string; to: string; label: string; line: number }>
+}
+
+const CONFIG_FILE = '.archmap.yml'
+
+const underDir = (file: string, dir: string) => dir === '.' || file.startsWith(`${dir}/`)
+const evidence = (file: string, line: number, note: string): SystemEvidence => ({
+  file,
+  line,
+  note,
+})
+const isCode = (file: string) => CODE_EXTENSIONS.test(file) && !TEST_PATH.test(file)
+const asString = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : undefined
+
+/**
+ * Finds the parts of the system and how they talk, from deploy config and from the code.
+ * shortcut: text patterns for the stores and APIs in STORES and EXTERNALS only, add a table row to support more.
+ */
+export async function extractSystem(
+  root: string,
+  graph: AnalysisGraph,
+): Promise<{ system: SystemDesign; warnings: Warning[] }> {
+  const warnings: Warning[] = []
+  const fileToLines = new Map<string, string[]>()
+  const linesOf: LinesOf = async (file) => {
+    const known = fileToLines.get(file)
+    if (known) return known
+    let lines: string[] = []
+    try {
+      lines = (await readFile(path.join(root, file), 'utf8')).split('\n')
+    } catch {
+      // an unreadable file proves nothing
+    }
+    fileToLines.set(file, lines)
+    return lines
+  }
+  const glob = (pattern: string) =>
+    globby(pattern, {
+      cwd: root,
+      gitignore: true,
+      ignoreFiles: ['.archmapignore'],
+      ignore: IGNORED,
+    }).then((files) => files.sort())
+  const [composeFiles, renderFiles, vercelFiles, dockerfiles, templates, shellScripts, csprojs] =
+    await Promise.all([
+      glob('**/{docker-compose,compose}.{yml,yaml}'),
+      glob('**/render.yaml'),
+      glob('**/vercel.json'),
+      glob('**/Dockerfile'),
+      glob(TEMPLATE_FILES),
+      glob('**/*.sh'),
+      glob('**/*.csproj'),
+    ])
+
+  const units: Unit[] = []
+  const claimedDockerfiles = new Set<string>()
+  for (const file of composeFiles)
+    units.push(...(await composeUnits(file, linesOf, claimedDockerfiles, warnings)))
+  for (const file of renderFiles)
+    units.push(...(await renderUnits(file, linesOf, claimedDockerfiles, warnings)))
+  for (const file of vercelFiles) {
+    const unit = await vercelUnit(file, linesOf, root)
+    if (unit) units.push(unit)
+  }
+  for (const file of dockerfiles) {
+    if (claimedDockerfiles.has(file) || TEST_PATH.test(file)) continue
+    const dir = path.posix.dirname(file)
+    units.push({
+      name: dir === '.' ? graph.project.name : path.posix.basename(dir),
+      kind: 'worker',
+      dir,
+      dockerfile: file,
+      evidence: evidence(file, 1, 'Dockerfile'),
+      dependsOn: [],
+    })
+  }
+  const claimedDirs = new Set<string>()
+  for (const unit of units) {
+    if (unit.dir === undefined || unit.kind === 'client') continue
+    unit.dir = await goMainDir(unit, graph, linesOf)
+    claimedDirs.add(unit.dir)
+  }
+  for (const dir of goCommandDirs(graph)) {
+    if (claimedDirs.has(dir)) continue
+    units.push({
+      name: path.posix.basename(dir),
+      kind: 'worker',
+      tech: 'Go',
+      dir,
+      optional: true,
+      evidence: evidence(`${dir}/main.go`, 1, 'Go program'),
+      dependsOn: [],
+    })
+  }
+  if (!units.some((unit) => unit.dir !== undefined && unit.kind !== 'client')) {
+    // No deploy config: the repo's own code is the one thing that can talk to a store.
+    units.push({
+      name: graph.project.name,
+      kind: 'worker',
+      dir: '.',
+      optional: true,
+      evidence: evidence('', 0, 'code in this repo'),
+      dependsOn: [],
+    })
+  }
+
+  const webProjects = new Set<string>()
+  for (const file of csprojs)
+    if ((await linesOf(file)).some((line) => line.includes('Microsoft.NET.Sdk.Web')))
+      webProjects.add(path.posix.dirname(file))
+  for (const unit of units) {
+    if (unit.dir === undefined || unit.kind === 'client') continue
+    const dir = unit.dir
+    unit.tech ??= techOf(dir, graph, webProjects)
+    const servesPages = dir !== '.' && templates.some((file) => underDir(file, dir))
+    const exposes =
+      unit.ports ||
+      (unit.dockerfile &&
+        (await linesOf(unit.dockerfile)).some((line) => /^\s*EXPOSE\s+\d/.test(line)))
+    if (servesPages) unit.kind = 'web'
+    else if (graph.routes.some((route) => underDir(route.fileId, dir)) || exposes)
+      unit.kind = 'service'
+  }
+
+  const imports = new Map<string, string[]>()
+  for (const edge of graph.imports)
+    imports.set(edge.from, [...(imports.get(edge.from) ?? []), edge.to])
+  const closure = (dir: string): string[] => {
+    const seen = new Set(graph.files.filter((f) => underDir(f.path, dir)).map((f) => f.path))
+    const queue = [...seen]
+    for (const file of queue)
+      for (const next of imports.get(file) ?? [])
+        if (!seen.has(next)) {
+          seen.add(next)
+          queue.push(next)
+        }
+    return [...seen].sort()
+  }
+
+  const stores = units.filter((unit) => unit.store)
+  const codeUnits = units.filter((unit) => unit.dir !== undefined && unit.kind !== 'client')
+  const composeNameToUnit = new Map(
+    codeUnits.flatMap((unit) => (unit.composeName ? [[unit.composeName, unit] as const] : [])),
+  )
+  const derived: Unit[] = []
+  const links: SystemLink[] = []
+  const queued = new Set<Unit>()
+  const addLink = (link: LinkDraft) => {
+    const [from, to] = [link.from.name, link.to.name]
+    if (from === to) return
+    if (links.some((known) => known.from === from && known.to === to && known.label === link.label))
+      return
+    links.push({ ...link, from, to })
+  }
+  const derivedStore = (key: string, make: () => Unit): Unit => {
+    const known = derived.find((unit) => unit.composeName === key)
+    if (known) return known
+    const unit = make()
+    unit.composeName = key
+    derived.push(unit)
+    return unit
+  }
+
+  const hostPattern = hostRegex([...composeNameToUnit.keys()])
+  for (const unit of codeUnits) {
+    const scan = await scanCode(
+      [
+        ...closure(unit.dir ?? '.'),
+        ...[...shellScripts, ...csprojs].filter((f) => underDir(f, unit.dir ?? '.')),
+      ],
+      linesOf,
+      hostPattern,
+    )
+    for (const [techId, found] of scan.stores) {
+      const tech = STORES.find((candidate) => candidate.id === techId)
+      if (!tech) continue
+      let targets = stores.filter((store) => store.store?.id === techId)
+      let certainty: SystemLink['certainty'] = 'found'
+      let reason: string | undefined
+      if (targets.length === 0) {
+        targets = [
+          derivedStore(`store:${techId}`, () => ({
+            name: tech.name,
+            kind: tech.kind,
+            tech: tech.name,
+            store: tech,
+            evidence: { ...found.first, note: `code that uses ${tech.name}` },
+            dependsOn: [],
+          })),
+        ]
+      } else if (targets.length > 1) {
+        certainty = 'likely'
+        reason = `docker-compose has ${targets.length} ${tech.name} services, so which one this uses is a guess`
+      }
+      const ops = [
+        ['publish', found.publish],
+        ['consume', found.consume],
+      ].filter((op): op is [string, SystemEvidence] => op[1] !== undefined)
+      const proofs: Array<[string, SystemEvidence[]]> =
+        ops.length > 0
+          ? ops.map(([label, proof]) => [
+              label,
+              [
+                { ...proof, note: `${label} on ${tech.name}` },
+                { ...found.first, note: `uses ${tech.name}` },
+              ],
+            ])
+          : [[tech.label, [{ ...found.first, note: `uses ${tech.name}` }]]]
+      for (const target of targets) {
+        if (ops.length > 0) queued.add(target)
+        for (const [label, proof] of proofs)
+          addLink({ from: unit, to: target, label, certainty, reason, evidence: proof })
+      }
+    }
+    for (const [apiId, proof] of scan.externals) {
+      const api = EXTERNALS.find((candidate) => candidate.id === apiId)
+      if (!api) continue
+      const target = derivedStore(`api:${apiId}`, () => ({
+        name: api.name,
+        kind: 'external',
+        tech: api.tech,
+        evidence: { ...proof, note: `calls the ${api.name} API` },
+        dependsOn: [],
+      }))
+      addLink({
+        from: unit,
+        to: target,
+        label: 'HTTP',
+        certainty: 'found',
+        evidence: [{ ...proof, note: `calls the ${api.name} API` }],
+      })
+    }
+    for (const [host, proof] of scan.hosts) {
+      const target = composeNameToUnit.get(host)
+      if (target)
+        addLink({
+          from: unit,
+          to: target,
+          label: 'HTTP',
+          certainty: 'found',
+          evidence: [{ ...proof, note: `sends requests to ${host}` }],
+        })
+    }
+  }
+  for (const unit of units.filter((candidate) => candidate.kind === 'client'))
+    for (const link of await frontendLinks(
+      unit,
+      codeUnits,
+      graph,
+      linesOf,
+      (api) => new Set(closure(api.dir ?? '.')),
+    ))
+      addLink(link)
+
+  // A cache that something pushes to and pops from is really a queue.
+  for (const store of [...stores, ...derived])
+    if (store.store?.id === 'redis' && queued.has(store)) store.kind = 'queue'
+
+  // depends_on only proves start order, so it never makes a solid arrow.
+  for (const unit of units)
+    for (const dependency of unit.dependsOn) {
+      const target = units.find((candidate) => candidate.composeName === dependency.name)
+      if (!target || target === unit) continue
+      if (links.some((link) => link.from === unit.name && link.to === target.name)) continue
+      addLink({
+        from: unit,
+        to: target,
+        label: 'depends_on',
+        certainty: 'likely',
+        reason: 'docker-compose depends_on only shows start order',
+        evidence: [evidence(unit.composeFile ?? '', dependency.line, 'listed in depends_on')],
+      })
+    }
+
+  const connected = new Set(links.flatMap((link) => [link.from, link.to]))
+  const first = links[0]?.evidence[0]
+  const drawn = [...units, ...derived].filter((unit) => !unit.optional || connected.has(unit.name))
+  for (const unit of drawn)
+    if (!unit.evidence.file && first) unit.evidence = { ...first, note: unit.evidence.note }
+  const config = await readConfig(root, warnings)
+  return { system: applyConfig(drawn, links, config, warnings), warnings }
+}
+
+async function parse(file: string, linesOf: LinesOf, warnings: Warning[]) {
+  const lineCounter = new LineCounter()
+  const doc = parseDocument((await linesOf(file)).join('\n'), { lineCounter })
+  if (doc.errors.length > 0) {
+    warnings.push({ file, kind: 'parse-error', message: 'invalid YAML' })
+    return undefined
+  }
+  const lineOf = (node: { range?: [number, number, number] | null }) =>
+    lineCounter.linePos(node.range?.[0] ?? 0).line
+  return { doc, lineOf }
+}
+
+function namesWithLines(
+  node: unknown,
+  lineOf: (node: { range?: [number, number, number] | null }) => number,
+): Array<{ name: string; line: number }> {
+  if (isSeq(node))
+    return node.items.flatMap((item) =>
+      isScalar(item) ? [{ name: String(item.value), line: lineOf(item) }] : [],
+    )
+  if (isMap(node))
+    return node.items.flatMap((pair) =>
+      isScalar(pair.key) ? [{ name: String(pair.key.value), line: lineOf(pair.key) }] : [],
+    )
+  return []
+}
+
+async function composeUnits(
+  file: string,
+  linesOf: LinesOf,
+  claimedDockerfiles: Set<string>,
+  warnings: Warning[],
+): Promise<Unit[]> {
+  const parsed = await parse(file, linesOf, warnings)
+  const services = parsed?.doc.get('services', true)
+  if (!parsed || !isMap(services)) return []
+  const composeDir = path.posix.dirname(file)
+  const units: Unit[] = []
+  for (const pair of services.items) {
+    if (!isScalar(pair.key) || !isMap(pair.value)) continue
+    const service = pair.value
+    const name = String(pair.key.value)
+    const base = {
+      name,
+      composeName: name,
+      composeFile: file,
+      dependsOn: namesWithLines(service.get('depends_on', true), parsed.lineOf),
+      evidence: evidence(file, parsed.lineOf(pair.key), 'docker-compose service'),
+    }
+    const build = service.get('build', true)
+    const image = asString(service.get('image'))
+    if (build !== undefined && build !== null) {
+      const buildMap = isMap(build) ? build : undefined
+      const context = asString(isScalar(build) ? build.value : buildMap?.get('context')) ?? '.'
+      const dockerfileName = asString(buildMap?.get('dockerfile'))
+      const contextDir = path.posix.join(composeDir, context)
+      const dockerfile = path.posix.join(contextDir, dockerfileName ?? 'Dockerfile')
+      claimedDockerfiles.add(dockerfile)
+      units.push({
+        ...base,
+        kind: 'worker',
+        dir: contextDir === '.' && dockerfileName ? path.posix.dirname(dockerfile) : contextDir,
+        dockerfile,
+        ports: isSeq(service.get('ports', true)),
+      })
+    } else if (image) {
+      const store = STORES.find((candidate) => candidate.image?.test(image))
+      units.push(
+        store
+          ? { ...base, kind: store.kind, tech: store.name, store }
+          : { ...base, kind: 'service', tech: image.split('/').pop()?.split(':')[0] },
+      )
+    }
+  }
+  return units
+}
+
+async function renderUnits(
+  file: string,
+  linesOf: LinesOf,
+  claimedDockerfiles: Set<string>,
+  warnings: Warning[],
+): Promise<Unit[]> {
+  const parsed = await parse(file, linesOf, warnings)
+  if (!parsed) return []
+  const units: Unit[] = []
+  const services = parsed.doc.get('services', true)
+  for (const item of isSeq(services) ? services.items : []) {
+    if (!isMap(item)) continue
+    const name = asString(item.get('name'))
+    if (!name) continue
+    const [type, runtime] = [asString(item.get('type')), asString(item.get('runtime'))]
+    const base = {
+      name,
+      dependsOn: [],
+      evidence: evidence(file, parsed.lineOf(item), 'Render service'),
+    }
+    if (type === 'redis' || type === 'keyvalue') {
+      const store = STORES.find((candidate) => candidate.id === 'redis')
+      if (store) units.push({ ...base, kind: store.kind, tech: store.name, store })
+      continue
+    }
+    const rootDir = asString(item.get('rootDir')) ?? '.'
+    const dockerfile =
+      runtime === 'docker'
+        ? path.posix.join(rootDir, asString(item.get('dockerfilePath')) ?? 'Dockerfile')
+        : undefined
+    if (dockerfile) claimedDockerfiles.add(dockerfile)
+    units.push({
+      ...base,
+      kind: type === 'worker' || type === 'cron' ? 'worker' : type === 'static' ? 'web' : 'service',
+      dir: dockerfile ? path.posix.dirname(dockerfile) : rootDir,
+      dockerfile,
+    })
+  }
+  const databases = parsed.doc.get('databases', true)
+  const postgres = STORES.find((candidate) => candidate.id === 'postgres')
+  for (const item of isSeq(databases) ? databases.items : []) {
+    const name = isMap(item) ? asString(item.get('name')) : undefined
+    if (name && postgres && isMap(item))
+      units.push({
+        name,
+        kind: postgres.kind,
+        tech: postgres.name,
+        store: postgres,
+        dependsOn: [],
+        evidence: evidence(file, parsed.lineOf(item), 'Render database'),
+      })
+  }
+  return units
+}
+
+async function vercelUnit(file: string, linesOf: LinesOf, root: string): Promise<Unit | undefined> {
+  const dir = path.posix.dirname(file)
+  let dependencies: Record<string, unknown> = {}
+  try {
+    const manifest: unknown = JSON.parse(
+      (await readFile(path.join(root, dir, 'package.json'), 'utf8')) || '{}',
+    )
+    if (manifest !== null && typeof manifest === 'object') {
+      const { dependencies: prod, devDependencies: dev } = manifest as Record<string, unknown>
+      dependencies = { ...(prod as object), ...(dev as object) }
+    }
+  } catch {
+    return undefined
+  }
+  const evidenceOfConfig = evidence(file, 1, 'vercel.json')
+  if ('next' in dependencies)
+    return {
+      name: path.posix.basename(dir),
+      kind: 'web',
+      tech: 'Next.js',
+      dir,
+      evidence: evidenceOfConfig,
+      dependsOn: [],
+    }
+  const framework = FRONTEND_DEPENDENCIES.find(([name]) => name in dependencies)
+  const hasIndex = (await linesOf(path.posix.join(dir, 'index.html'))).length > 0
+  if (!framework || !hasIndex) return undefined
+  // A single-page app runs in the visitor's browser, so the browser is the part that calls the API.
+  return {
+    name: 'Browser',
+    kind: 'client',
+    tech: framework[1],
+    dir,
+    evidence: evidenceOfConfig,
+    dependsOn: [],
+  }
+}
+
+async function goMainDir(unit: Unit, graph: AnalysisGraph, linesOf: LinesOf): Promise<string> {
+  const dir = unit.dir ?? '.'
+  if (!unit.dockerfile) return dir
+  const text = (await linesOf(unit.dockerfile)).join('\n')
+  const entry = /go build[^\n]*?\.\/(cmd\/[\w\-./]+)/.exec(text)?.[1]
+  return entry && graph.files.some((file) => underDir(file.path, entry)) ? entry : dir
+}
+
+function goCommandDirs(graph: AnalysisGraph): string[] {
+  const dirs = new Set<string>()
+  for (const file of graph.files) {
+    const dir = /^((?:.*\/)?cmd\/[^/]+)\/[^/]+\.go$/.exec(file.path)?.[1]
+    if (dir && file.language === 'go') dirs.add(dir)
+  }
+  return [...dirs].sort()
+}
+
+function techOf(dir: string, graph: AnalysisGraph, webProjects: Set<string>): string | undefined {
+  const languageToLines = new Map<string, number>()
+  for (const file of graph.files)
+    if (underDir(file.path, dir))
+      languageToLines.set(file.language, (languageToLines.get(file.language) ?? 0) + file.lines)
+  const language = [...languageToLines].sort(
+    (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1),
+  )[0]?.[0]
+  if (!language) return undefined
+  const frameworkToCount = new Map<string, number>()
+  for (const route of graph.routes) {
+    const name = FRAMEWORK_TO_TECH[route.framework]
+    if (name && underDir(route.fileId, dir))
+      frameworkToCount.set(name, (frameworkToCount.get(name) ?? 0) + 1)
+  }
+  let framework = [...frameworkToCount].sort((a, b) => b[1] - a[1])[0]?.[0]
+  if (
+    !framework &&
+    language === 'csharp' &&
+    [...webProjects].some((web) => underDir(`${web}/`, dir))
+  )
+    framework = 'ASP.NET'
+  return [LANGUAGE_TO_TECH[language], framework].filter(Boolean).join(' / ')
+}
+
+function hostRegex(names: string[]): RegExp | undefined {
+  if (names.length === 0) return undefined
+  const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return new RegExp(`https?://(${escaped.join('|')})(?=[:/'"\\s]|$)`)
+}
+
+async function scanCode(files: string[], linesOf: LinesOf, hostPattern?: RegExp): Promise<Scan> {
+  const scan: Scan = { stores: new Map(), externals: new Map(), hosts: new Map() }
+  for (const file of [...new Set(files)].sort()) {
+    if (!isCode(file)) continue
+    const lines = await linesOf(file)
+    const usedHere = new Set<string>()
+    lines.forEach((text, index) => {
+      if (COMMENT.test(text)) return
+      const at = evidence(file, index + 1, '')
+      for (const store of STORES)
+        if (store.code.test(text)) {
+          usedHere.add(store.id)
+          if (!scan.stores.has(store.id)) scan.stores.set(store.id, { first: at })
+        }
+      for (const api of EXTERNALS)
+        if (api.code.test(text) && !scan.externals.has(api.id)) scan.externals.set(api.id, at)
+      const host = hostPattern?.exec(text)?.[1]
+      if (host && !scan.hosts.has(host)) scan.hosts.set(host, at)
+    })
+    for (const store of STORES) {
+      const found = scan.stores.get(store.id)
+      if (!found || !usedHere.has(store.id)) continue
+      lines.forEach((text, index) => {
+        if (COMMENT.test(text)) return
+        if (store.publish?.test(text)) found.publish ??= evidence(file, index + 1, '')
+        if (store.consume?.test(text)) found.consume ??= evidence(file, index + 1, '')
+      })
+    }
+  }
+  return scan
+}
+
+async function frontendLinks(
+  client: Unit,
+  apis: Unit[],
+  graph: AnalysisGraph,
+  linesOf: LinesOf,
+  reach: (api: Unit) => Set<string>,
+): Promise<LinkDraft[]> {
+  const dir = client.dir ?? '.'
+  const keyToLink = new Map<string, LinkDraft>()
+  const callers = apis.filter((unit) => unit.kind === 'service' || unit.kind === 'web')
+  const apiFiles = new Map(callers.map((api) => [api, reach(api)]))
+  let firstCall: SystemEvidence | undefined
+  for (const file of graph.files.map((f) => f.path).filter((f) => underDir(f, dir) && isCode(f))) {
+    const lines = await linesOf(file)
+    if (!lines.some((text) => /\bfetch\(|axios|WebSocket|XMLHttpRequest/.test(text))) continue
+    lines.forEach((text, index) => {
+      if (COMMENT.test(text)) return
+      if (/\bfetch\(|axios|WebSocket/.test(text)) firstCall ??= evidence(file, index + 1, '')
+      const label = text.includes('WebSocket') ? 'WebSocket' : 'HTTP'
+      for (const [, literal = ''] of text.matchAll(/['"`}](\/[\w\-./]+)/g))
+        for (const api of callers)
+          for (const route of graph.routes) {
+            const prefix = route.path.split(':')[0] ?? ''
+            const matches =
+              prefix.length > 1 &&
+              apiFiles.get(api)?.has(route.fileId) &&
+              (literal === prefix ||
+                literal.startsWith(prefix.endsWith('/') ? prefix : `${prefix}/`))
+            const key = `${api.name}\0${label}`
+            if (matches && !keyToLink.has(key))
+              keyToLink.set(key, {
+                from: client,
+                to: api,
+                label,
+                certainty: 'found',
+                evidence: [
+                  evidence(
+                    file,
+                    index + 1,
+                    `calls ${route.path}, which ${path.posix.basename(route.fileId)} defines`,
+                  ),
+                ],
+              })
+          }
+    })
+  }
+  const only = callers.filter((unit) => unit.kind === 'service')
+  if (keyToLink.size === 0 && firstCall && only.length === 1 && only[0])
+    return [
+      {
+        from: client,
+        to: only[0],
+        label: 'HTTP',
+        certainty: 'likely',
+        reason:
+          'the frontend calls an API whose address is set at run time, and this is the only API in the repo',
+        evidence: [{ ...firstCall, note: 'makes network calls' }],
+      },
+    ]
+  return [...keyToLink.values()]
+}
+
+async function readConfig(root: string, warnings: Warning[]): Promise<SystemConfig> {
+  const config: SystemConfig = { rename: new Map(), hide: new Set(), adds: [], links: [] }
+  let text: string
+  try {
+    text = await readFile(path.join(root, CONFIG_FILE), 'utf8')
+  } catch {
+    return config
+  }
+  const lineCounter = new LineCounter()
+  const doc = parseDocument(text, { lineCounter })
+  const warn = (message: string) => warnings.push({ file: CONFIG_FILE, kind: 'other', message })
+  if (doc.errors.length > 0) {
+    warn('invalid YAML, ignored')
+    return config
+  }
+  const system = doc.get('system', true)
+  if (!isMap(system)) return config
+  const lineOf = (node: { range?: [number, number, number] | null }) =>
+    lineCounter.linePos(node.range?.[0] ?? 0).line
+  const rename = system.get('rename', true)
+  if (isMap(rename))
+    for (const pair of rename.items)
+      if (isScalar(pair.key) && isScalar(pair.value))
+        config.rename.set(String(pair.key.value), String(pair.value.value))
+  for (const { name } of namesWithLines(system.get('hide', true), lineOf)) config.hide.add(name)
+  const list = (key: string): YAMLMap[] => {
+    const node = system.get(key, true)
+    return isSeq(node) ? node.items.filter((item): item is YAMLMap => isMap(item)) : []
+  }
+  for (const item of list('add')) {
+    const name = asString(item.get('name'))
+    const kind = KINDS.find((candidate) => candidate === item.get('kind'))
+    if (!name || !kind) {
+      warn(`an "add" entry needs a name and a kind (${KINDS.join(', ')})`)
+      continue
+    }
+    config.adds.push({ name, kind, tech: asString(item.get('tech')), line: lineOf(item) })
+  }
+  for (const item of list('links')) {
+    const [from, to] = [asString(item.get('from')), asString(item.get('to'))]
+    if (!from || !to) {
+      warn('a "links" entry needs from and to')
+      continue
+    }
+    config.links.push({
+      from,
+      to,
+      label: asString(item.get('label')) ?? 'HTTP',
+      line: lineOf(item),
+    })
+  }
+  return config
+}
+
+function applyConfig(
+  units: Unit[],
+  links: SystemLink[],
+  config: SystemConfig,
+  warnings: Warning[],
+): SystemDesign {
+  const slug = (name: string) =>
+    name
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+  const nameToId = new Map<string, string>()
+  const parts: SystemPart[] = []
+  const usedIds = new Set<string>()
+  const add = (originalName: string, part: Omit<SystemPart, 'id' | 'name'>) => {
+    const name = config.rename.get(originalName) ?? originalName
+    let id = slug(name) || 'part'
+    for (let n = 2; usedIds.has(id); n++) id = `${slug(name)}-${n}`
+    usedIds.add(id)
+    parts.push({ id, name, ...part })
+    nameToId.set(originalName, id)
+    nameToId.set(name, id)
+  }
+  for (const unit of units) {
+    if (config.hide.has(unit.name) || config.hide.has(config.rename.get(unit.name) ?? unit.name))
+      continue
+    add(unit.name, {
+      kind: unit.kind,
+      ...(unit.tech && { tech: unit.tech }),
+      evidence: [unit.evidence],
+    })
+  }
+  for (const added of config.adds)
+    add(added.name, {
+      kind: added.kind,
+      ...(added.tech && { tech: added.tech }),
+      evidence: [evidence(CONFIG_FILE, added.line, 'added in .archmap.yml')],
+      addedByYou: true,
+    })
+  const result: SystemLink[] = []
+  for (const link of links) {
+    const [from, to] = [nameToId.get(link.from), nameToId.get(link.to)]
+    if (from && to) result.push({ ...link, from, to })
+  }
+  for (const link of config.links) {
+    const [from, to] = [nameToId.get(link.from), nameToId.get(link.to)]
+    if (!from || !to) {
+      warnings.push({
+        file: CONFIG_FILE,
+        kind: 'other',
+        message: `link ${link.from} to ${link.to} names a part that is not drawn`,
+      })
+      continue
+    }
+    result.push({
+      from,
+      to,
+      label: link.label,
+      certainty: 'found',
+      evidence: [evidence(CONFIG_FILE, link.line, 'added in .archmap.yml')],
+      addedByYou: true,
+    })
+  }
+  const byName = <T extends { name: string }>(a: T, b: T) =>
+    a.name < b.name ? -1 : a.name > b.name ? 1 : 0
+  const key = (link: SystemLink) => `${link.from}\0${link.to}\0${link.label}`
+  return {
+    parts: parts.sort(byName),
+    links: result.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0)),
+  }
+}

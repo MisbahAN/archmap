@@ -3,7 +3,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { buildGraph, renderHtml, renderJson } from '../packages/core/dist/index.js'
-import { checkLayout, denseGraph } from './layout-check.mjs'
+import { checkLayout, denseGraph, denseSystem } from './layout-check.mjs'
 
 const fixturesDir = path.resolve(import.meta.dirname, 'fixtures')
 const update = process.argv.includes('--update')
@@ -71,6 +71,18 @@ for (const name of readdirSync(fixturesDir).sort()) {
     failed++
   } else console.log(`ok      system design of ${name}`)
 }
+// Passwords and connection strings in the fixtures must never reach the graph or the report.
+for (const name of ['system-voting', 'system-eshop']) {
+  const graph = await buildGraph(path.join(fixturesDir, name))
+  const output = renderJson(graph) + (await renderHtml(graph, '0'))
+  const leaked = ['hunter2secret', 'pg-secret-value-123', 'someThingComplicated'].filter((secret) =>
+    output.includes(secret),
+  )
+  if (leaked.length) {
+    console.log(`FAILED  ${name} leaks ${leaked.join(', ')}`)
+    failed++
+  } else console.log(`ok      ${name} keeps secrets out`)
+}
 // The report is laid out in Node, so the same graph must give the same bytes.
 const sample = await buildGraph(path.join(fixturesDir, 'go-api'))
 const [first, second] = [await renderHtml(sample, '0'), await renderHtml(sample, '0')]
@@ -81,6 +93,7 @@ else {
   failed++
 }
 const layoutProblems = await checkLayout(denseGraph(), 'dense graph')
+layoutProblems.push(...(await checkLayout(denseSystem(), 'dense system')))
 for (const name of readdirSync(fixturesDir).sort())
   layoutProblems.push(...(await checkLayout(await buildGraph(path.join(fixturesDir, name)), name)))
 if (layoutProblems.length) {

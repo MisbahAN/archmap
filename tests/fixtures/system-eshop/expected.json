@@ -1,0 +1,197 @@
+{
+  "classes": [
+    {
+      "exported": true,
+      "fileId": "src/Infrastructure/Dependencies.cs",
+      "id": "src/Infrastructure/Dependencies.cs#CatalogContext",
+      "methods": [],
+      "name": "CatalogContext"
+    },
+    {
+      "exported": true,
+      "fileId": "src/Infrastructure/Dependencies.cs",
+      "id": "src/Infrastructure/Dependencies.cs#Dependencies",
+      "methods": [
+        "ConfigureServices"
+      ],
+      "name": "Dependencies"
+    }
+  ],
+  "dependencies": [],
+  "entryPoints": [
+    {
+      "fileId": "src/PublicApi/Program.cs",
+      "id": "cli-main:src/PublicApi/Program.cs",
+      "kind": "cli-main",
+      "label": "src/PublicApi/Program.cs"
+    },
+    {
+      "fileId": "src/Web/Program.cs",
+      "id": "cli-main:src/Web/Program.cs",
+      "kind": "cli-main",
+      "label": "src/Web/Program.cs"
+    },
+    {
+      "fileId": "src/PublicApi/Program.cs",
+      "id": "http-route:src/PublicApi/Program.cs#GET /api/catalog-items",
+      "kind": "http-route",
+      "label": "GET /api/catalog-items"
+    }
+  ],
+  "files": [
+    {
+      "id": "src/Infrastructure/Dependencies.cs",
+      "language": "csharp",
+      "lines": 16,
+      "moduleId": "src/Infrastructure",
+      "path": "src/Infrastructure/Dependencies.cs",
+      "role": "other"
+    },
+    {
+      "id": "src/PublicApi/Program.cs",
+      "language": "csharp",
+      "lines": 7,
+      "moduleId": "src/PublicApi",
+      "path": "src/PublicApi/Program.cs",
+      "role": "route"
+    },
+    {
+      "id": "src/Web/Program.cs",
+      "language": "csharp",
+      "lines": 8,
+      "moduleId": "src/Web",
+      "path": "src/Web/Program.cs",
+      "role": "entry"
+    }
+  ],
+  "functions": [],
+  "imports": [
+    {
+      "from": "src/PublicApi/Program.cs",
+      "kind": "static",
+      "to": "src/Infrastructure/Dependencies.cs"
+    },
+    {
+      "from": "src/Web/Program.cs",
+      "kind": "static",
+      "to": "src/Infrastructure/Dependencies.cs"
+    }
+  ],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "src/Infrastructure",
+      "lines": 16,
+      "path": "src/Infrastructure"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/PublicApi",
+      "lines": 7,
+      "path": "src/PublicApi"
+    },
+    {
+      "fileCount": 1,
+      "id": "src/Web",
+      "lines": 8,
+      "path": "src/Web"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "system-eshop",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "src/PublicApi/Program.cs",
+      "framework": "aspnet",
+      "id": "src/PublicApi/Program.cs#GET /api/catalog-items",
+      "method": "GET",
+      "path": "/api/catalog-items"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 0,
+    "fileCount": 3,
+    "lineCount": 31,
+    "modelCount": 0,
+    "moduleCount": 3,
+    "routeCount": 1
+  },
+  "system": {
+    "links": [
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "src/Infrastructure/Dependencies.cs",
+            "line": 10,
+            "note": "uses SQL Server"
+          }
+        ],
+        "from": "eshoppublicapi",
+        "label": "SQL",
+        "to": "sqlserver"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "src/Infrastructure/Dependencies.cs",
+            "line": 10,
+            "note": "uses SQL Server"
+          }
+        ],
+        "from": "eshopwebmvc",
+        "label": "SQL",
+        "to": "sqlserver"
+      }
+    ],
+    "parts": [
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 9,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "eshoppublicapi",
+        "kind": "service",
+        "name": "eshoppublicapi",
+        "tech": ".NET / ASP.NET"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 2,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "eshopwebmvc",
+        "kind": "web",
+        "name": "eshopwebmvc",
+        "tech": ".NET / ASP.NET"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 16,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "sqlserver",
+        "kind": "database",
+        "name": "sqlserver",
+        "tech": "SQL Server"
+      }
+    ]
+  },
+  "unreadManifests": [],
+  "version": "0.1.0",
+  "warnings": []
+}
