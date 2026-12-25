@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { AiSummary } from '../ai/prompts.js'
-import type { AnalysisGraph } from '../graph/types.js'
+import type { AnalysisGraph, Orm, RouteFramework } from '../graph/types.js'
 import { renderJson } from './json.js'
 import {
   renderApiDiagram,
@@ -16,6 +16,35 @@ const templatesDir = fileURLToPath(new URL('../templates/', import.meta.url))
 const INSTALL_COMMAND = 'npx @misbahan/archmap'
 const MAX_FLOWS = 200
 const MAX_ENTITIES = 3000
+
+// Typed on the unions so a new ORM or framework cannot ship without a name here.
+const ORM_NAMES: Record<Exclude<Orm, 'unknown'>, string> = {
+  prisma: 'Prisma',
+  drizzle: 'Drizzle',
+  typeorm: 'TypeORM',
+  sqlalchemy: 'SQLAlchemy',
+  sqlmodel: 'SQLModel',
+  gorm: 'GORM',
+  jpa: 'JPA',
+  efcore: 'EF Core',
+}
+const FRAMEWORK_NAMES: Record<Exclude<RouteFramework, 'unknown' | 'next-pages'>, string> = {
+  express: 'Express',
+  fastify: 'Fastify',
+  koa: 'Koa',
+  'next-app': 'Next.js',
+  fastapi: 'FastAPI',
+  flask: 'Flask',
+  'net-http': 'net/http',
+  gin: 'Gin',
+  spring: 'Spring',
+  aspnet: 'ASP.NET',
+}
+
+function nameList(names: Record<string, string>): string {
+  const list = Object.values(names)
+  return `${list.slice(0, -1).join(', ')} and ${list.at(-1)}`
+}
 
 export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
@@ -122,16 +151,10 @@ export async function renderHtml(
       : empty('No source files found.', 'archmap did not find files in a supported language.'),
     EMPTY_SCHEMA: schema
       ? ''
-      : empty(
-          'No database models detected.',
-          'This version reads Prisma, Drizzle and TypeORM models.',
-        ),
+      : empty('No database models detected.', `This version reads ${nameList(ORM_NAMES)} models.`),
     EMPTY_API: api
       ? ''
-      : empty(
-          'No API routes detected.',
-          'This version reads Express, Fastify, Koa and Next.js routes.',
-        ),
+      : empty('No API routes detected.', `This version reads ${nameList(FRAMEWORK_NAMES)} routes.`),
     AI_CALLOUT: ai
       ? `<div class="insights"><div><b>AI summary</b> by ${escapeHtml(ai.provider)} (${escapeHtml(ai.model)}). It can be wrong.<p>${escapeHtml(ai.text)}</p></div></div>`
       : '',
@@ -216,7 +239,7 @@ function schemaHead(graph: AnalysisGraph): string {
     return head(
       'Schema / ERD',
       'No models detected',
-      'Add a Prisma schema, Drizzle tables or TypeORM entities and run archmap again.',
+      `archmap reads ${nameList(ORM_NAMES)} models. Add one and run it again.`,
       [['models', '0']],
     )
   const where =
