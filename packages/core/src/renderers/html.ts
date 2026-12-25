@@ -9,6 +9,7 @@ import {
   renderDataFlow,
   renderErDiagram,
   renderSystemArchitecture,
+  resourceOf,
 } from './mermaid.js'
 
 // Core and the CLI bundle both keep `templates/` one level above their `dist/`.
@@ -243,9 +244,7 @@ function apiHead(graph: AnalysisGraph): string {
       'archmap found no routes in a supported framework.',
       [['routes', '0']],
     )
-  const resources = new Set(
-    graph.routes.map((route) => route.path.split('/').filter(Boolean)[0] ?? '/'),
-  )
+  const resources = new Set(graph.routes.map(resourceOf))
   const frameworks = [...new Set(graph.routes.map((route) => route.framework))].sort()
   return head(
     'API surface',

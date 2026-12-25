@@ -225,7 +225,8 @@ export function renderErDiagram(graph: AnalysisGraph): Diagram | null {
 
 // API surface -----------------------------------------------------------------
 
-function resourceOf(route: RouteNode): string {
+/** The resource group of a route: its first path segment after `api` and version prefixes. */
+export function resourceOf(route: RouteNode): string {
   const segments = route.path.split('/').filter((s) => s && !/^v\d+$/.test(s) && s !== 'api')
   return segments.find((segment) => !segment.startsWith(':')) ?? '/'
 }
