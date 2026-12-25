@@ -6,6 +6,22 @@
       "tech": "React, on Vercel"
     },
     {
+      "name": "Wikidata",
+      "kind": "external",
+      "tech": "SPARQL API"
+    },
+    {
+      "name": "Wikimedia Commons",
+      "kind": "external",
+      "tech": "MediaWiki API"
+    },
+    {
+      "name": "bench",
+      "kind": "worker",
+      "tech": "Go",
+      "dev": true
+    },
+    {
       "name": "build",
       "kind": "worker",
       "tech": "Go"
@@ -15,25 +31,9 @@
       "kind": "storage"
     },
     {
-      "name": "loadtest",
-      "kind": "worker",
-      "tech": "Go",
-      "dev": true
-    },
-    {
       "name": "six-degrees-api",
       "kind": "service",
       "tech": "Go, on Render"
-    },
-    {
-      "name": "Wikidata",
-      "kind": "external",
-      "tech": "SPARQL API"
-    },
-    {
-      "name": "Wikimedia Commons",
-      "kind": "external",
-      "tech": "MediaWiki API"
     }
   ],
   "links": [
@@ -79,7 +79,6 @@
       "label": "HTTP",
       "certainty": "found",
       "proof": [
-        "cmd/build/main.go:9",
         "internal/wikidata/client.go:5"
       ]
     },
@@ -89,7 +88,8 @@
       "label": "writes",
       "certainty": "found",
       "proof": [
-        "cmd/build/main.go:10"
+        "cmd/build/main.go:13",
+        "cmd/build/main.go:11"
       ]
     },
     {
@@ -98,16 +98,18 @@
       "label": "reads",
       "certainty": "found",
       "proof": [
-        "cmd/server/main.go:9"
+        "cmd/server/main.go:13",
+        "cmd/server/main.go:12"
       ]
     },
     {
-      "from": "loadtest",
-      "to": "six-degrees-api",
-      "label": "HTTP",
+      "from": "graph.jsonl.gz",
+      "to": "bench",
+      "label": "reads",
       "certainty": "found",
       "proof": [
-        "cmd/loadtest/main.go:5"
+        "cmd/bench/main.go:12",
+        "cmd/bench/main.go:11"
       ],
       "dev": true
     }

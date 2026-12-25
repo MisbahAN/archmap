@@ -159,18 +159,21 @@ export interface SystemPart {
   tech?: string
   evidence: SystemEvidence[]
   addedByYou?: boolean
+  /** Only there for development (a compose profile, a seed or load-test job); hidden until "Show dev tools". */
+  dev?: boolean
 }
 
 export interface SystemLink {
   from: string
   to: string
-  /** How the two talk: HTTP, WebSocket, SQL, publish, consume, depends_on. */
+  /** How the two talk: HTTP, WebSocket, SQL, publish, consume, writes, reads, starts after. */
   label: string
   /** `found` is backed by code or config that connects the two; `likely` comes with a reason. */
   certainty: 'found' | 'likely'
   reason?: string
   evidence: SystemEvidence[]
   addedByYou?: boolean
+  dev?: boolean
 }
 
 export interface SystemDesign {

@@ -135,6 +135,12 @@ const EXTERNALS: ExternalApi[] = [
     code: /query\.wikidata\.org|wikidata\.org\/w\/api\.php/i,
   },
   {
+    id: 'commons',
+    name: 'Wikimedia Commons',
+    tech: 'MediaWiki API',
+    code: /commons\.wikimedia\.org/i,
+  },
+  {
     id: 'stripe',
     name: 'Stripe',
     tech: 'Stripe API',
@@ -190,6 +196,16 @@ const KINDS: SystemKind[] = [
   'external',
 ]
 
+const DEV_NAME = /(^|[-_ ])(seed|bench(mark)?|load-?test|e2e|mocks?|fixtures?)($|[-_ ])/i
+const WEBSOCKET_SERVER =
+  /socket\.io|WebSocketServer|ws\.Server|websockets\.serve|@\w+\.websocket|UseWebSockets|MapHub\b|upgrade_websocket/
+const DATA_FILE = /['"`]([\w./-]*[\w-]+\.(?:jsonl|ndjson|sqlite3?|db|parquet|csv)(?:\.gz)?)['"`]/
+const FILE_WRITE =
+  /\b(?:Write|WriteFile|WriteAll|Create|writeFile|writeFileSync|createWriteStream|to_csv|to_parquet|dump)\w*\s*\(/
+const FILE_READ =
+  /\b(?:Read|ReadFile|ReadAll|Open|readFile|readFileSync|createReadStream|read_csv|read_parquet|load)\w*\s*\(/
+const CLIENT_CALL =
+  /\bfetch\(|axios|WebSocket|XMLHttpRequest|Http(Get|Post|Put|Delete)\b|GetFromJsonAsync|PostAsJsonAsync/
 const CODE_EXTENSIONS = /\.(tsx?|jsx?|mjs|cjs|py|go|java|cs|rb|rs|cpp|cc|hpp|sh|csproj)$/
 const TEST_PATH =
   /(^|\/)(tests?|__tests__|spec|e2e|fixtures|testdata)\/|\.(test|spec)\.[jt]sx?$|_test\.go$|Tests?\.cs$/
@@ -242,12 +258,16 @@ interface Unit {
   store?: StoreTech
   composeName?: string
   composeFile?: string
+  host?: string
+  dev?: boolean
   /** `depends_on` entries: the service name and the line that names it. */
   dependsOn: Array<{ name: string; line: number }>
 }
 
 interface Found {
   first: SystemEvidence
+  /** The call in this unit that reaches the file `first` is in, when it is in a shared project. */
+  via?: SystemEvidence
   publish?: SystemEvidence
   consume?: SystemEvidence
 }
@@ -376,6 +396,19 @@ export async function extractSystem(
   for (const file of csprojs)
     if ((await linesOf(file)).some((line) => line.includes('Microsoft.NET.Sdk.Web')))
       webProjects.add(path.posix.dirname(file))
+  for (const file of csprojs)
+    if ((await linesOf(file)).some((line) => line.includes('Microsoft.NET.Sdk.BlazorWebAssembly')))
+      units.push({
+        name: 'Browser',
+        kind: 'client',
+        tech: 'Blazor',
+        dir: path.posix.dirname(file),
+        evidence: evidence(file, 1, 'Blazor WebAssembly app'),
+        dependsOn: [],
+      })
+  for (const unit of units)
+    if (unit.kind !== 'client' && unit.dir !== undefined)
+      unit.dev ||= DEV_NAME.test(unit.name) || DEV_NAME.test(path.posix.basename(unit.dir))
   for (const unit of units) {
     if (unit.dir === undefined || unit.kind === 'client') continue
     const dir = unit.dir
@@ -418,7 +451,7 @@ export async function extractSystem(
     if (from === to) return
     if (links.some((known) => known.from === from && known.to === to && known.label === link.label))
       return
-    links.push({ ...link, from, to })
+    links.push({ ...link, from, to, ...((link.from.dev || link.to.dev) && { dev: true }) })
   }
   const derivedStore = (key: string, make: () => Unit): Unit => {
     const known = derived.find((unit) => unit.composeName === key)
@@ -430,15 +463,24 @@ export async function extractSystem(
   }
 
   const hostPattern = hostRegex([...composeNameToUnit.keys()])
+  const classToFile = await classFiles(graph, linesOf)
+  const dataFiles = new Map<string, DataFile>()
   for (const unit of codeUnits) {
-    const scan = await scanCode(
-      [
-        ...closure(unit.dir ?? '.'),
-        ...[...shellScripts, ...csprojs].filter((f) => underDir(f, unit.dir ?? '.')),
-      ],
+    const dir = unit.dir ?? '.'
+    const via = await sharedCalls(dir, graph, classToFile, linesOf)
+    const scan = await scanCode([...closure(dir), ...via.keys()], linesOf, hostPattern, via)
+    // Build files only count when the code itself found nothing, so a call chain is the better proof.
+    const loose = await scanCode(
+      [...shellScripts, ...csprojs].filter((f) => underDir(f, dir)),
       linesOf,
       hostPattern,
     )
+    for (const [id, found] of loose.stores) if (!scan.stores.has(id)) scan.stores.set(id, found)
+    for (const [id, found] of loose.externals)
+      if (!scan.externals.has(id)) scan.externals.set(id, found)
+    for (const [host, found] of loose.hosts) if (!scan.hosts.has(host)) scan.hosts.set(host, found)
+    for (const [name, use] of await dataFilesOf(dir, graph, linesOf))
+      dataFiles.set(`${name}\0${unit.name}`, { ...use, unit })
     for (const [techId, found] of scan.stores) {
       const tech = STORES.find((candidate) => candidate.id === techId)
       if (!tech) continue
@@ -464,20 +506,30 @@ export async function extractSystem(
         ['publish', found.publish],
         ['consume', found.consume],
       ].filter((op): op is [string, SystemEvidence] => op[1] !== undefined)
+      const call = found.via ? [found.via] : []
       const proofs: Array<[string, SystemEvidence[]]> =
         ops.length > 0
           ? ops.map(([label, proof]) => [
               label,
               [
+                ...call,
                 { ...proof, note: `${label} on ${tech.name}` },
                 { ...found.first, note: `uses ${tech.name}` },
               ],
             ])
-          : [[tech.label, [{ ...found.first, note: `uses ${tech.name}` }]]]
+          : [[tech.label, [...call, { ...found.first, note: `uses ${tech.name}` }]]]
       for (const target of targets) {
         if (ops.length > 0) queued.add(target)
+        // Arrows follow the data: a consumer's arrow starts at the queue.
         for (const [label, proof] of proofs)
-          addLink({ from: unit, to: target, label, certainty, reason, evidence: proof })
+          addLink({
+            from: label === 'consume' ? target : unit,
+            to: label === 'consume' ? unit : target,
+            label,
+            certainty,
+            reason,
+            evidence: proof,
+          })
       }
     }
     for (const [apiId, proof] of scan.externals) {
@@ -510,7 +562,19 @@ export async function extractSystem(
         })
     }
   }
-  for (const unit of units.filter((candidate) => candidate.kind === 'client'))
+  const webUnits = codeUnits.filter((unit) => unit.kind === 'web' && !unit.dev)
+  let browser = units.find((unit) => unit.kind === 'client')
+  if (!browser && webUnits.length > 0) {
+    browser = {
+      name: 'Browser',
+      kind: 'client',
+      optional: true,
+      evidence: evidence('', 0, 'pages served to a browser'),
+      dependsOn: [],
+    }
+    units.push(browser)
+  }
+  for (const unit of units.filter((candidate) => candidate.kind === 'client' && candidate.dir))
     for (const link of await frontendLinks(
       unit,
       codeUnits,
@@ -519,6 +583,89 @@ export async function extractSystem(
       (api) => new Set(closure(api.dir ?? '.')),
     ))
       addLink(link)
+  if (browser)
+    for (const web of webUnits) {
+      const page = pageOf(templates.filter((file) => underDir(file, web.dir ?? '.')))
+      if (page)
+        addLink({
+          from: browser,
+          to: web,
+          label: 'HTTP',
+          certainty: 'found',
+          evidence: [evidence(page, 1, 'a page this app sends to the browser')],
+        })
+      const socket = await firstMatch(web.dir ?? '.', graph, linesOf, WEBSOCKET_SERVER)
+      if (socket)
+        addLink({
+          from: browser,
+          to: web,
+          label: 'WebSocket',
+          certainty: 'found',
+          evidence: [{ ...socket, note: 'accepts WebSocket connections' }],
+        })
+    }
+  for (const client of units.filter((candidate) => candidate.kind === 'client' && candidate.dir)) {
+    const scan = await scanCode(
+      graph.files.map((file) => file.path).filter((file) => underDir(file, client.dir ?? '.')),
+      linesOf,
+    )
+    for (const [apiId, proof] of scan.externals) {
+      const api = EXTERNALS.find((candidate) => candidate.id === apiId)
+      if (!api) continue
+      const target = derivedStore(`api:${apiId}`, () => ({
+        name: api.name,
+        kind: 'external',
+        tech: api.tech,
+        evidence: { ...proof, note: `calls the ${api.name} API` },
+        dependsOn: [],
+      }))
+      addLink({
+        from: client,
+        to: target,
+        label: 'HTTP',
+        certainty: 'found',
+        evidence: [{ ...proof, note: `calls the ${api.name} API` }],
+      })
+    }
+  }
+  // A file one program writes and another reads is a part of the system.
+  const nameToFileUses = new Map<string, DataFile[]>()
+  for (const [key, use] of dataFiles) {
+    const name = key.split('\0')[0] ?? key
+    nameToFileUses.set(name, [...(nameToFileUses.get(name) ?? []), use])
+  }
+  for (const [name, uses] of nameToFileUses) {
+    const writers = uses.filter((use) => use.write)
+    const readers = uses.filter((use) => !use.write && use.read)
+    if (writers.length === 0 || readers.length === 0) continue
+    const file = derivedStore(`file:${name}`, () => ({
+      name: path.posix.basename(name),
+      kind: 'storage',
+      evidence: {
+        ...(writers[0]?.literal ?? evidence('', 0, '')),
+        note: 'a file the code writes and reads',
+      },
+      dependsOn: [],
+    }))
+    for (const use of writers)
+      if (use.write)
+        addLink({
+          from: use.unit,
+          to: file,
+          label: 'writes',
+          certainty: 'found',
+          evidence: [{ ...use.write, note: 'writes the file' }, use.literal],
+        })
+    for (const use of readers)
+      if (use.read)
+        addLink({
+          from: file,
+          to: use.unit,
+          label: 'reads',
+          certainty: 'found',
+          evidence: [{ ...use.read, note: 'reads the file' }, use.literal],
+        })
+  }
 
   // A cache that something pushes to and pops from is really a queue.
   for (const store of [...stores, ...derived])
@@ -529,11 +676,18 @@ export async function extractSystem(
     for (const dependency of unit.dependsOn) {
       const target = units.find((candidate) => candidate.composeName === dependency.name)
       if (!target || target === unit) continue
-      if (links.some((link) => link.from === unit.name && link.to === target.name)) continue
+      if (
+        links.some(
+          (link) =>
+            (link.from === unit.name && link.to === target.name) ||
+            (link.from === target.name && link.to === unit.name),
+        )
+      )
+        continue
       addLink({
         from: unit,
         to: target,
-        label: 'depends_on',
+        label: 'starts after',
         certainty: 'likely',
         reason: 'docker-compose depends_on only shows start order',
         evidence: [evidence(unit.composeFile ?? '', dependency.line, 'listed in depends_on')],
@@ -542,9 +696,13 @@ export async function extractSystem(
 
   const connected = new Set(links.flatMap((link) => [link.from, link.to]))
   const first = links[0]?.evidence[0]
-  const drawn = [...units, ...derived].filter((unit) => !unit.optional || connected.has(unit.name))
-  for (const unit of drawn)
+  const drawn = [...units, ...derived]
+    .filter((unit) => !unit.optional || connected.has(unit.name))
+    .filter((unit, index, all) => all.findIndex((other) => other.name === unit.name) === index)
+  for (const unit of drawn) {
     if (!unit.evidence.file && first) unit.evidence = { ...first, note: unit.evidence.note }
+    if (unit.host) unit.tech = [unit.tech, `on ${unit.host}`].filter(Boolean).join(', ')
+  }
   const config = await readConfig(root, warnings)
   return { system: applyConfig(drawn, links, config, warnings), warnings }
 }
@@ -596,6 +754,8 @@ async function composeUnits(
       composeName: name,
       composeFile: file,
       dependsOn: namesWithLines(service.get('depends_on', true), parsed.lineOf),
+      // a compose profile means the service only runs when asked for, which is how dev tools are kept out
+      dev: isSeq(service.get('profiles', true)) || undefined,
       evidence: evidence(file, parsed.lineOf(pair.key), 'docker-compose service'),
     }
     const build = service.get('build', true)
@@ -660,6 +820,7 @@ async function renderUnits(
     units.push({
       ...base,
       kind: type === 'worker' || type === 'cron' ? 'worker' : type === 'static' ? 'web' : 'service',
+      host: 'Render',
       dir: dockerfile ? path.posix.dirname(dockerfile) : rootDir,
       dockerfile,
     })
@@ -701,6 +862,7 @@ async function vercelUnit(file: string, linesOf: LinesOf, root: string): Promise
       name: path.posix.basename(dir),
       kind: 'web',
       tech: 'Next.js',
+      host: 'Vercel',
       dir,
       evidence: evidenceOfConfig,
       dependsOn: [],
@@ -713,6 +875,7 @@ async function vercelUnit(file: string, linesOf: LinesOf, root: string): Promise
     name: 'Browser',
     kind: 'client',
     tech: framework[1],
+    host: 'Vercel',
     dir,
     evidence: evidenceOfConfig,
     dependsOn: [],
@@ -767,7 +930,105 @@ function hostRegex(names: string[]): RegExp | undefined {
   return new RegExp(`https?://(${escaped.join('|')})(?=[:/'"\\s]|$)`)
 }
 
-async function scanCode(files: string[], linesOf: LinesOf, hostPattern?: RegExp): Promise<Scan> {
+interface DataFile {
+  unit: Unit
+  literal: SystemEvidence
+  write?: SystemEvidence
+  read?: SystemEvidence
+}
+
+/** Classes by name, so a call like `Dependencies.ConfigureServices` can be followed into another project. */
+/** The page that best stands for an app: an index or layout, else the shallowest. */
+function pageOf(files: string[]): string | undefined {
+  const rank = (file: string) =>
+    (/^(index|_layout|home|default)\./i.test(path.posix.basename(file)) ? 0 : 1000) +
+    file.split('/').length
+  return [...files].sort((a, b) => rank(a) - rank(b) || (a < b ? -1 : 1))[0]
+}
+
+async function classFiles(graph: AnalysisGraph, linesOf: LinesOf): Promise<Map<string, string>> {
+  const classToFile = new Map<string, string>()
+  for (const file of graph.files.map((f) => f.path).filter((f) => f.endsWith('.cs') && isCode(f)))
+    for (const text of await linesOf(file)) {
+      const name = /\b(?:class|record|struct)\s+(\w+)/.exec(text)?.[1]
+      if (name && !classToFile.has(name)) classToFile.set(name, file)
+    }
+  return classToFile
+}
+
+/** Files outside `dir` that code inside it calls into, with the call that reaches each. */
+async function sharedCalls(
+  dir: string,
+  graph: AnalysisGraph,
+  classToFile: Map<string, string>,
+  linesOf: LinesOf,
+): Promise<Map<string, SystemEvidence>> {
+  const fileToCall = new Map<string, SystemEvidence>()
+  for (const file of graph.files.map((f) => f.path).filter((f) => f.endsWith('.cs') && isCode(f))) {
+    if (!underDir(file, dir)) continue
+    const lines = await linesOf(file)
+    lines.forEach((text, index) => {
+      if (COMMENT.test(text)) return
+      for (const [, name = '', method = ''] of text.matchAll(/\b([A-Z]\w+)\.(\w+)\(/g)) {
+        const target = classToFile.get(name)
+        if (target && !underDir(target, dir) && !fileToCall.has(target))
+          fileToCall.set(target, evidence(file, index + 1, `calls ${name}.${method}`))
+      }
+    })
+  }
+  return fileToCall
+}
+
+async function firstMatch(
+  dir: string,
+  graph: AnalysisGraph,
+  linesOf: LinesOf,
+  pattern: RegExp,
+): Promise<SystemEvidence | undefined> {
+  for (const file of graph.files.map((f) => f.path).sort())
+    if (underDir(file, dir) && isCode(file)) {
+      const lines = await linesOf(file)
+      const at = lines.findIndex((text) => !COMMENT.test(text) && pattern.test(text))
+      if (at >= 0) return evidence(file, at + 1, '')
+    }
+  return undefined
+}
+
+/** Data files a program names in its own folder, and whether it writes or reads them. */
+async function dataFilesOf(dir: string, graph: AnalysisGraph, linesOf: LinesOf) {
+  const nameToUse = new Map<string, Omit<DataFile, 'unit'>>()
+  for (const file of graph.files.map((f) => f.path).sort()) {
+    if (!underDir(file, dir) || !isCode(file)) continue
+    const lines = await linesOf(file)
+    lines.forEach((text, index) => {
+      const name = COMMENT.test(text) ? undefined : DATA_FILE.exec(text)?.[1]
+      if (!name || nameToUse.has(name)) return
+      // Follow the variable the path was put in, so a program's other files are not mistaken for this one.
+      const variable = /(\w+)\s*:?=/.exec(text)?.[1]
+      const uses = (op: RegExp) =>
+        lines.findIndex(
+          (line) =>
+            !COMMENT.test(line) &&
+            op.test(line) &&
+            (!variable || new RegExp(`\\b${variable}\\b`).test(line)),
+        )
+      const [write, read] = [uses(FILE_WRITE), uses(FILE_READ)]
+      nameToUse.set(name, {
+        literal: evidence(file, index + 1, 'names the file'),
+        ...(write >= 0 && { write: evidence(file, write + 1, '') }),
+        ...(read >= 0 && { read: evidence(file, read + 1, '') }),
+      })
+    })
+  }
+  return nameToUse
+}
+
+async function scanCode(
+  files: string[],
+  linesOf: LinesOf,
+  hostPattern?: RegExp,
+  via?: Map<string, SystemEvidence>,
+): Promise<Scan> {
   const scan: Scan = { stores: new Map(), externals: new Map(), hosts: new Map() }
   for (const file of [...new Set(files)].sort()) {
     if (!isCode(file)) continue
@@ -779,7 +1040,8 @@ async function scanCode(files: string[], linesOf: LinesOf, hostPattern?: RegExp)
       for (const store of STORES)
         if (store.code.test(text)) {
           usedHere.add(store.id)
-          if (!scan.stores.has(store.id)) scan.stores.set(store.id, { first: at })
+          if (!scan.stores.has(store.id))
+            scan.stores.set(store.id, { first: at, via: via?.get(file) })
         }
       for (const api of EXTERNALS)
         if (api.code.test(text) && !scan.externals.has(api.id)) scan.externals.set(api.id, at)
@@ -813,11 +1075,37 @@ async function frontendLinks(
   let firstCall: SystemEvidence | undefined
   for (const file of graph.files.map((f) => f.path).filter((f) => underDir(f, dir) && isCode(f))) {
     const lines = await linesOf(file)
-    if (!lines.some((text) => /\bfetch\(|axios|WebSocket|XMLHttpRequest/.test(text))) continue
+    if (!lines.some((text) => CLIENT_CALL.test(text))) continue
     lines.forEach((text, index) => {
       if (COMMENT.test(text)) return
-      if (/\bfetch\(|axios|WebSocket/.test(text)) firstCall ??= evidence(file, index + 1, '')
+      if (CLIENT_CALL.test(text)) firstCall ??= evidence(file, index + 1, '')
       const label = text.includes('WebSocket') ? 'WebSocket' : 'HTTP'
+      // C# clients name the endpoint without a leading slash, like HttpGet("catalog-items").
+      for (const [, word = ''] of file.endsWith('.cs')
+        ? text.matchAll(/"([a-z][\w-]{4,})(?:[/?][^"]*)?"/g)
+        : [])
+        for (const api of callers)
+          for (const route of graph.routes) {
+            const key = `${api.name}\0HTTP`
+            if (
+              apiFiles.get(api)?.has(route.fileId) &&
+              route.path.split('/').includes(word) &&
+              !keyToLink.has(key)
+            )
+              keyToLink.set(key, {
+                from: client,
+                to: api,
+                label: 'HTTP',
+                certainty: 'found',
+                evidence: [
+                  evidence(
+                    file,
+                    index + 1,
+                    `calls ${route.path}, which ${path.posix.basename(route.fileId)} defines`,
+                  ),
+                ],
+              })
+          }
       for (const [, literal = ''] of text.matchAll(/['"`}](\/[\w\-./]+)/g))
         for (const api of callers)
           for (const route of graph.routes) {
@@ -944,6 +1232,7 @@ function applyConfig(
     add(unit.name, {
       kind: unit.kind,
       ...(unit.tech && { tech: unit.tech }),
+      ...(unit.dev && { dev: true }),
       evidence: [unit.evidence],
     })
   }

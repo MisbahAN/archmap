@@ -90,7 +90,7 @@
           }
         ],
         "from": "api",
-        "label": "depends_on",
+        "label": "starts after",
         "reason": "docker-compose depends_on only shows start order",
         "to": "cache"
       },

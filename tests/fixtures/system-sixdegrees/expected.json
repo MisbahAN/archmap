@@ -14,16 +14,16 @@
   ],
   "entryPoints": [
     {
+      "fileId": "cmd/bench/main.go",
+      "id": "cli-main:cmd/bench/main.go",
+      "kind": "cli-main",
+      "label": "cmd/bench/main.go"
+    },
+    {
       "fileId": "cmd/build/main.go",
       "id": "cli-main:cmd/build/main.go",
       "kind": "cli-main",
       "label": "cmd/build/main.go"
-    },
-    {
-      "fileId": "cmd/loadtest/main.go",
-      "id": "cli-main:cmd/loadtest/main.go",
-      "kind": "cli-main",
-      "label": "cmd/loadtest/main.go"
     },
     {
       "fileId": "cmd/server/main.go",
@@ -46,25 +46,25 @@
   ],
   "files": [
     {
+      "id": "cmd/bench/main.go",
+      "language": "go",
+      "lines": 14,
+      "moduleId": "cmd/bench",
+      "path": "cmd/bench/main.go",
+      "role": "entry"
+    },
+    {
       "id": "cmd/build/main.go",
       "language": "go",
-      "lines": 5,
+      "lines": 14,
       "moduleId": "cmd/build",
       "path": "cmd/build/main.go",
       "role": "entry"
     },
     {
-      "id": "cmd/loadtest/main.go",
-      "language": "go",
-      "lines": 3,
-      "moduleId": "cmd/loadtest",
-      "path": "cmd/loadtest/main.go",
-      "role": "entry"
-    },
-    {
       "id": "cmd/server/main.go",
       "language": "go",
-      "lines": 5,
+      "lines": 16,
       "moduleId": "cmd/server",
       "path": "cmd/server/main.go",
       "role": "entry"
@@ -76,6 +76,14 @@
       "moduleId": "internal/api",
       "path": "internal/api/api.go",
       "role": "route"
+    },
+    {
+      "id": "internal/snapshot/snapshot.go",
+      "language": "go",
+      "lines": 5,
+      "moduleId": "internal/snapshot",
+      "path": "internal/snapshot/snapshot.go",
+      "role": "other"
     },
     {
       "id": "internal/wikidata/client.go",
@@ -100,20 +108,36 @@
       "moduleId": "web/src",
       "path": "web/src/api.ts",
       "role": "other"
+    },
+    {
+      "id": "web/src/labels.ts",
+      "language": "typescript",
+      "lines": 2,
+      "moduleId": "web/src",
+      "path": "web/src/labels.ts",
+      "role": "other"
+    },
+    {
+      "id": "web/src/portraits.ts",
+      "language": "typescript",
+      "lines": 1,
+      "moduleId": "web/src",
+      "path": "web/src/portraits.ts",
+      "role": "other"
     }
   ],
   "functions": [
     {
       "exported": false,
-      "fileId": "cmd/build/main.go",
-      "id": "cmd/build/main.go#main",
+      "fileId": "cmd/bench/main.go",
+      "id": "cmd/bench/main.go#main",
       "kind": "function",
       "name": "main"
     },
     {
       "exported": false,
-      "fileId": "cmd/loadtest/main.go",
-      "id": "cmd/loadtest/main.go#main",
+      "fileId": "cmd/build/main.go",
+      "id": "cmd/build/main.go#main",
       "kind": "function",
       "name": "main"
     },
@@ -154,6 +178,20 @@
     },
     {
       "exported": true,
+      "fileId": "internal/snapshot/snapshot.go",
+      "id": "internal/snapshot/snapshot.go#Read",
+      "kind": "function",
+      "name": "Read"
+    },
+    {
+      "exported": true,
+      "fileId": "internal/snapshot/snapshot.go",
+      "id": "internal/snapshot/snapshot.go#Write",
+      "kind": "function",
+      "name": "Write"
+    },
+    {
+      "exported": true,
       "fileId": "internal/wikidata/client.go",
       "id": "internal/wikidata/client.go#Fetch",
       "kind": "function",
@@ -179,9 +217,33 @@
       "id": "web/src/api.ts#search",
       "kind": "arrow",
       "name": "search"
+    },
+    {
+      "exported": true,
+      "fileId": "web/src/labels.ts",
+      "id": "web/src/labels.ts#fetchLabels",
+      "kind": "arrow",
+      "name": "fetchLabels"
+    },
+    {
+      "exported": true,
+      "fileId": "web/src/portraits.ts",
+      "id": "web/src/portraits.ts#portrait",
+      "kind": "arrow",
+      "name": "portrait"
     }
   ],
   "imports": [
+    {
+      "from": "cmd/bench/main.go",
+      "kind": "static",
+      "to": "internal/snapshot/snapshot.go"
+    },
+    {
+      "from": "cmd/build/main.go",
+      "kind": "static",
+      "to": "internal/snapshot/snapshot.go"
+    },
     {
       "from": "cmd/build/main.go",
       "kind": "static",
@@ -191,26 +253,31 @@
       "from": "cmd/server/main.go",
       "kind": "static",
       "to": "internal/api/api.go"
+    },
+    {
+      "from": "cmd/server/main.go",
+      "kind": "static",
+      "to": "internal/snapshot/snapshot.go"
     }
   ],
   "models": [],
   "modules": [
     {
       "fileCount": 1,
+      "id": "cmd/bench",
+      "lines": 14,
+      "path": "cmd/bench"
+    },
+    {
+      "fileCount": 1,
       "id": "cmd/build",
-      "lines": 5,
+      "lines": 14,
       "path": "cmd/build"
     },
     {
       "fileCount": 1,
-      "id": "cmd/loadtest",
-      "lines": 3,
-      "path": "cmd/loadtest"
-    },
-    {
-      "fileCount": 1,
       "id": "cmd/server",
-      "lines": 5,
+      "lines": 16,
       "path": "cmd/server"
     },
     {
@@ -220,15 +287,21 @@
       "path": "internal/api"
     },
     {
+      "fileCount": 1,
+      "id": "internal/snapshot",
+      "lines": 5,
+      "path": "internal/snapshot"
+    },
+    {
       "fileCount": 2,
       "id": "internal/wikidata",
       "lines": 10,
       "path": "internal/wikidata"
     },
     {
-      "fileCount": 1,
+      "fileCount": 3,
       "id": "web/src",
-      "lines": 12,
+      "lines": 15,
       "path": "web/src"
     }
   ],
@@ -259,10 +332,10 @@
   ],
   "stats": {
     "dependencyCount": 2,
-    "fileCount": 7,
-    "lineCount": 50,
+    "fileCount": 10,
+    "lineCount": 89,
     "modelCount": 0,
-    "moduleCount": 6,
+    "moduleCount": 7,
     "routeCount": 2
   },
   "system": {
@@ -297,6 +370,50 @@
         "certainty": "found",
         "evidence": [
           {
+            "file": "web/src/labels.ts",
+            "line": 1,
+            "note": "calls the Wikidata API"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "wikidata"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "web/src/portraits.ts",
+            "line": 1,
+            "note": "calls the Wikimedia Commons API"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "wikimedia-commons"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "cmd/build/main.go",
+            "line": 13,
+            "note": "writes the file"
+          },
+          {
+            "file": "cmd/build/main.go",
+            "line": 11,
+            "note": "names the file"
+          }
+        ],
+        "from": "build",
+        "label": "writes",
+        "to": "graph-jsonl-gz"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
             "file": "internal/wikidata/client.go",
             "line": 5,
             "note": "calls the Wikidata API"
@@ -305,6 +422,43 @@
         "from": "build",
         "label": "HTTP",
         "to": "wikidata"
+      },
+      {
+        "certainty": "found",
+        "dev": true,
+        "evidence": [
+          {
+            "file": "cmd/bench/main.go",
+            "line": 12,
+            "note": "reads the file"
+          },
+          {
+            "file": "cmd/bench/main.go",
+            "line": 11,
+            "note": "names the file"
+          }
+        ],
+        "from": "graph-jsonl-gz",
+        "label": "reads",
+        "to": "bench"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "cmd/server/main.go",
+            "line": 13,
+            "note": "reads the file"
+          },
+          {
+            "file": "cmd/server/main.go",
+            "line": 12,
+            "note": "names the file"
+          }
+        ],
+        "from": "graph-jsonl-gz",
+        "label": "reads",
+        "to": "six-degrees-api"
       }
     ],
     "parts": [
@@ -319,7 +473,7 @@
         "id": "browser",
         "kind": "client",
         "name": "Browser",
-        "tech": "React"
+        "tech": "React, on Vercel"
       },
       {
         "evidence": [
@@ -337,6 +491,33 @@
       {
         "evidence": [
           {
+            "file": "web/src/portraits.ts",
+            "line": 1,
+            "note": "calls the Wikimedia Commons API"
+          }
+        ],
+        "id": "wikimedia-commons",
+        "kind": "external",
+        "name": "Wikimedia Commons",
+        "tech": "MediaWiki API"
+      },
+      {
+        "dev": true,
+        "evidence": [
+          {
+            "file": "cmd/bench/main.go",
+            "line": 1,
+            "note": "Go program"
+          }
+        ],
+        "id": "bench",
+        "kind": "worker",
+        "name": "bench",
+        "tech": "Go"
+      },
+      {
+        "evidence": [
+          {
             "file": "cmd/build/main.go",
             "line": 1,
             "note": "Go program"
@@ -350,6 +531,18 @@
       {
         "evidence": [
           {
+            "file": "cmd/build/main.go",
+            "line": 11,
+            "note": "a file the code writes and reads"
+          }
+        ],
+        "id": "graph-jsonl-gz",
+        "kind": "storage",
+        "name": "graph.jsonl.gz"
+      },
+      {
+        "evidence": [
+          {
             "file": "render.yaml",
             "line": 2,
             "note": "Render service"
@@ -358,7 +551,7 @@
         "id": "six-degrees-api",
         "kind": "service",
         "name": "six-degrees-api",
-        "tech": "Go"
+        "tech": "Go, on Render"
       }
     ]
   },

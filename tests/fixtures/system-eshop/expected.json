@@ -2,6 +2,15 @@
   "classes": [
     {
       "exported": true,
+      "fileId": "src/BlazorAdmin/Services/CatalogItemService.cs",
+      "id": "src/BlazorAdmin/Services/CatalogItemService.cs#CatalogItemService",
+      "methods": [
+        "Create"
+      ],
+      "name": "CatalogItemService"
+    },
+    {
+      "exported": true,
       "fileId": "src/Infrastructure/Dependencies.cs",
       "id": "src/Infrastructure/Dependencies.cs#CatalogContext",
       "methods": [],
@@ -39,6 +48,14 @@
     }
   ],
   "files": [
+    {
+      "id": "src/BlazorAdmin/Services/CatalogItemService.cs",
+      "language": "csharp",
+      "lines": 4,
+      "moduleId": "src/BlazorAdmin/Services",
+      "path": "src/BlazorAdmin/Services/CatalogItemService.cs",
+      "role": "other"
+    },
     {
       "id": "src/Infrastructure/Dependencies.cs",
       "language": "csharp",
@@ -81,6 +98,12 @@
   "modules": [
     {
       "fileCount": 1,
+      "id": "src/BlazorAdmin/Services",
+      "lines": 4,
+      "path": "src/BlazorAdmin/Services"
+    },
+    {
+      "fileCount": 1,
       "id": "src/Infrastructure",
       "lines": 16,
       "path": "src/Infrastructure"
@@ -114,10 +137,10 @@
   ],
   "stats": {
     "dependencyCount": 0,
-    "fileCount": 3,
-    "lineCount": 31,
+    "fileCount": 4,
+    "lineCount": 35,
     "modelCount": 0,
-    "moduleCount": 3,
+    "moduleCount": 4,
     "routeCount": 1
   },
   "system": {
@@ -125,6 +148,37 @@
       {
         "certainty": "found",
         "evidence": [
+          {
+            "file": "src/BlazorAdmin/Services/CatalogItemService.cs",
+            "line": 3,
+            "note": "calls /api/catalog-items, which Program.cs defines"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "eshoppublicapi"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "src/Web/Views/Index.cshtml",
+            "line": 1,
+            "note": "a page this app sends to the browser"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "eshopwebmvc"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "src/PublicApi/Program.cs",
+            "line": 4,
+            "note": "calls Dependencies.ConfigureServices"
+          },
           {
             "file": "src/Infrastructure/Dependencies.cs",
             "line": 10,
@@ -139,6 +193,11 @@
         "certainty": "found",
         "evidence": [
           {
+            "file": "src/Web/Program.cs",
+            "line": 5,
+            "note": "calls Dependencies.ConfigureServices"
+          },
+          {
             "file": "src/Infrastructure/Dependencies.cs",
             "line": 10,
             "note": "uses SQL Server"
@@ -150,6 +209,19 @@
       }
     ],
     "parts": [
+      {
+        "evidence": [
+          {
+            "file": "src/BlazorAdmin/BlazorAdmin.csproj",
+            "line": 1,
+            "note": "Blazor WebAssembly app"
+          }
+        ],
+        "id": "browser",
+        "kind": "client",
+        "name": "Browser",
+        "tech": "Blazor"
+      },
       {
         "evidence": [
           {

@@ -68,7 +68,7 @@
     {
       "id": "result/server.js",
       "language": "javascript",
-      "lines": 9,
+      "lines": 10,
       "moduleId": "result",
       "path": "result/server.js",
       "role": "route"
@@ -112,7 +112,7 @@
     {
       "fileCount": 1,
       "id": "result",
-      "lines": 9,
+      "lines": 10,
       "path": "result"
     },
     {
@@ -172,13 +172,70 @@
   "stats": {
     "dependencyCount": 4,
     "fileCount": 3,
-    "lineCount": 43,
+    "lineCount": 44,
     "modelCount": 0,
     "moduleCount": 3,
     "routeCount": 4
   },
   "system": {
     "links": [
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "result/views/index.html",
+            "line": 1,
+            "note": "a page this app sends to the browser"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "result"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "result/server.js",
+            "line": 3,
+            "note": "accepts WebSocket connections"
+          }
+        ],
+        "from": "browser",
+        "label": "WebSocket",
+        "to": "result"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "vote/templates/index.html",
+            "line": 1,
+            "note": "a page this app sends to the browser"
+          }
+        ],
+        "from": "browser",
+        "label": "HTTP",
+        "to": "vote"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "worker/Program.cs",
+            "line": 13,
+            "note": "consume on Redis"
+          },
+          {
+            "file": "worker/Program.cs",
+            "line": 2,
+            "note": "uses Redis"
+          }
+        ],
+        "from": "redis",
+        "label": "consume",
+        "to": "worker"
+      },
       {
         "certainty": "found",
         "evidence": [
@@ -194,6 +251,7 @@
       },
       {
         "certainty": "found",
+        "dev": true,
         "evidence": [
           {
             "file": "seed-data/generate-votes.sh",
@@ -235,27 +293,21 @@
         "from": "worker",
         "label": "SQL",
         "to": "db"
-      },
-      {
-        "certainty": "found",
-        "evidence": [
-          {
-            "file": "worker/Program.cs",
-            "line": 13,
-            "note": "consume on Redis"
-          },
-          {
-            "file": "worker/Program.cs",
-            "line": 2,
-            "note": "uses Redis"
-          }
-        ],
-        "from": "worker",
-        "label": "consume",
-        "to": "redis"
       }
     ],
     "parts": [
+      {
+        "evidence": [
+          {
+            "file": "vote/app.py",
+            "line": 14,
+            "note": "pages served to a browser"
+          }
+        ],
+        "id": "browser",
+        "kind": "client",
+        "name": "Browser"
+      },
       {
         "evidence": [
           {
@@ -296,6 +348,7 @@
         "tech": "Node.js / Express"
       },
       {
+        "dev": true,
         "evidence": [
           {
             "file": "docker-compose.yml",

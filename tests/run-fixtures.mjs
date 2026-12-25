@@ -56,7 +56,7 @@ for (const name of readdirSync(fixturesDir).sort()) {
       ...(link.addedByYou && { addedByYou: true }),
     })),
   }
-  const key = (item) => JSON.stringify(item)
+  const key = (item) => JSON.stringify(item, Object.keys(item).sort())
   const sorted = (list) => [...list].sort((a, b) => (key(a) < key(b) ? -1 : 1))
   const expected = JSON.parse(readFileSync(expectedPath, 'utf8'))
   const [wantParts, gotParts] = [sorted(expected.parts).map(key), sorted(actual.parts).map(key)]
