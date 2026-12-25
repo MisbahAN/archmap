@@ -229,7 +229,7 @@
     other: 'Call flow',
   }
   const treeHtml = (node) => {
-    const tag = (node.a ? '<span class="tag">listed above</span>' : '') + (node.m ? `<span class="tag">+${node.m} more not shown</span>` : '')
+    const tag = (node.r ? `<span class="tag">+${node.r} already listed</span>` : '') + (node.m ? `<span class="tag">+${node.m} more not shown</span>` : '')
     const kids = node.c ? `<ul>${node.c.map(treeHtml).join('')}</ul>` : ''
     return `<li>${splitPath(node.f)}${tag}${kids}</li>`
   }

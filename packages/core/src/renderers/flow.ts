@@ -4,10 +4,10 @@ const MAX_DEPTH = 5
 const MAX_FILES = 80
 const MAX_CHILDREN = 12
 
-/** `f` file, `a` already listed above, `m` imports left out, `c` children. Short keys keep the report small. */
+/** `f` file, `r` imports already listed elsewhere, `m` imports left out, `c` children. Short keys keep the report small. */
 export interface TreeNode {
   f: string
-  a?: 1
+  r?: number
   m?: number
   c?: TreeNode[]
 }
@@ -29,10 +29,10 @@ export function importTree(
     const node: TreeNode = { f: file }
     const children: TreeNode[] = []
     let left = 0
+    let repeats = 0
     for (const target of targets) {
       if (placed.has(target)) {
-        if (children.length < MAX_CHILDREN) children.push({ f: target, a: 1 })
-        else left++
+        repeats++
       } else if (
         depth >= MAX_DEPTH ||
         placed.size >= MAX_FILES ||
@@ -45,6 +45,7 @@ export function importTree(
       }
     }
     if (children.length) node.c = children
+    if (repeats) node.r = repeats
     if (left) node.m = left
     return node
   }
