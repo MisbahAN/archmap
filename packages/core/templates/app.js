@@ -1,4 +1,6 @@
 (() => {
+  // The website shows the report in an iframe with ?embed, without the header and hints.
+  if (location.search.includes('embed')) document.documentElement.classList.add('embed')
   const $ = (id) => document.getElementById(id)
   const esc = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
   const graph = JSON.parse($('__graph').textContent)
