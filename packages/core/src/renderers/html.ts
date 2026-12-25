@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import type { AiSummary } from '../ai/prompts.js'
 import type { AnalysisGraph } from '../graph/types.js'
 import { renderJson } from './json.js'
 import {
@@ -30,7 +31,11 @@ function dataScript(id: string, value: unknown): string {
 }
 
 /** Returns one self-contained file: styles, scripts, Mermaid and the data are all inline. */
-export async function renderHtml(graph: AnalysisGraph, version: string): Promise<string> {
+export async function renderHtml(
+  graph: AnalysisGraph,
+  version: string,
+  ai?: AiSummary,
+): Promise<string> {
   const read = (file: string) => readFile(path.join(templatesDir, file), 'utf8')
   const [template, styles, app, mermaid, panZoom] = await Promise.all([
     read('archmap-report.html'),
@@ -127,7 +132,9 @@ export async function renderHtml(graph: AnalysisGraph, version: string): Promise
           'No API routes detected.',
           'This version reads Express, Fastify, Koa and Next.js routes.',
         ),
-    AI_CALLOUT: '',
+    AI_CALLOUT: ai
+      ? `<div class="insights"><div><b>AI summary</b> by ${escapeHtml(ai.provider)} (${escapeHtml(ai.model)}). It can be wrong.<p>${escapeHtml(ai.text)}</p></div></div>`
+      : '',
     DATA_SCRIPTS: [
       dataScript('__diagrams', {
         arch: architecture?.source ?? null,

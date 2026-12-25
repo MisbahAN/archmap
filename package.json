@@ -16,7 +16,8 @@
     "prepare": "husky",
     "test:fixtures": "node tests/run-fixtures.mjs",
     "test:pack": "node tests/pack-smoke.mjs",
-    "test:diff": "node tests/diff-smoke.mjs"
+    "test:diff": "node tests/diff-smoke.mjs",
+    "test": "pnpm --filter @archmap/core test"
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,json}": [

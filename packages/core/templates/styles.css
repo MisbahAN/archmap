@@ -562,12 +562,13 @@ table.entities .where { font-family: var(--mono); font-size: 10.5px; color: var(
   border-radius: 6px;
   color: var(--muted);
   font-size: 12.5px;
-  display: flex; align-items: center; gap: 12px;
+  display: flex; align-items: flex-start; gap: 12px;
 }
 .insights::before {
-  content: ""; width: 6px; height: 6px; border-radius: 50%;
+  content: ""; width: 6px; height: 6px; border-radius: 50%; margin-top: 6px; flex: none;
   background: var(--accent); opacity: 0.7;
 }
+.insights p { margin: 8px 0 0; white-space: pre-wrap; color: var(--fg-2); line-height: 1.6; }
 .insights b { color: var(--fg-2); font-weight: 500; }
 
 /* ── footer ────────────────────────────────────────────────── */
