@@ -1,5 +1,15 @@
 # @misbahan/archmap
 
+## 0.4.0
+
+### Minor Changes
+
+- 30135e4: New first tab, System design. It draws clients, services, workers, databases, caches, queues and outside APIs from docker-compose, Dockerfile, render.yaml, vercel.json and the code, with the file and line behind every box and arrow. The old Architecture tab is now Modules.
+
+### Patch Changes
+
+- 2db0486: The README is rewritten for 0.3.0, group titles sit inside their boxes, and the API table says "not seen" instead of a dash.
+
 ## 0.3.0
 
 ### Minor Changes
