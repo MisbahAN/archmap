@@ -75,7 +75,7 @@ output { min-width: 4ch; text-align: center; font: 13px var(--mono); color: var(
 
 /* architecture svg */
 svg.arch .cluster rect { fill: var(--bg); stroke: var(--border); }
-svg.arch .cluster text { fill: var(--muted); font: 500 14px var(--sans); paint-order: stroke; stroke: var(--bg); stroke-width: 10px; stroke-linejoin: round; }
+svg.arch .cluster text { fill: var(--muted); font: 500 14px var(--sans); }
 svg .edge { fill: none; stroke: var(--edge); transition: opacity 150ms var(--ease); }
 #arrow path { fill: var(--edge); }
 svg .node rect, svg .entity rect { fill: var(--bg); stroke: var(--border); stroke-width: 1; }

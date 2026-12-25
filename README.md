@@ -1,101 +1,64 @@
 # archmap
 
-> see your codebase's architecture — open source, local-first, AI-agent-friendly.
+archmap turns a codebase into an interactive architecture report, a markdown map for AI agents and a JSON graph, with one command that runs on your machine.
 
-archmap is a CLI that analyzes any codebase using [web-tree-sitter](https://github.com/tree-sitter/tree-sitter) AST parsing — not file trees, not LLM guesswork — and emits a self-contained interactive HTML report, an agent-readable `archmap.md` summary, and a raw JSON graph. It runs locally, with no server, account, or API key required for core features. Other tools read file trees, forward source code to an LLM, or charge for SaaS. archmap parses real code, producing multiple diagram layers, and dropping a markdown architecture summary that Cursor, Claude Code, and Copilot pick up automatically. MIT licensed.
+![The archmap report for eShopOnWeb](https://raw.githubusercontent.com/MisbahAN/archmap/main/docs/report.png)
 
-## Install
-
-v0.1 is not yet on npm (it will be `npx @misbahan/archmap`). Install from source:
+## Use it
 
 ```bash
-git clone https://github.com/MisbahAN/archmap.git
-cd archmap
-pnpm install
-pnpm build
-pnpm --filter @misbahan/archmap link --global
+npx @misbahan/archmap
 ```
 
-Requires Node.js `>=22` and `pnpm` (versions pinned in `.nvmrc` and `package.json`).
+Run it in any project folder. It needs Node.js 22 or newer. The files are written to the project root, or to `--out <dir>`.
 
-## Usage
+## What you get
 
-Run `archmap` inside any project directory:
+- **`archmap-report.html`**: one file, works offline. Tabs for modules, imports, schema, API and details, with light and dark themes.
+- **`archmap.md`**: the same map as plain text with Mermaid diagrams, for Cursor, Claude Code, Copilot and other agents to read.
+- **`archmap-report.json`**: the raw graph of files, imports, routes, models and dependencies.
 
-```console
-$ archmap
-Scanned /work/spring-petclinic
-50 files, 4324 lines, 11 modules, 17 routes, 6 models in 0.1s
-  /work/spring-petclinic/archmap-report.html
-  /work/spring-petclinic/archmap.md
-  /work/spring-petclinic/archmap-report.json
-```
+archmap reads real code with [web-tree-sitter](https://github.com/tree-sitter/tree-sitter). It does not guess from file names and it sends nothing anywhere unless you ask for an AI summary.
 
-Real output on [spring-petclinic](https://github.com/spring-projects/spring-petclinic). The file paths are clickable links in terminals that support them.
+## Languages
 
-## What archmap generates
+Every language gets modules, imports, functions and classes from real import edges. Routes and schema depend on the framework.
 
-Three artifacts, written to the project root:
+| Language | Routes and API surface | Schema |
+| --- | --- | --- |
+| TypeScript, JavaScript | Express, Fastify, Koa, Next.js | Prisma, Drizzle, TypeORM |
+| Python | FastAPI, Flask | SQLAlchemy, SQLModel |
+| Go | net/http, Gin | GORM |
+| Java | Spring | JPA |
+| C# | ASP.NET (controllers, minimal APIs) | EF Core |
+| C++, Rust, Ruby | none | none |
 
-- **`archmap-report.html`** — interactive, self-contained HTML report. Tabs for system architecture, data flow, schema/ERD, and API surface. Light + dark mode, no server.
-- **`archmap.md`** — agent-readable markdown summary with Mermaid diagrams inline. Designed to be picked up by Cursor, Claude Code, and Copilot as project context.
-- **`archmap-report.json`** — raw graph (files, imports, routes, models, deps, warnings). Source of truth for the other two artifacts.
+## Limits
 
-## Why `archmap.md`?
+- It follows imports, not calls. The Imports tab lists the files a route reaches, not a request trace.
+- Routes and models are found only for the frameworks above. Routes built at runtime are missed.
+- Go imports are matched by folder name, not `go.mod`.
+- Dependencies are read from `package.json`, `go.mod`, `.csproj` and `Directory.Packages.props`. Python, Rust, Ruby, Java and C++ manifests show as "not read".
+- Each language's other shortcuts are `shortcut:` comments in its source file.
 
-AI coding agents read repository markdown by default. A static `archmap.md` at the repo root means every Cursor / Claude Code / Copilot session starts with an accurate, structural view of the codebase — no manual context dumping, no stale wiki pages.
-
-## Usage
-
-```bash
-archmap [path] [--out <dir>]
-```
-
-Writes `archmap-report.html`, `archmap.md` and `archmap-report.json` to the project root (or `--out`).
+Files in `.gitignore` are skipped. Add a `.archmapignore` (same syntax) for anything else.
 
 ## AI summary and chat
 
-Optional. The core features never need a network or a key.
+Optional. The core never needs a network or a key.
 
 ```bash
 archmap --ai                       # adds a short AI summary to archmap.md and the report
 archmap chat                       # ask questions about the project in the terminal
 archmap --ai --provider openai     # claude (default), openai or ollama
-archmap --ai --provider ollama --model llama3
 archmap config set-key claude      # saves a key to ~/.archmap/config.json (mode 600)
 ```
 
-- Both commands send `archmap.md` (structure and file paths, no source code) to the provider. Ollama runs on your machine.
-- Keys come from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` first, then the config file. There is no key flag, and keys are never written to any output.
-- If the provider fails, the three files are still written and archmap exits with an error.
-- Answers come only from the map and can still be wrong. The summary says which model wrote it.
-
-## Leaving files out
-
-Files in `.gitignore` are skipped. Add a `.archmapignore` (same syntax) for anything else, such as test fixtures.
-
-## Language support
-
-Every language below gets the architecture layer from real import edges, plus functions and classes. The other layers depend on the framework.
-
-| Language   | Routes and API surface        | Schema                         |
-| ---------- | ----------------------------- | ------------------------------ |
-| TypeScript, JavaScript | Express, Fastify, Koa, Next.js | Prisma, Drizzle, TypeORM |
-| Python     | FastAPI, Flask                | SQLAlchemy, SQLModel           |
-| Go         | net/http, Gin                 | GORM                           |
-| Java       | Spring                        | JPA                            |
-| C#         | ASP.NET (controllers, minimal APIs) | EF Core                  |
-| C++, Rust, Ruby | none (empty state shown) | none (empty state shown)       |
-
-Known limits are listed in each language's source file as `shortcut:` comments (for example, Go imports are matched by folder name, not `go.mod`).
-
-## Roadmap
-
-- **Future.** Watch mode, GitHub URL input, PHP, Kotlin and Swift.
+Both commands send `archmap.md` (structure and file paths, no source code) to the provider. Ollama runs on your machine. Keys come from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` first, then the config file. There is no key flag. Answers come only from the map and can be wrong.
 
 ## Contributing
 
-archmap is solo-maintained for now. The full project spec — architecture, conventions, monorepo structure, deployment, roadmap — lives in [`docs/archmap-instructions.md`](./docs/archmap-instructions.md). Read it before opening a PR.
+The project spec is in [`docs/archmap-instructions.md`](./docs/archmap-instructions.md). Read it before opening a PR.
 
 ## License
 

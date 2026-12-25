@@ -274,7 +274,7 @@
       (!methodSet.size || methodSet.has(route.method)) &&
       `${route.path} ${route.handler ?? ''} ${route.validation ?? ''}`.toLowerCase().includes(apiQuery))
     $('api-body').innerHTML = rows.length
-      ? rows.map((route) => `<tr><td class="method">${esc(route.method)}</td><td class="path">${esc(route.path).replace(/:([A-Za-z_]\w*)/g, '<span class="param">:$1</span>')}</td><td class="handler">${handlerCell(route)}</td><td>${esc(route.auth ?? '—')}</td><td>${esc(route.validation ?? '—')}</td></tr>`).join('')
+      ? rows.map((route) => `<tr><td class="method">${esc(route.method)}</td><td class="path">${esc(route.path).replace(/:([A-Za-z_]\w*)/g, '<span class="param">:$1</span>')}</td><td class="handler">${handlerCell(route)}</td><td>${esc(route.auth ?? 'not seen')}</td><td>${esc(route.validation ?? 'not seen')}</td></tr>`).join('')
       : '<tr><td colspan="5" class="muted">No routes match.</td></tr>'
     $('api-count').textContent = `${rows.length} of ${graph.routes.length}`
   }

@@ -24,7 +24,7 @@ reviews:
         (3) reusable patterns,
         (4) deprecated Node or npm APIs,
         (5) inconsistencies with docs/archmap-instructions.md.
-        Assume the reviewer is a senior FAANG engineer — pattern recognition matters more than line-by-line nits.
+        Assume the reviewer is a senior FAANG engineer. Pattern recognition matters more than line-by-line nits.
     - path: 'packages/core/src/extractors/**'
       instructions: |
         Review as a senior compiler/parser engineer. Flag assumptions about AST node shape that aren't defensively handled. Flag silent data-drops.

@@ -10,6 +10,7 @@ const MONO_CHAR = 9 // width of one character in the 15px monospace labels
 const SMALL_CHAR = 7.3 // the same for the 12px labels
 const NODE_HEIGHT = 56
 const GROUP_PAD = 24
+const GROUP_TITLE = 44
 const MARGIN = 8
 const CORNER = 6
 
@@ -145,7 +146,7 @@ function layoutOptions(dir: Direction, gap: number, layerGap: number): Record<st
     'elk.edgeRouting': 'ORTHOGONAL',
     'elk.json.edgeCoords': 'ROOT',
     'elk.json.shapeCoords': 'ROOT',
-    'elk.padding': `[top=${MARGIN + 8},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
+    'elk.padding': `[top=${MARGIN},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
     'elk.spacing.nodeNode': String(gap),
     'elk.spacing.edgeNode': '14',
     'elk.spacing.edgeEdge': '10',
@@ -282,7 +283,7 @@ async function buildView(input: ViewInput, tests: boolean, dir: Direction): Prom
       id: `group:${group}`,
       children: members,
       layoutOptions: {
-        'elk.padding': `[top=${GROUP_PAD},left=${GROUP_PAD},bottom=${GROUP_PAD},right=${GROUP_PAD}]`,
+        'elk.padding': `[top=${GROUP_TITLE},left=${GROUP_PAD},bottom=${GROUP_PAD},right=${GROUP_PAD}]`,
         'elk.nodeSize.constraints': 'MINIMUM_SIZE',
         'elk.nodeSize.minimum': `(${group.length * 8 + GROUP_PAD * 4}, 0)`,
       },
@@ -344,7 +345,7 @@ async function buildView(input: ViewInput, tests: boolean, dir: Direction): Prom
     const box = groupToBox.get(group)
     if (!box) continue
     parts.push(
-      `<g class="cluster"><rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.w)}" height="${round(box.h)}" rx="12"/><text x="${round(box.x + GROUP_PAD)}" y="${round(box.y + 5)}">${esc(group)}</text></g>`,
+      `<g class="cluster"><rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.w)}" height="${round(box.h)}" rx="12"/><text x="${round(box.x + GROUP_PAD)}" y="${round(box.y + 27)}">${esc(group)}</text></g>`,
     )
   }
   parts.push('</g><g class="edges">')
