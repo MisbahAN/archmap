@@ -186,7 +186,7 @@ function inlineScript(code: string): string {
 }
 
 function empty(title: string, reason: string): string {
-  return `<div class="empty-state"><b>${escapeHtml(title)}</b><br>${escapeHtml(reason)}</div>`
+  return `<div class="empty-state">${escapeHtml(`${title} ${reason}`)}</div>`
 }
 
 function head(
