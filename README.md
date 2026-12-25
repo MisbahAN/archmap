@@ -70,6 +70,10 @@ archmap config set-key claude      # saves a key to ~/.archmap/config.json (mode
 - If the provider fails, the three files are still written and archmap exits with an error.
 - Answers come only from the map and can still be wrong. The summary says which model wrote it.
 
+## Leaving files out
+
+Files in `.gitignore` are skipped. Add a `.archmapignore` (same syntax) for anything else, such as test fixtures.
+
 ## Language support
 
 Every language below gets the architecture layer from real import edges, plus functions and classes. The other layers depend on the framework.
@@ -77,7 +81,7 @@ Every language below gets the architecture layer from real import edges, plus fu
 | Language   | Routes and API surface        | Schema                         |
 | ---------- | ----------------------------- | ------------------------------ |
 | TypeScript, JavaScript | Express, Fastify, Koa, Next.js | Prisma, Drizzle, TypeORM |
-| Python     | FastAPI, Flask                | SQLAlchemy                     |
+| Python     | FastAPI, Flask                | SQLAlchemy, SQLModel           |
 | Go         | net/http, Gin                 | GORM                           |
 | Java       | Spring                        | JPA                            |
 | C#         | ASP.NET (controllers, minimal APIs) | EF Core                  |

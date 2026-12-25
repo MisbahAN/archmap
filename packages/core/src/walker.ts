@@ -48,7 +48,13 @@ const IGNORED = [
 export async function walkProject(
   root: string,
 ): Promise<{ files: DiscoveredFile[]; warnings: Warning[] }> {
-  const paths = await globby('**/*', { cwd: root, gitignore: true, ignore: IGNORED, dot: false })
+  const paths = await globby('**/*', {
+    cwd: root,
+    gitignore: true,
+    ignoreFiles: ['.archmapignore'],
+    ignore: IGNORED,
+    dot: false,
+  })
   const files: DiscoveredFile[] = []
   const warnings: Warning[] = []
 

@@ -9,6 +9,27 @@
     },
     {
       "exported": true,
+      "fileId": "app/heroes.py",
+      "id": "app/heroes.py#Hero",
+      "methods": [],
+      "name": "Hero"
+    },
+    {
+      "exported": true,
+      "fileId": "app/heroes.py",
+      "id": "app/heroes.py#Team",
+      "methods": [],
+      "name": "Team"
+    },
+    {
+      "exported": true,
+      "fileId": "app/heroes.py",
+      "id": "app/heroes.py#TeamBase",
+      "methods": [],
+      "name": "TeamBase"
+    },
+    {
+      "exported": true,
       "fileId": "app/models.py",
       "id": "app/models.py#Item",
       "methods": [],
@@ -104,6 +125,14 @@
       "moduleId": "app",
       "path": "app/db.py",
       "role": "other"
+    },
+    {
+      "id": "app/heroes.py",
+      "language": "python",
+      "lines": 19,
+      "moduleId": "app",
+      "path": "app/heroes.py",
+      "role": "model"
     },
     {
       "id": "app/legacy.py",
@@ -241,6 +270,64 @@
       "fields": [
         {
           "name": "id",
+          "optional": true,
+          "primaryKey": true,
+          "type": "int"
+        },
+        {
+          "name": "name",
+          "optional": false,
+          "type": "str"
+        },
+        {
+          "name": "team_id",
+          "optional": true,
+          "references": "app/heroes.py#Team",
+          "type": "int"
+        },
+        {
+          "name": "team",
+          "optional": true,
+          "references": "app/heroes.py#Team",
+          "type": "Team"
+        }
+      ],
+      "fileId": "app/heroes.py",
+      "id": "app/heroes.py#Hero",
+      "name": "Hero",
+      "orm": "sqlmodel",
+      "table": "hero"
+    },
+    {
+      "fields": [
+        {
+          "name": "name",
+          "optional": false,
+          "type": "str"
+        },
+        {
+          "name": "id",
+          "optional": true,
+          "primaryKey": true,
+          "type": "int"
+        },
+        {
+          "name": "heroes",
+          "optional": false,
+          "references": "app/heroes.py#Hero",
+          "type": "Hero[]"
+        }
+      ],
+      "fileId": "app/heroes.py",
+      "id": "app/heroes.py#Team",
+      "name": "Team",
+      "orm": "sqlmodel",
+      "table": "team"
+    },
+    {
+      "fields": [
+        {
+          "name": "id",
           "optional": false,
           "primaryKey": true,
           "type": "int"
@@ -309,9 +396,9 @@
   ],
   "modules": [
     {
-      "fileCount": 6,
+      "fileCount": 7,
       "id": "app",
-      "lines": 65,
+      "lines": 84,
       "path": "app"
     },
     {
@@ -398,9 +485,9 @@
   ],
   "stats": {
     "dependencyCount": 0,
-    "fileCount": 8,
-    "lineCount": 91,
-    "modelCount": 2,
+    "fileCount": 9,
+    "lineCount": 110,
+    "modelCount": 4,
     "moduleCount": 2,
     "routeCount": 7
   },
