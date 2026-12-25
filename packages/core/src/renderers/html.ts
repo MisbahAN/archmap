@@ -133,7 +133,7 @@ export async function renderHtml(
           'This version reads Express, Fastify, Koa and Next.js routes.',
         ),
     AI_CALLOUT: ai
-      ? `<div class="insights"><div><b>AI summary</b> by ${escapeHtml(ai.provider)} (${escapeHtml(ai.model)}). It can be wrong.<p>${escapeHtml(ai.text)}</p></div></div>`
+      ? `<div class="insights"><div><b>AI summary</b> by ${escapeHtml(ai.provider)} (${escapeHtml(ai.model)}). It can be wrong.${summaryHtml(ai.text)}</div></div>`
       : '',
     DATA_SCRIPTS: [
       dataScript('__diagrams', {
@@ -179,6 +179,31 @@ export async function renderHtml(
     SCRIPT_APP: inlineScript(app),
   }
   return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match)
+}
+
+function inlineMarkup(escaped: string): string {
+  return escaped.replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+}
+
+/** Escapes first, then renders only bold, code, bullet lists and paragraphs. */
+export function summaryHtml(text: string): string {
+  const blocks: string[] = []
+  let items: string[] = []
+  const flush = () => {
+    if (items.length) blocks.push(`<ul>${items.join('')}</ul>`)
+    items = []
+  }
+  for (const raw of text.split('\n')) {
+    const line = raw.trim()
+    const bullet = /^(?:[-*]|\d+\.)\s+(.*)$/.exec(line)
+    if (bullet) items.push(`<li>${inlineMarkup(escapeHtml(bullet[1] ?? ''))}</li>`)
+    else {
+      flush()
+      if (line) blocks.push(`<p>${inlineMarkup(escapeHtml(line))}</p>`)
+    }
+  }
+  flush()
+  return blocks.join('')
 }
 
 function inlineScript(code: string): string {
