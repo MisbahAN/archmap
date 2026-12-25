@@ -2,7 +2,7 @@
 
 archmap turns a codebase into an interactive architecture report, a markdown map for AI agents and a JSON graph, with one command that runs on your machine.
 
-![The archmap report for eShopOnWeb](https://raw.githubusercontent.com/MisbahAN/archmap/main/docs/report.png)
+![The archmap report for the example voting app, System design tab](https://raw.githubusercontent.com/MisbahAN/archmap/main/docs/report.png)
 
 ## Use it
 
