@@ -1,3 +1,4 @@
+import type { AiSummary } from '../ai/prompts.js'
 import type { AnalysisGraph, FileRole } from '../graph/types.js'
 import {
   type Diagram,
@@ -15,7 +16,7 @@ const ROLE_ORDER: FileRole[] = ['entry', 'route', 'model', 'service', 'config', 
 const ENTRY_KIND_ORDER = ['cli-main', 'lib-main', 'http-route', 'queue-consumer', 'other']
 
 /** Written for AI agents: small, ordered the same every time, with an honest one-liner for empty layers. */
-export function renderMarkdown(graph: AnalysisGraph, version: string): string {
+export function renderMarkdown(graph: AnalysisGraph, version: string, ai?: AiSummary): string {
   const out: string[] = [`# ${graph.project.name}`, '', summary(graph), '']
   const section = (title: string, ...body: string[]) => out.push(`## ${title}`, '', ...body, '')
   const fenced = (diagram: Diagram) => [
@@ -24,6 +25,14 @@ export function renderMarkdown(graph: AnalysisGraph, version: string): string {
     '```',
     ...(diagram.note ? ['', `_${diagram.note}_`] : []),
   ]
+
+  if (ai)
+    section(
+      'AI summary',
+      ai.text,
+      '',
+      `_Written by ${ai.provider} (${ai.model}) from this map. It can be wrong._`,
+    )
 
   const { stats } = graph
   section(

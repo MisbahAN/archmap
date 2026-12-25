@@ -60,6 +60,23 @@ archmap [path] [--out <dir>]
 
 Writes `archmap-report.html`, `archmap.md` and `archmap-report.json` to the project root (or `--out`).
 
+## AI summary and chat
+
+Optional. The core features never need a network or a key.
+
+```bash
+archmap --ai                       # adds a short AI summary to archmap.md and the report
+archmap chat                       # ask questions about the project in the terminal
+archmap --ai --provider openai     # claude (default), openai or ollama
+archmap --ai --provider ollama --model llama3
+archmap config set-key claude      # saves a key to ~/.archmap/config.json (mode 600)
+```
+
+- Both commands send `archmap.md` (structure and file paths, no source code) to the provider. Ollama runs on your machine.
+- Keys come from `ANTHROPIC_API_KEY` or `OPENAI_API_KEY` first, then the config file. There is no key flag, and keys are never written to any output.
+- If the provider fails, the three files are still written and archmap exits with an error.
+- Answers come only from the map and can still be wrong. The summary says which model wrote it.
+
 ## Language support
 
 Every language below gets the architecture layer from real import edges, plus functions and classes. The other layers depend on the framework.
@@ -77,10 +94,6 @@ Known limits are listed in each language's source file as `shortcut:` comments (
 
 ## Roadmap
 
-- **v0.2 — AI layer.** `--ai` flag for AI architecture summaries (Claude / OpenAI / Ollama), `archmap chat` for read-only terminal Q&A, npm publishing.
-- **v0.3 — Drift detection.** `archmap snapshot` and `archmap diff` for tracking architectural change over time.
-- **v0.4 — GitHub Action.** PR-time architecture diffs commented inline.
-- **v0.5 — VS Code extension.** Webview panel, Copilot integration via VS Code Language Model API.
 - **Future.** Watch mode, GitHub URL input, PHP, Kotlin and Swift.
 
 ## Contributing

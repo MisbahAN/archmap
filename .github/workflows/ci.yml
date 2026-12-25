@@ -54,6 +54,8 @@ jobs:
 
       - run: pnpm build
 
+      - run: pnpm test
+
       - run: pnpm test:fixtures
 
       - run: pnpm test:diff
