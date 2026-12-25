@@ -228,12 +228,19 @@
   tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
 
   // ── data flow dropdown ─────────────────────────────────────────
+  const FLOW_TITLES = {
+    'http-route': 'Request lifecycle',
+    'cli-main': 'Command run',
+    'lib-main': 'Library entry',
+    'queue-consumer': 'Message handling',
+    other: 'Call flow',
+  };
   const renderFlow = (id) => {
     const flow = DATA.dataFlows.find(f => f.id === id);
     if (!flow) return;
     // update summary
     document.getElementById('flow-summary-title').innerHTML =
-      `Request lifecycle for <span class="mono accent">${escapeHTML(flow.label)}</span>`;
+      `${FLOW_TITLES[flow.kind] || 'Flow'} for <span class="mono accent">${escapeHTML(flow.label)}</span>`;
     document.getElementById('flow-summary-text').textContent = flow.summary || '';
     const metaEl = document.getElementById('flow-meta');
     metaEl.innerHTML = (flow.meta || []).map(([k, v]) =>

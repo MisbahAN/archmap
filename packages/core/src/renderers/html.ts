@@ -80,13 +80,18 @@ export async function renderHtml(
   const api = renderApiDiagram(graph)
   const { stats } = graph
 
-  const flows = graph.entryPoints.slice(0, MAX_FLOWS).flatMap((entry) => {
+  // The HTTP server is the main story when there is one, so it opens first.
+  const httpFirst = [...graph.entryPoints].sort(
+    (a, b) => Number(b.kind === 'http-route') - Number(a.kind === 'http-route'),
+  )
+  const flows = httpFirst.slice(0, MAX_FLOWS).flatMap((entry) => {
     const diagram = renderDataFlow(graph, entry.id)
     if (!diagram) return []
     const reached = (diagram.source.match(/participant p\d+/g) ?? []).length - 1
     return [
       {
         id: entry.id,
+        kind: entry.kind,
         label: entry.label,
         summary: `Starts in ${entry.fileId} and follows its imports. ${diagram.note ?? ''}`.trim(),
         meta: [
