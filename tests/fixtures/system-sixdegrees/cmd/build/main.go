@@ -1,5 +1,11 @@
 package main
 
-import "example.com/sixdegrees/internal/wikidata"
+import (
+	"example.com/sixdegrees/internal/snapshot"
+	"example.com/sixdegrees/internal/wikidata"
+)
 
-func main() { wikidata.Fetch() }
+func main() {
+	wikidata.Fetch()
+	snapshot.Write(nil)
+}

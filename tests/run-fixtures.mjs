@@ -38,20 +38,21 @@ for (const name of readdirSync(fixturesDir).sort()) {
   const { system } = await buildGraph(path.join(fixturesDir, name))
   const partToName = new Map(system.parts.map((part) => [part.id, part.name]))
   const actual = {
-    parts: system.parts.map(({ name, kind, tech, addedByYou }) => ({
+    parts: system.parts.map(({ name, kind, tech, addedByYou, dev }) => ({
       name,
       kind,
       ...(tech && { tech }),
       ...(addedByYou && { addedByYou }),
+      ...(dev && { dev }),
     })),
     links: system.links.map((link) => ({
       from: partToName.get(link.from),
       to: partToName.get(link.to),
       label: link.label,
       certainty: link.certainty,
-      file: link.evidence[0]?.file,
-      line: link.evidence[0]?.line,
+      proof: link.evidence.map((item) => `${item.file}:${item.line}`),
       ...(link.reason && { reason: link.reason }),
+      ...(link.dev && { dev: true }),
       ...(link.addedByYou && { addedByYou: true }),
     })),
   }

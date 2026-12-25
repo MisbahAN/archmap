@@ -1,5 +1,6 @@
 const express = require('express')
 const { Pool } = require('pg')
+const io = require('socket.io')
 
 const app = express()
 const pool = new Pool({ connectionString: 'postgres://postgres:hunter2secret@db/postgres' })

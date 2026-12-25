@@ -3,7 +3,7 @@
     {
       "name": "Browser",
       "kind": "client",
-      "tech": "React"
+      "tech": "React, on Vercel"
     },
     {
       "name": "build",
@@ -11,14 +11,29 @@
       "tech": "Go"
     },
     {
+      "name": "graph.jsonl.gz",
+      "kind": "storage"
+    },
+    {
+      "name": "loadtest",
+      "kind": "worker",
+      "tech": "Go",
+      "dev": true
+    },
+    {
       "name": "six-degrees-api",
       "kind": "service",
-      "tech": "Go"
+      "tech": "Go, on Render"
     },
     {
       "name": "Wikidata",
       "kind": "external",
       "tech": "SPARQL API"
+    },
+    {
+      "name": "Wikimedia Commons",
+      "kind": "external",
+      "tech": "MediaWiki API"
     }
   ],
   "links": [
@@ -27,24 +42,74 @@
       "to": "six-degrees-api",
       "label": "HTTP",
       "certainty": "found",
-      "file": "web/src/api.ts",
-      "line": 8
+      "proof": [
+        "web/src/api.ts:8"
+      ]
     },
     {
       "from": "Browser",
       "to": "six-degrees-api",
       "label": "WebSocket",
       "certainty": "found",
-      "file": "web/src/api.ts",
-      "line": 11
+      "proof": [
+        "web/src/api.ts:11"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "Wikidata",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "web/src/labels.ts:1"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "Wikimedia Commons",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "web/src/portraits.ts:1"
+      ]
     },
     {
       "from": "build",
       "to": "Wikidata",
       "label": "HTTP",
       "certainty": "found",
-      "file": "internal/wikidata/client.go",
-      "line": 5
+      "proof": [
+        "cmd/build/main.go:9",
+        "internal/wikidata/client.go:5"
+      ]
+    },
+    {
+      "from": "build",
+      "to": "graph.jsonl.gz",
+      "label": "writes",
+      "certainty": "found",
+      "proof": [
+        "cmd/build/main.go:10"
+      ]
+    },
+    {
+      "from": "graph.jsonl.gz",
+      "to": "six-degrees-api",
+      "label": "reads",
+      "certainty": "found",
+      "proof": [
+        "cmd/server/main.go:9"
+      ]
+    },
+    {
+      "from": "loadtest",
+      "to": "six-degrees-api",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "cmd/loadtest/main.go:5"
+      ],
+      "dev": true
     }
   ]
 }
