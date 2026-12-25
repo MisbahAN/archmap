@@ -1,12 +1,14 @@
 (() => {
   const $ = (id) => document.getElementById(id)
   const esc = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
-  const graphText = $('__graph').textContent
-  const graph = JSON.parse(graphText)
+  const graph = JSON.parse($('__graph').textContent)
   const report = JSON.parse($('__report').textContent)
+  // A long folder part is shortened with an ellipsis; the file name is always whole.
   const splitPath = (file) => {
     const slash = file.lastIndexOf('/') + 1
-    return `<span class="dir">${esc(file.slice(0, slash))}</span>${esc(file.slice(slash))}`
+    const dir = file.slice(0, slash)
+    const shown = dir.length > 28 ? `…/${dir.split('/').filter(Boolean).slice(-2).join('/')}/` : dir
+    return `<span class="dir" title="${esc(file)}">${esc(shown)}</span><span class="file">${esc(file.slice(slash))}</span>`
   }
   const copy = async (button, text) => {
     try {
@@ -34,7 +36,7 @@
 
   $('export-json').addEventListener('click', () => {
     const link = document.createElement('a')
-    link.href = URL.createObjectURL(new Blob([graphText], { type: 'application/json' }))
+    link.href = URL.createObjectURL(new Blob([`${JSON.stringify(graph, null, 2)}\n`], { type: 'application/json' }))
     link.download = 'archmap-report.json'
     link.click()
     URL.revokeObjectURL(link.href)
@@ -240,13 +242,6 @@
   if (views.length) { showView() }
 
   // Data flow
-  const FLOW_TITLES = {
-    'http-route': 'Request lifecycle',
-    'cli-main': 'Command run',
-    'lib-main': 'Library entry',
-    'queue-consumer': 'Message handling',
-    other: 'Call flow',
-  }
   const treeHtml = (node) => {
     const tag = (node.r ? `<span class="tag">+${node.r} already listed</span>` : '') + (node.m ? `<span class="tag">+${node.m} more not shown</span>` : '')
     const kids = node.c ? `<ul>${node.c.map(treeHtml).join('')}</ul>` : ''
@@ -256,7 +251,7 @@
   const showFlow = (index) => {
     const flow = report.flows[index]
     if (!flow) return
-    $('flow-title').innerHTML = `${esc(FLOW_TITLES[flow.kind] ?? 'Flow')} for <span class="mono">${esc(flow.label)}</span>`
+    $('flow-title').innerHTML = `Files reached from <span class="mono">${esc(flow.label)}</span>`
     $('flow-text').textContent = `Starts in ${flow.file} and follows its imports. ${flow.reached} ${flow.reached === 1 ? 'file' : 'files'} reached. Imports are the only call information archmap has.`
     $('flow-tree').innerHTML = treeHtml(flow.tree)
   }
@@ -315,7 +310,7 @@
   const renderEntities = () => {
     const query = $('entities-search').value.trim().toLowerCase()
     list($('entities-list'), $('entities-count'), entities.filter((item) => `${item.name} ${item.path}`.toLowerCase().includes(query)), entities.length,
-      (item) => `<div class="row"><span class="grow"><b>${esc(item.name)}</b> <span class="dir">${esc(item.path)}</span></span><span class="meta">${esc(item.type)}</span></div>`)
+      (item) => `<div class="row"><span class="grow"><b>${esc(item.name)}</b> ${splitPath(item.path)}</span><span class="meta">${esc(item.type)}</span></div>`)
   }
   $('files-search').addEventListener('input', renderFiles)
   $('entities-search').addEventListener('input', renderEntities)

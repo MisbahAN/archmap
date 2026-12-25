@@ -74,11 +74,21 @@ export async function renderHtml(
   ai?: AiSummary,
 ): Promise<string> {
   const read = (file: string) => readFile(path.join(templatesDir, file), 'utf8')
-  const [template, styles, app] = await Promise.all([
+  const [template, rawStyles, app] = await Promise.all([
     read('archmap-report.html'),
     read('styles.css'),
     read('app.js'),
   ])
+  // Fonts are embedded so the report stays one file.
+  const fontValues: Record<string, string> = {}
+  for (const name of ['sans-400', 'sans-500', 'mono-400'])
+    fontValues[`FONT_${name.replace('-', '_').toUpperCase()}`] = (
+      await readFile(path.join(templatesDir, 'fonts', `${name}.woff2`))
+    ).toString('base64')
+  const styles = rawStyles.replace(
+    /\{\{(\w+)\}\}/g,
+    (match, key: string) => fontValues[key] ?? match,
+  )
 
   const architecture = await layoutArchitecture(graph)
   const schemaSvg = await layoutSchema(graph)
@@ -156,8 +166,8 @@ export async function renderHtml(
       : '',
     DATA_SCRIPTS: [
       dataScript('__report', report),
-      // The Export JSON button downloads exactly this text, and the lists in the Details tab are built from it.
-      `<script type="application/json" id="__graph">${renderJson(graph).replace(/</g, '\\u003c')}</script>`,
+      // Minified here; the Export JSON button pretty-prints it again.
+      dataScript('__graph', JSON.parse(renderJson(graph))),
     ].join('\n'),
     STYLES: styles,
     SCRIPT_APP: inlineScript(app),
