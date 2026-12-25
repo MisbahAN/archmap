@@ -31,7 +31,7 @@ const extensionToLanguage: Record<string, Language> = {
   '.rb': 'ruby',
 }
 
-const IGNORED = [
+export const IGNORED = [
   '**/node_modules/**',
   '**/dist/**',
   '**/.git/**',
