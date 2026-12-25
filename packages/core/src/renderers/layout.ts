@@ -9,8 +9,7 @@ import { groupModules } from './mermaid.js'
 const MONO_CHAR = 9 // width of one character in the 15px monospace labels
 const SMALL_CHAR = 7.3 // the same for the 12px labels
 const NODE_HEIGHT = 56
-const GROUP_PAD = 16
-const GROUP_TITLE = 38
+const GROUP_PAD = 24
 const MARGIN = 8
 const CORNER = 6
 
@@ -146,7 +145,7 @@ function layoutOptions(dir: Direction, gap: number, layerGap: number): Record<st
     'elk.edgeRouting': 'ORTHOGONAL',
     'elk.json.edgeCoords': 'ROOT',
     'elk.json.shapeCoords': 'ROOT',
-    'elk.padding': `[top=${MARGIN},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
+    'elk.padding': `[top=${MARGIN + 8},left=${MARGIN},bottom=${MARGIN},right=${MARGIN}]`,
     'elk.spacing.nodeNode': String(gap),
     'elk.spacing.edgeNode': '14',
     'elk.spacing.edgeEdge': '10',
@@ -269,28 +268,31 @@ async function buildView(input: ViewInput, tests: boolean, dir: Direction): Prom
     const group = nodeToGroup.get(id) ?? id
     groupToMembers.set(group, [...(groupToMembers.get(group) ?? []), id])
   }
-  const groupNames = [...groupToMembers.keys()].sort(byText)
+  // Groups with no imports at all go last, so they do not push the connected diagram away.
+  const linked = new Set(edges.flatMap(([from, to]) => [from, to]))
+  const isLinked = (group: string) => (groupToMembers.get(group) ?? []).some((id) => linked.has(id))
+  const groupNames = [...groupToMembers.keys()].sort(
+    (a, b) => Number(isLinked(b)) - Number(isLinked(a)) || byText(a, b),
+  )
   const isBoxed = (group: string) => (groupToSize.get(group) ?? 1) > 1
-  const children: ElkNode[] = groupNames.flatMap((group): ElkNode[] => {
+  const groupNode = (group: string): ElkNode => {
     const members = (groupToMembers.get(group) ?? []).map(moduleNode)
-    if (!isBoxed(group)) return members
-    return [
-      {
-        id: `group:${group}`,
-        children: members,
-        labels: [{ text: group, width: group.length * 8 + GROUP_PAD * 2, height: 16 }],
-        layoutOptions: {
-          'elk.padding': `[top=${GROUP_TITLE},left=${GROUP_PAD},bottom=${GROUP_PAD},right=${GROUP_PAD}]`,
-          'elk.nodeSize.constraints': '[NODE_LABELS, MINIMUM_SIZE]',
-          'elk.nodeLabels.placement': '[H_LEFT, V_TOP, INSIDE]',
-        },
+    if (!isBoxed(group)) return members[0] ?? { id: group }
+    return {
+      id: `group:${group}`,
+      children: members,
+      layoutOptions: {
+        'elk.padding': `[top=${GROUP_PAD},left=${GROUP_PAD},bottom=${GROUP_PAD},right=${GROUP_PAD}]`,
+        'elk.nodeSize.constraints': 'MINIMUM_SIZE',
+        'elk.nodeSize.minimum': `(${group.length * 8 + GROUP_PAD * 4}, 0)`,
       },
-    ]
-  })
+    }
+  }
+  const options = layoutOptions(dir, dir === 'LR' ? 20 : 14, dir === 'LR' ? 72 : 56)
   const root: ElkNode = {
     id: 'root',
-    layoutOptions: layoutOptions(dir, dir === 'LR' ? 20 : 14, dir === 'LR' ? 72 : 56),
-    children,
+    layoutOptions: options,
+    children: groupNames.filter(isLinked).map(groupNode),
     edges: edges.map((_, index) => ({
       id: `edge${index}`,
       sources: [`out${index}`],
@@ -301,11 +303,35 @@ async function buildView(input: ViewInput, tests: boolean, dir: Direction): Prom
 
   const boxes: Record<string, Box> = {}
   const groupToBox = new Map<string, Box>()
-  for (const child of result.children ?? []) {
+  const place = (child: ElkNode, dx: number, dy: number) => {
+    const moved = (node: ElkNode): Box => {
+      const box = boxOf(node)
+      return { ...box, x: box.x + dx, y: box.y + dy }
+    }
     if (child.id.startsWith('group:')) {
-      groupToBox.set(child.id.slice('group:'.length), boxOf(child))
-      for (const member of child.children ?? []) boxes[member.id] = boxOf(member)
-    } else boxes[child.id] = boxOf(child)
+      groupToBox.set(child.id.slice('group:'.length), moved(child))
+      for (const member of child.children ?? []) boxes[member.id] = moved(member)
+    } else boxes[child.id] = moved(child)
+  }
+  for (const child of result.children ?? []) place(child, 0, 0)
+
+  // Groups with no imports sit in rows under the connected diagram.
+  let width = Math.ceil(result.width ?? 0)
+  let height = Math.ceil(result.height ?? 0)
+  const rowWidth = Math.max(width, 720)
+  let [x, y, rowHeight] = [MARGIN, height ? height + 8 : MARGIN + 8, 0]
+  for (const group of groupNames.filter((name) => !isLinked(name))) {
+    const [block] =
+      (await elk.layout({ id: 'block', layoutOptions: options, children: [groupNode(group)] }))
+        .children ?? []
+    if (!block) continue
+    const [w, h] = [block.width ?? 0, block.height ?? 0]
+    if (x > MARGIN && x + w > rowWidth) [x, y, rowHeight] = [MARGIN, y + rowHeight + 16, 0]
+    place(block, x - (block.x ?? 0), y - (block.y ?? 0))
+    x += w + 16
+    rowHeight = Math.max(rowHeight, h)
+    width = Math.max(width, Math.ceil(x - 16 + MARGIN))
+    height = Math.ceil(y + rowHeight + MARGIN)
   }
   const idToEdge = new Map((result.edges ?? []).map((edge) => [edge.id, edge]))
   const routes = edges.map(([from, to], index) => {
@@ -313,14 +339,12 @@ async function buildView(input: ViewInput, tests: boolean, dir: Direction): Prom
     return { from, to, points: edge ? routeOf(edge) : [] }
   })
 
-  const width = Math.ceil(result.width ?? 0)
-  const height = Math.ceil(result.height ?? 0)
   const parts: string[] = ['<g class="clusters">']
   for (const group of groupNames) {
     const box = groupToBox.get(group)
     if (!box) continue
     parts.push(
-      `<g class="cluster"><rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.w)}" height="${round(box.h)}" rx="12"/><text x="${round(box.x + GROUP_PAD)}" y="${round(box.y + 24)}">${esc(group)}</text></g>`,
+      `<g class="cluster"><rect x="${round(box.x)}" y="${round(box.y)}" width="${round(box.w)}" height="${round(box.h)}" rx="12"/><text x="${round(box.x + GROUP_PAD)}" y="${round(box.y + 5)}">${esc(group)}</text></g>`,
     )
   }
   parts.push('</g><g class="edges">')
