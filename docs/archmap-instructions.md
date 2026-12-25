@@ -10,13 +10,10 @@ Why: people using AI to write code lose track of the structure, and their agents
 
 ## Definition of done
 
-Each resume bullet must be literally true, with proof:
-
-- Open-source CLI rendering 4 Mermaid architecture layers from codebases in 8+ languages.
-- 3 outputs per run: interactive HTML report, agent-readable markdown, JSON graph.
+- Three outputs per run: interactive HTML report, agent-readable markdown, JSON graph.
 - One Turborepo monorepo distributed on npm, VS Code Marketplace and GitHub Actions.
 
-If a bullet cannot be made true, say so and write an accurate replacement. Never stretch a claim.
+Every claim in the README, the site and the report is measured and true.
 
 ## Decisions
 
@@ -31,7 +28,7 @@ If a bullet cannot be made true, say so and write an accurate replacement. Never
 | Config | None until the Action needs `.archmap.yml`. |
 | Node | `engines >=22`. |
 | Docker | No. |
-| Report | Fully offline: Mermaid and svg-pan-zoom inlined, system-font fallback. One file, about 3.5 MB. |
+| Report | Fully offline, one file. The CLI lays out the diagrams and writes plain SVG, with no Mermaid or pan-zoom in the browser. Fonts are embedded. |
 | Domain | Free `.vercel.app` URL. Decide on `archmap.dev` at the end. |
 | Merging | Claude squash-merges after CI is green and CodeRabbit comments are handled. Misbah reviews at each phase end. |
 
@@ -53,7 +50,7 @@ If a bullet cannot be made true, say so and write an accurate replacement. Never
 
 Terminal output prints real numbers and the real scan path, with a clickable `file://` link (OSC 8, `terminal-link`).
 
-## The four layers
+## The layers
 
 - **System architecture:** `flowchart TB`, one node per module (directory), edges from combined imports. On big repos, group or cap nodes and say what was collapsed.
 - **Data flow:** one `sequenceDiagram` per entry point, from real imports and calls. Never invent steps.
@@ -67,7 +64,7 @@ Entry points: HTTP routes, CLI mains (`cli.ts`, `main.ts`, `bin/`), library main
 | Languages | Must do |
 | --- | --- |
 | All 9: TypeScript, JavaScript, Python, Go, Java, C#, C++, Rust, Ruby | Correct system architecture from real import edges, plus functions and classes. |
-| TypeScript, JavaScript | All four layers in full. |
+| TypeScript, JavaScript | Every layer in full. |
 | Python, Go, Java, C# | Routes and models for the main framework: FastAPI/Flask + SQLAlchemy, net/http or Gin + GORM, Spring + JPA, ASP.NET + EF Core. |
 | C++, Rust, Ruby | Architecture layer only. Other layers show an honest empty state. |
 

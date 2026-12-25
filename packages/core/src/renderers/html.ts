@@ -183,7 +183,7 @@ function apiSummary(graph: AnalysisGraph): string {
   if (graph.routes.length === 0) return ''
   const resources = new Set(graph.routes.map(resourceOf))
   const frameworks = [...new Set(graph.routes.map((route) => route.framework))].sort()
-  return `${plural(graph.routes.length, 'endpoint')} in ${plural(resources.size, 'resource group')}. Framework: ${frameworks.join(', ')}. A dash means archmap saw no auth or validation in the route definition, not that there is none.`
+  return `${plural(graph.routes.length, 'endpoint')} in ${plural(resources.size, 'resource group')}. Framework: ${frameworks.join(', ')}. "Not seen" means archmap found no auth or validation in the route definition, not that there is none.`
 }
 
 function inlineMarkup(escaped: string): string {
