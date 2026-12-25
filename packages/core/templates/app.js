@@ -197,6 +197,11 @@
     });
   };
 
+  // An empty layer shows one sentence, not a blank canvas with a legend.
+  document.querySelectorAll('.diagram-body > .empty-state').forEach(note => {
+    note.closest('.diagram').replaceWith(note);
+  });
+
   // ── tabs ────────────────────────────────────────────────────────
   const tabs = document.querySelectorAll('.tab');
   const panels = document.querySelectorAll('.panel');
@@ -398,7 +403,9 @@
     const q = depQ.toLowerCase();
     const rows = DATA.deps.filter(d => !q || d.name.toLowerCase().includes(q));
     if (!rows.length) {
-      host.innerHTML = `<div class="empty-state">No dependencies match.</div>`;
+      host.innerHTML = `<div class="empty-state">${DATA.deps.length
+        ? 'No dependencies match.'
+        : 'No dependencies found. archmap reads package.json and go.mod files.'}</div>`;
     } else {
       host.innerHTML = rows.map(d =>
         `<div class="dep">
