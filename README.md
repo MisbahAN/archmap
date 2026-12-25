@@ -24,21 +24,14 @@ Run `archmap` inside any project directory:
 
 ```console
 $ archmap
-
-  archmap v0.1.0
-
-  Scanning ./src ...
-  ✓ 47 files found
-  ✓ AST parsed (web-tree-sitter)
-  ✓ Extracted 14 routes, 6 models, 23 dependencies
-  ✓ Generated 4 diagram layers
-
-  Report:   ./archmap-report.html  →  open
-  Summary:  ./archmap.md
-  JSON:     ./archmap-report.json
+Scanned /work/spring-petclinic
+50 files, 4324 lines, 11 modules, 17 routes, 6 models in 0.1s
+  /work/spring-petclinic/archmap-report.html
+  /work/spring-petclinic/archmap.md
+  /work/spring-petclinic/archmap-report.json
 ```
 
-The `open` link is a clickable `file://` link (OSC 8 — supported by most modern terminals).
+Real output on [spring-petclinic](https://github.com/spring-projects/spring-petclinic). The file paths are clickable links in terminals that support them.
 
 ## What archmap generates
 
