@@ -106,7 +106,6 @@ turbo.log
 .claude
 # Grammars copied in at build time
 packages/*/wasm/
-packages/*/templates/vendor/
 packages/cli/templates/
 packages/cli/README.md
 packages/cli/LICENSE

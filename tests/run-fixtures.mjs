@@ -2,7 +2,7 @@
 // Run after `pnpm build`. `--update` rewrites the expected files; review the diff before committing.
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { buildGraph, renderJson } from '../packages/core/dist/index.js'
+import { buildGraph, renderHtml, renderJson } from '../packages/core/dist/index.js'
 
 const fixturesDir = path.resolve(import.meta.dirname, 'fixtures')
 const update = process.argv.includes('--update')
@@ -29,5 +29,14 @@ for (const name of readdirSync(fixturesDir).sort()) {
     )
     failed++
   }
+}
+// The report is laid out in Node, so the same graph must give the same bytes.
+const sample = await buildGraph(path.join(fixturesDir, 'go-api'))
+const [first, second] = [await renderHtml(sample, '0'), await renderHtml(sample, '0')]
+if (first === second && first.includes('<svg class="arch"'))
+  console.log('ok      report layout is deterministic')
+else {
+  console.log('FAILED  report layout is not deterministic')
+  failed++
 }
 process.exit(failed ? 1 : 0)

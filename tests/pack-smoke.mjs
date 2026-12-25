@@ -38,6 +38,6 @@ const graph = JSON.parse(readFileSync(path.join(outDir, 'archmap-report.json'), 
 if (graph.stats.routeCount !== 14)
   throw new Error(`expected 14 routes, got ${graph.stats.routeCount}`)
 const html = readFileSync(path.join(outDir, 'archmap-report.html'), 'utf8')
-if (!html.includes('mermaid') || /\{\{[A-Z_]+\}\}/.test(html))
+if (!html.includes('<svg class="arch"') || /\{\{[A-Z_]+\}\}/.test(html))
   throw new Error('report is not fully rendered')
 console.log('pack smoke test ok')

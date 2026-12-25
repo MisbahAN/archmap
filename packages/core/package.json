@@ -28,8 +28,7 @@
     "web-tree-sitter": "0.27.3"
   },
   "devDependencies": {
-    "mermaid": "^11.17.2",
-    "svg-pan-zoom": "3.6.2",
+    "@dagrejs/dagre": "^3.1.5",
     "tree-sitter-c-sharp": "0.25.0",
     "tree-sitter-cpp": "0.23.4",
     "tree-sitter-go": "0.25.0",
