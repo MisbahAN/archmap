@@ -2,6 +2,7 @@ import { chmod, mkdtemp, stat } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { summaryHtml } from '../renderers/html.js'
 import { readKey, saveKey } from './keys.js'
 import { askModel } from './providers/index.js'
 
@@ -80,5 +81,14 @@ describe('askModel', () => {
       (e) => e,
     )
     expect(error.message).toBe('api.anthropic.com answered 401: bad key')
+  })
+})
+
+describe('summaryHtml', () => {
+  it('escapes first, then renders bold, code and lists', () => {
+    const html = summaryHtml('**API** in `a<b>.ts`\n- one\n- two\n<script>')
+    expect(html).toBe(
+      '<p><b>API</b> in <code>a&#60;b&#62;.ts</code></p><ul><li>one</li><li>two</li></ul><p>&#60;script&#62;</p>',
+    )
   })
 })
