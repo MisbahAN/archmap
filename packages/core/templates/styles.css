@@ -61,6 +61,8 @@ output { min-width: 4ch; text-align: center; font: 13px var(--mono); color: var(
 .arch-grid { position: relative; }
 .canvas { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow-x: auto; padding: 8px; }
 .canvas svg { display: block; }
+#sys-canvas svg { margin: 0 auto; }
+#panel-sys .side { position: static; width: auto; max-width: none; max-height: none; box-shadow: none; margin-top: 12px; }
 .side { position: absolute; top: 12px; right: 12px; width: 320px; max-width: calc(100% - 24px); max-height: calc(100% - 24px); overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: 14px; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
 .side[hidden] { display: none; }
 .side .close { float: right; margin-left: 8px; }
@@ -146,7 +148,7 @@ td.path .param { color: var(--accent); }
 html.embed .top, html.embed .summary, html.embed .hint { display: none; }
 
 /* system design */
-svg.system .node .role { font: 500 11px var(--sans); letter-spacing: 0.06em; fill: var(--muted); }
+svg.system .node .role { font: 12px var(--sans); fill: var(--muted); }
 svg.system .node .badge { font: 10px var(--sans); fill: var(--accent); }
 svg.system .node .inner { fill: none; }
 svg.system .node.external rect { stroke-dasharray: 5 4; }
@@ -154,7 +156,9 @@ svg.system .link { cursor: pointer; outline: none; transition: opacity 150ms var
 svg.system .link .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; }
 svg.system .edge.likely { stroke-dasharray: 6 4; }
 svg.system .elabel { font: 12px var(--sans); fill: var(--muted); paint-order: stroke; stroke: var(--surface); stroke-width: 10px; stroke-linejoin: round; }
-svg.system .link:focus-visible .edge, svg.system .link.pinned .edge { stroke: var(--accent); stroke-width: 2.5; }
+svg.system .link:focus-visible .edge, svg.system .link.pinned .edge { stroke: var(--accent); stroke-width: 2.5; marker-end: url(#arrow-on); }
+#arrow path { fill: var(--edge); }
+#arrow-on path { fill: var(--accent); }
 svg.system.focus .link:not(.on) { opacity: 0.2; }
-svg.system.focus .link.on .edge { stroke: var(--accent); }
+svg.system.focus .link.on .edge { stroke: var(--accent); marker-end: url(#arrow-on); }
 svg.system.focus .edge { opacity: 1; }

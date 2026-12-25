@@ -7,7 +7,7 @@
 <style>{{STYLES}}</style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>
 
 <header class="top">
   <div class="wrap top-row">
@@ -36,6 +36,9 @@
     {{SYS_EMPTY}}
     <div{{SYS_HIDDEN}}>
       <p class="hint">Solid arrow: found in code or config that connects the two. Dashed arrow: likely, and the reason is shown. Click a box or an arrow to see the file and line that prove it.</p>
+      <div class="toolbar"{{SYS_DEV}}>
+        <label class="check"><input id="show-dev" type="checkbox"> Show dev tools</label>
+      </div>
       <div class="arch-grid">
         <div class="canvas" id="sys-canvas">{{SYS_VIEWS}}</div>
         <aside class="side" id="sys-side" aria-live="polite" hidden></aside>

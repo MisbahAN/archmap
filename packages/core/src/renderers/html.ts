@@ -149,10 +149,11 @@ export async function renderHtml(
     SYS_VIEWS: (system?.views ?? [])
       .map(
         (view) =>
-          `<div class="view" data-dir="${view.dir}"${view.dir === 'LR' ? '' : ' hidden'}>${view.svg}</div>`,
+          `<div class="view" data-dir="${view.dir}" data-dev="${view.dev ? 1 : 0}"${view.dir === 'LR' && !view.dev ? '' : ' hidden'}>${view.svg}</div>`,
       )
       .join(''),
     SYS_HIDDEN: system ? '' : ' hidden',
+    SYS_DEV: graph.system.parts.some((part) => part.dev) ? '' : ' hidden',
     SYS_EMPTY: system ? '' : empty('System design is empty.', gap ?? ''),
     ARCH_VIEWS: archViews,
     ARCH_HIDDEN: architecture ? '' : ' hidden',

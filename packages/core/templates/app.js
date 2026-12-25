@@ -333,12 +333,17 @@
   const KIND_NAMES = { client: 'client', web: 'web app', service: 'service', worker: 'worker', database: 'database', cache: 'cache', queue: 'queue', storage: 'file storage', external: 'outside API' }
   let sysPinned = null
   let sysHovered = null
+  const devBox = $('show-dev')
+  const showDev = () => devBox.checked
   const sysSvg = () => sysViews.find((view) => !view.hidden)?.querySelector('svg')
+  const isShown = (item) => showDev() || !item.dev
   const sysFit = () => {
     for (const view of sysViews) {
       const el = view.querySelector('svg')
       const [, , width, height] = el.getAttribute('viewBox').split(' ').map(Number)
-      const scale = Math.min(2, Math.max(1, (sysCanvas.clientWidth - 18) / width))
+      // On a phone the 12px labels stay at 11px or more, and a wider diagram scrolls instead of shrinking.
+      const floor = phone.matches ? 11 / 12 : 0.75
+      const scale = Math.min(1.4, Math.max(floor, (sysCanvas.clientWidth - 18) / width))
       el.setAttribute('width', Math.round(width * scale))
       el.setAttribute('height', Math.round(height * scale))
     }
@@ -361,7 +366,7 @@
     if (!part) return ''
     const arrows = system.links
       .map((link, index) => [link, index])
-      .filter(([link]) => link.from === part.id || link.to === part.id)
+      .filter(([link]) => (link.from === part.id || link.to === part.id) && isShown(link))
     return `<div class="pop">${close}<h3>${esc(part.name)}</h3><p class="muted">${KIND_NAMES[part.kind]}${part.tech ? ` · ${esc(part.tech)}` : ''}${part.addedByYou ? ' · added by you' : ''}</p>
       <h4>Proof it exists</h4>${proof(part.evidence)}
       <h4>Arrows (${arrows.length})</h4>${arrows.length ? `<ul>${arrows.map(([link, index]) => `<li><button class="link" data-pin="link:${index}" type="button">${linkText(link)}</button> <span class="loc">${esc(link.label)}${link.certainty === 'likely' ? ', likely' : ''}</span></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}</div>`
@@ -408,12 +413,18 @@
   })
   const showSysView = () => {
     const dir = phone.matches ? 'TB' : 'LR'
-    sysViews.forEach((view) => { view.hidden = view.dataset.dir !== dir })
+    const dev = showDev() && sysViews.some((view) => view.dataset.dev === '1') ? '1' : '0'
+    sysViews.forEach((view) => { view.hidden = view.dataset.dir !== dir || view.dataset.dev !== dev })
     sysFit()
     sysRefresh()
   }
   if (sysViews.length) {
     phone.addEventListener('change', showSysView)
+    devBox.addEventListener('change', () => {
+      const item = sysPinned?.startsWith('link:') ? system.links[Number(sysPinned.slice(5))] : partById.get(sysPinned)
+      if (item && !isShown(item)) sysPinned = null
+      showSysView()
+    })
     new ResizeObserver(sysFit).observe(sysCanvas)
     showSysView()
   }

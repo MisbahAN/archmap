@@ -26,6 +26,8 @@ The first tab draws the system the way you would on a whiteboard: clients, servi
 
 - It reads `docker-compose.yml`, `Dockerfile`, `render.yaml`, `vercel.json` and the code for Postgres, MySQL, SQL Server, MongoDB, Redis, Kafka, RabbitMQ, SQS, S3 and a few outside APIs.
 - It never draws a part that is not in the repo. A solid arrow is backed by code or config. A dashed arrow is likely, and the reason is shown. Click any box or arrow to see the file and line.
+- It draws the browser when a service sends HTML or the repo has frontend code, and names the host when a config file proves it ("Go, on Render").
+- Parts that only exist for development (a compose profile, a seed or bench job) stay behind "Show dev tools".
 - It never reads or stores passwords, keys or env values.
 - With fewer than two parts it opens on Modules and says why.
 
