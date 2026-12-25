@@ -17,7 +17,13 @@
       "name": "User"
     }
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "github.com/go-chi/chi/v5",
+      "version": "v5.0.12"
+    }
+  ],
   "entryPoints": [
     {
       "fileId": "cmd/server/main.go",
@@ -262,7 +268,7 @@
     }
   ],
   "stats": {
-    "dependencyCount": 0,
+    "dependencyCount": 1,
     "fileCount": 3,
     "lineCount": 52,
     "modelCount": 2,

@@ -3,6 +3,11 @@
   "dependencies": [
     {
       "dev": false,
+      "name": "clsx",
+      "version": "^2.1.0"
+    },
+    {
+      "dev": false,
       "name": "express",
       "version": "^4.0.0"
     },
@@ -193,7 +198,7 @@
   },
   "routes": [],
   "stats": {
-    "dependencyCount": 2,
+    "dependencyCount": 3,
     "fileCount": 8,
     "lineCount": 22,
     "modelCount": 0,
