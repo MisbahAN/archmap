@@ -4,7 +4,7 @@ name: release
 # Push a tag like v0.1.1 after bumping the version in packages/cli/package.json.
 on:
   push:
-    tags: ['v*']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
 
 permissions:
   contents: read
