@@ -106,7 +106,12 @@ export async function renderHtml(
 
   const entities = [
     ...graph.models.map((model) => ({ type: 'model', name: model.name, path: model.fileId })),
-    ...graph.classes.map((node) => ({ type: 'class', name: node.name, path: node.fileId })),
+    ...graph.classes.map((node) => ({
+      // Go's classes are structs and interfaces, so "class" would be wrong.
+      type: node.fileId.endsWith('.go') ? 'type' : 'class',
+      name: node.name,
+      path: node.fileId,
+    })),
     ...[...graph.functions]
       .sort((a, b) => Number(b.exported) - Number(a.exported))
       .map((node) => ({ type: 'function', name: node.name, path: node.fileId })),

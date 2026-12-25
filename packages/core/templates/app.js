@@ -379,7 +379,7 @@
         `<tr>
           <td><span class="typebadge ${escapeAttr(e.type)}">${escapeHTML(e.type)}</span></td>
           <td class="name">${escapeHTML(e.name)}</td>
-          <td class="where">${escapeHTML(e.path)}</td>
+          <td class="where">${escapeHTML(e.path).replace(/\//g, '/<wbr>')}</td>
         </tr>`
       ).join('') + `</tbody></table>`;
     }
