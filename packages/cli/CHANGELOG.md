@@ -1,5 +1,11 @@
 # @misbahan/archmap
 
+## 0.2.1
+
+### Patch Changes
+
+- 375ac93: Read SQLModel tables and JPA `@MappedSuperclass` fields (inherited fields now show on each entity). Skip files listed in `.archmapignore`.
+
 ## 0.2.0
 
 ### Minor Changes
