@@ -6,15 +6,15 @@ import { groupModules } from './mermaid.js'
 // Layout happens here so the browser only draws what it is given. ELK gives the same output for the same input order, and every list below is sorted first.
 // ELK routes every edge around the boxes it does not connect, and each edge gets its own port on both ends.
 
-const MONO_CHAR = 9 // width of one character in the 15px monospace labels
-const SMALL_CHAR = 7.3 // the same for the 12px labels
+export const MONO_CHAR = 9 // width of one character in the 15px monospace labels
+export const SMALL_CHAR = 7.3 // the same for the 12px labels
 const NODE_HEIGHT = 56
 const GROUP_PAD = 24
 const GROUP_TITLE = 44
-const MARGIN = 8
+export const MARGIN = 8
 const CORNER = 6
 
-const elk = new ELK()
+export const elk = new ELK()
 
 export type Direction = 'LR' | 'TB'
 type Point = [number, number]
@@ -59,8 +59,8 @@ export function isTestPath(file: string): boolean {
   return TEST_PATTERNS.some((pattern) => pattern.test(file))
 }
 
-const round = (value: number) => Math.round(value * 10) / 10
-const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
+export const round = (value: number) => Math.round(value * 10) / 10
+export const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0)
 
 export interface Box {
   x: number
@@ -102,7 +102,7 @@ const toward = (from: Point, to: Point, distance: number): Point => {
 const at = (point: Point) => `${round(point[0])} ${round(point[1])}`
 
 /** A polyline with small rounded corners. */
-function roundedPath(points: Point[]): string {
+export function roundedPath(points: Point[]): string {
   const [first] = points
   if (!first) return ''
   let d = `M${at(first)}`
@@ -123,7 +123,7 @@ function roundedPath(points: Point[]): string {
   return d
 }
 
-function routeOf(edge: ElkExtendedEdge): Point[] {
+export function routeOf(edge: ElkExtendedEdge): Point[] {
   const section = edge.sections?.[0]
   if (!section) return []
   return [section.startPoint, ...(section.bendPoints ?? []), section.endPoint].map(
@@ -138,7 +138,11 @@ const boxOf = (node: ElkNode): Box => ({
   h: node.height ?? 0,
 })
 
-function layoutOptions(dir: Direction, gap: number, layerGap: number): Record<string, string> {
+export function layoutOptions(
+  dir: Direction,
+  gap: number,
+  layerGap: number,
+): Record<string, string> {
   return {
     'elk.algorithm': 'layered',
     'elk.direction': dir === 'LR' ? 'RIGHT' : 'DOWN',

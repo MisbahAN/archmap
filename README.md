@@ -14,11 +14,34 @@ Run it in any project folder. It needs Node.js 22 or newer. The files are writte
 
 ## What you get
 
-- **`archmap-report.html`**: one file, works offline. Tabs for modules, imports, schema, API and details, with light and dark themes.
+- **`archmap-report.html`**: one file, works offline. Tabs for system design, modules, imports, schema, API and details, with light and dark themes.
 - **`archmap.md`**: the same map as plain text with Mermaid diagrams, for Cursor, Claude Code, Copilot and other agents to read.
 - **`archmap-report.json`**: the raw graph of files, imports, routes, models and dependencies.
 
 archmap reads real code with [web-tree-sitter](https://github.com/tree-sitter/tree-sitter). It does not guess from file names and it sends nothing anywhere unless you ask for an AI summary.
+
+## System design
+
+The first tab draws the system the way you would on a whiteboard: clients, services, workers, databases, caches, queues, file storage and outside APIs, with each arrow named by how the two talk (HTTP, WebSocket, SQL, publish, consume).
+
+- It reads `docker-compose.yml`, `Dockerfile`, `render.yaml`, `vercel.json` and the code for Postgres, MySQL, SQL Server, MongoDB, Redis, Kafka, RabbitMQ, SQS, S3 and a few outside APIs.
+- It never draws a part that is not in the repo. A solid arrow is backed by code or config. A dashed arrow is likely, and the reason is shown. Click any box or arrow to see the file and line.
+- It draws the browser when a service sends HTML or the repo has frontend code, and names the host when a config file proves it ("Go, on Render").
+- Parts that only exist for development (a compose profile, a seed or bench job) stay behind "Show dev tools".
+- It never reads or stores passwords, keys or env values.
+- With fewer than two parts it opens on Modules and says why.
+
+To rename, hide or add a part, put this in `.archmap.yml`. Added parts are marked "added by you".
+
+```yaml
+system:
+  rename: { db: Orders DB }
+  hide: [seed]
+  add:
+    - { name: Stripe, kind: external, tech: Stripe API }
+  links:
+    - { from: api, to: Stripe, label: HTTP }
+```
 
 ## Languages
 

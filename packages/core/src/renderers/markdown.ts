@@ -6,7 +6,9 @@ import {
   renderDataFlow,
   renderErDiagram,
   renderSystemArchitecture,
+  renderSystemDesign,
 } from './mermaid.js'
+import { systemGap } from './system.js'
 
 const MAX_FLOWS = 10
 const MAX_TABLE_ROUTES = 100
@@ -42,6 +44,12 @@ export function renderMarkdown(graph: AnalysisGraph, version: string, ai?: AiSum
     `- Routes: ${stats.routeCount}`,
     `- Models: ${stats.modelCount}`,
     `- Dependencies: ${dependencyStat(graph)}`,
+  )
+
+  const design = renderSystemDesign(graph)
+  section(
+    'System design',
+    ...(design ? [...fenced(design), '', ...systemLines(graph)] : [systemGap(graph) ?? '']),
   )
 
   const architecture = renderSystemArchitecture(graph)
@@ -165,6 +173,28 @@ function keyFiles(graph: AnalysisGraph): string[] {
   if (lines.length === 0) return ['No key files detected.']
   lines.pop()
   return lines
+}
+
+function systemLines(graph: AnalysisGraph): string[] {
+  const { parts, links } = graph.system
+  const idToName = new Map(parts.map((part) => [part.id, part.name]))
+  const proof = (item: { evidence: Array<{ file: string; line: number }> }) =>
+    item.evidence[0] ? ` Proof: \`${item.evidence[0].file}:${item.evidence[0].line}\`.` : ''
+  return [
+    '### Parts',
+    '',
+    ...parts.map(
+      (part) =>
+        `- **${part.name}**: ${part.kind}${part.tech ? `, ${part.tech}` : ''}${part.addedByYou ? ' (added by you)' : ''}.${proof(part)}`,
+    ),
+    '',
+    '### Arrows',
+    '',
+    ...links.map(
+      (link) =>
+        `- ${idToName.get(link.from)} to ${idToName.get(link.to)}: ${link.label}, ${link.certainty === 'found' ? 'found in code or config' : `likely (${link.reason ?? 'no proof'})`}.${proof(link)}`,
+    ),
+  ]
 }
 
 function cell(text: string): string {

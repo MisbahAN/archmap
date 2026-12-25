@@ -10,6 +10,7 @@ import {
   extractProjectName,
   extractRawImports,
   extractRoutes,
+  extractSystem,
   extractTypeormModels,
   linkReferences,
 } from '../extractors/index.js'
@@ -168,6 +169,9 @@ export async function buildGraph(root: string): Promise<AnalysisGraph> {
   graph.entryPoints = entryPoints.sort(byId)
   graph.dependencies = dependencies
   graph.unreadManifests = unreadManifests
+  const { system, warnings: systemWarnings } = await extractSystem(absoluteRoot, graph)
+  graph.system = system
+  warnings.push(...systemWarnings)
   graph.warnings = warnings.sort((a, b) =>
     `${a.file}${a.message}`.localeCompare(`${b.file}${b.message}`),
   )

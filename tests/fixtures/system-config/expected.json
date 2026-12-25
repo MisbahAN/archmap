@@ -1,0 +1,184 @@
+{
+  "classes": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "express",
+      "version": "^4.0.0"
+    },
+    {
+      "dev": false,
+      "name": "pg",
+      "version": "^8.0.0"
+    }
+  ],
+  "entryPoints": [
+    {
+      "fileId": "api/server.js",
+      "id": "http-route:api/server.js#GET /orders",
+      "kind": "http-route",
+      "label": "GET /orders"
+    }
+  ],
+  "files": [
+    {
+      "id": "api/server.js",
+      "language": "javascript",
+      "lines": 4,
+      "moduleId": "api",
+      "path": "api/server.js",
+      "role": "route"
+    },
+    {
+      "id": "jobs/run.js",
+      "language": "javascript",
+      "lines": 1,
+      "moduleId": "jobs",
+      "path": "jobs/run.js",
+      "role": "other"
+    }
+  ],
+  "functions": [],
+  "imports": [],
+  "models": [],
+  "modules": [
+    {
+      "fileCount": 1,
+      "id": "api",
+      "lines": 4,
+      "path": "api"
+    },
+    {
+      "fileCount": 1,
+      "id": "jobs",
+      "lines": 1,
+      "path": "jobs"
+    }
+  ],
+  "project": {
+    "analyzedAt": "<time>",
+    "name": "system-config",
+    "root": "<root>"
+  },
+  "routes": [
+    {
+      "fileId": "api/server.js",
+      "framework": "express",
+      "handler": "inline",
+      "id": "api/server.js#GET /orders",
+      "method": "GET",
+      "path": "/orders"
+    }
+  ],
+  "stats": {
+    "dependencyCount": 2,
+    "fileCount": 2,
+    "lineCount": 5,
+    "modelCount": 0,
+    "moduleCount": 2,
+    "routeCount": 1
+  },
+  "system": {
+    "links": [
+      {
+        "certainty": "likely",
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 8,
+            "note": "listed in depends_on"
+          }
+        ],
+        "from": "api",
+        "label": "starts after",
+        "reason": "docker-compose depends_on only shows start order",
+        "to": "cache"
+      },
+      {
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": "api/server.js",
+            "line": 2,
+            "note": "uses PostgreSQL"
+          }
+        ],
+        "from": "api",
+        "label": "SQL",
+        "to": "orders-db"
+      },
+      {
+        "addedByYou": true,
+        "certainty": "found",
+        "evidence": [
+          {
+            "file": ".archmap.yml",
+            "line": 11,
+            "note": "added in .archmap.yml"
+          }
+        ],
+        "from": "api",
+        "label": "HTTP",
+        "to": "stripe"
+      }
+    ],
+    "parts": [
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 11,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "orders-db",
+        "kind": "database",
+        "name": "Orders DB",
+        "tech": "PostgreSQL"
+      },
+      {
+        "addedByYou": true,
+        "evidence": [
+          {
+            "file": ".archmap.yml",
+            "line": 7,
+            "note": "added in .archmap.yml"
+          }
+        ],
+        "id": "stripe",
+        "kind": "external",
+        "name": "Stripe",
+        "tech": "Stripe API"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 2,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "api",
+        "kind": "service",
+        "name": "api",
+        "tech": "Node.js / Express"
+      },
+      {
+        "evidence": [
+          {
+            "file": "docker-compose.yml",
+            "line": 13,
+            "note": "docker-compose service"
+          }
+        ],
+        "id": "cache",
+        "kind": "cache",
+        "name": "cache",
+        "tech": "Redis"
+      }
+    ]
+  },
+  "unreadManifests": [],
+  "version": "0.1.0",
+  "warnings": []
+}

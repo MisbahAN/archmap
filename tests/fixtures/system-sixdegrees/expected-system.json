@@ -1,0 +1,117 @@
+{
+  "parts": [
+    {
+      "name": "Browser",
+      "kind": "client",
+      "tech": "React, on Vercel"
+    },
+    {
+      "name": "Wikidata",
+      "kind": "external",
+      "tech": "SPARQL API"
+    },
+    {
+      "name": "Wikimedia Commons",
+      "kind": "external",
+      "tech": "MediaWiki API"
+    },
+    {
+      "name": "bench",
+      "kind": "worker",
+      "tech": "Go",
+      "dev": true
+    },
+    {
+      "name": "build",
+      "kind": "worker",
+      "tech": "Go"
+    },
+    {
+      "name": "graph.jsonl.gz",
+      "kind": "storage"
+    },
+    {
+      "name": "six-degrees-api",
+      "kind": "service",
+      "tech": "Go, on Render"
+    }
+  ],
+  "links": [
+    {
+      "from": "Browser",
+      "to": "six-degrees-api",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "web/src/api.ts:8"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "six-degrees-api",
+      "label": "WebSocket",
+      "certainty": "found",
+      "proof": [
+        "web/src/api.ts:11"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "Wikidata",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "web/src/labels.ts:1"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "Wikimedia Commons",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "web/src/portraits.ts:1"
+      ]
+    },
+    {
+      "from": "build",
+      "to": "Wikidata",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "internal/wikidata/client.go:5"
+      ]
+    },
+    {
+      "from": "build",
+      "to": "graph.jsonl.gz",
+      "label": "writes",
+      "certainty": "found",
+      "proof": [
+        "cmd/build/main.go:13",
+        "cmd/build/main.go:11"
+      ]
+    },
+    {
+      "from": "graph.jsonl.gz",
+      "to": "six-degrees-api",
+      "label": "reads",
+      "certainty": "found",
+      "proof": [
+        "cmd/server/main.go:13",
+        "cmd/server/main.go:12"
+      ]
+    },
+    {
+      "from": "graph.jsonl.gz",
+      "to": "bench",
+      "label": "reads",
+      "certainty": "found",
+      "proof": [
+        "cmd/bench/main.go:12",
+        "cmd/bench/main.go:11"
+      ],
+      "dev": true
+    }
+  ]
+}

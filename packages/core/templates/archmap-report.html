@@ -7,7 +7,7 @@
 <style>{{STYLES}}</style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arrow-on" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>
 
 <header class="top">
   <div class="wrap top-row">
@@ -24,14 +24,30 @@
   {{AI_CALLOUT}}
 
   <div class="tabs" role="tablist" aria-label="Report sections">
-    <button class="tab" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="true" type="button">Architecture</button>
+    <button class="tab" role="tab" id="tab-sys" aria-controls="panel-sys" aria-selected="true" type="button">System design</button>
+    <button class="tab" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="false" tabindex="-1" type="button">Modules</button>
     <button class="tab" role="tab" id="tab-flow" aria-controls="panel-flow" aria-selected="false" tabindex="-1" type="button">Imports</button>
     <button class="tab" role="tab" id="tab-schema" aria-controls="panel-schema" aria-selected="false" tabindex="-1" type="button">Schema</button>
     <button class="tab" role="tab" id="tab-api" aria-controls="panel-api" aria-selected="false" tabindex="-1" type="button">API</button>
     <button class="tab" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1" type="button">Details</button>
   </div>
 
-  <section class="panel" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch">
+  <section class="panel" id="panel-sys" role="tabpanel" aria-labelledby="tab-sys">
+    {{SYS_EMPTY}}
+    <div{{SYS_HIDDEN}}>
+      <p class="hint">Solid arrow: found in code or config that connects the two. Dashed arrow: likely, and the reason is shown. Click a box or an arrow to see the file and line that prove it.</p>
+      <div class="toolbar"{{SYS_DEV}}>
+        <label class="check"><input id="show-dev" type="checkbox"> Show dev tools</label>
+      </div>
+      <div class="arch-grid">
+        <div class="canvas" id="sys-canvas">{{SYS_VIEWS}}</div>
+        <aside class="side" id="sys-side" aria-live="polite" hidden></aside>
+      </div>
+      <p class="hint" id="sys-hint" hidden>The diagram is wider than the screen. Scroll sideways to see the rest.</p>
+    </div>
+  </section>
+
+  <section class="panel" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch" hidden>
     {{ARCH_EMPTY}}
     <div{{ARCH_HIDDEN}}>
       <div class="toolbar">

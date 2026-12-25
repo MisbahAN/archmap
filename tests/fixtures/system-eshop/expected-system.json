@@ -1,0 +1,64 @@
+{
+  "parts": [
+    {
+      "name": "Browser",
+      "kind": "client",
+      "tech": "Blazor"
+    },
+    {
+      "name": "eshoppublicapi",
+      "kind": "service",
+      "tech": ".NET / ASP.NET"
+    },
+    {
+      "name": "eshopwebmvc",
+      "kind": "web",
+      "tech": ".NET / ASP.NET"
+    },
+    {
+      "name": "sqlserver",
+      "kind": "database",
+      "tech": "SQL Server"
+    }
+  ],
+  "links": [
+    {
+      "from": "Browser",
+      "to": "eshopwebmvc",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "src/Web/Views/Index.cshtml:1"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "eshoppublicapi",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "src/BlazorAdmin/Services/CatalogItemService.cs:3"
+      ]
+    },
+    {
+      "from": "eshoppublicapi",
+      "to": "sqlserver",
+      "label": "SQL",
+      "certainty": "found",
+      "proof": [
+        "src/PublicApi/Program.cs:4",
+        "src/Infrastructure/Dependencies.cs:10"
+      ]
+    },
+    {
+      "from": "eshopwebmvc",
+      "to": "sqlserver",
+      "label": "SQL",
+      "certainty": "found",
+      "proof": [
+        "src/Web/Program.cs:5",
+        "src/Infrastructure/Dependencies.cs:10"
+      ]
+    }
+  ]
+}

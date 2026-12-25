@@ -1,0 +1,115 @@
+{
+  "parts": [
+    {
+      "name": "Browser",
+      "kind": "client"
+    },
+    {
+      "name": "db",
+      "kind": "database",
+      "tech": "PostgreSQL"
+    },
+    {
+      "name": "redis",
+      "kind": "queue",
+      "tech": "Redis"
+    },
+    {
+      "name": "result",
+      "kind": "web",
+      "tech": "Node.js / Express"
+    },
+    {
+      "name": "seed",
+      "kind": "worker",
+      "dev": true
+    },
+    {
+      "name": "vote",
+      "kind": "web",
+      "tech": "Python / Flask"
+    },
+    {
+      "name": "worker",
+      "kind": "worker",
+      "tech": ".NET"
+    }
+  ],
+  "links": [
+    {
+      "from": "Browser",
+      "to": "vote",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "vote/templates/index.html:1"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "result",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "result/views/index.html:1"
+      ]
+    },
+    {
+      "from": "Browser",
+      "to": "result",
+      "label": "WebSocket",
+      "certainty": "found",
+      "proof": [
+        "result/server.js:3"
+      ]
+    },
+    {
+      "from": "vote",
+      "to": "redis",
+      "label": "publish",
+      "certainty": "found",
+      "proof": [
+        "vote/app.py:14",
+        "vote/app.py:2"
+      ]
+    },
+    {
+      "from": "redis",
+      "to": "worker",
+      "label": "consume",
+      "certainty": "found",
+      "proof": [
+        "worker/Program.cs:13",
+        "worker/Program.cs:2"
+      ]
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "SQL",
+      "certainty": "found",
+      "proof": [
+        "worker/Program.cs:1"
+      ]
+    },
+    {
+      "from": "result",
+      "to": "db",
+      "label": "SQL",
+      "certainty": "found",
+      "proof": [
+        "result/server.js:2"
+      ]
+    },
+    {
+      "from": "seed",
+      "to": "vote",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "seed-data/generate-votes.sh:2"
+      ],
+      "dev": true
+    }
+  ]
+}

@@ -7,6 +7,6 @@ export default defineConfig({
   dts: false,
   shims: true,
   external: ['vscode'],
-  noExternal: ['@archmap/core', 'web-tree-sitter', 'globby', 'elkjs'],
+  noExternal: ['@archmap/core', 'web-tree-sitter', 'globby', 'elkjs', 'yaml'],
   clean: true,
 })

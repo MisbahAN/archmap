@@ -1,0 +1,13 @@
+system:
+  rename:
+    db: Orders DB
+  hide:
+    - jobs
+  add:
+    - name: Stripe
+      kind: external
+      tech: Stripe API
+  links:
+    - from: api
+      to: Stripe
+      label: HTTP

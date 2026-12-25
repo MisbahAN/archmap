@@ -134,6 +134,53 @@ export interface Warning {
   message: string
 }
 
+export type SystemKind =
+  | 'client'
+  | 'web'
+  | 'service'
+  | 'worker'
+  | 'database'
+  | 'cache'
+  | 'queue'
+  | 'storage'
+  | 'external'
+
+/** The file and line that prove a part or an arrow. `note` is our own words, never the source text. */
+export interface SystemEvidence {
+  file: string
+  line: number
+  note: string
+}
+
+export interface SystemPart {
+  id: string
+  name: string
+  kind: SystemKind
+  tech?: string
+  evidence: SystemEvidence[]
+  addedByYou?: boolean
+  /** Only there for development (a compose profile, a seed or load-test job); hidden until "Show dev tools". */
+  dev?: boolean
+}
+
+export interface SystemLink {
+  from: string
+  to: string
+  /** How the two talk: HTTP, WebSocket, SQL, publish, consume, writes, reads, starts after. */
+  label: string
+  /** `found` is backed by code or config that connects the two; `likely` comes with a reason. */
+  certainty: 'found' | 'likely'
+  reason?: string
+  evidence: SystemEvidence[]
+  addedByYou?: boolean
+  dev?: boolean
+}
+
+export interface SystemDesign {
+  parts: SystemPart[]
+  links: SystemLink[]
+}
+
 export interface AnalysisGraph {
   version: '0.1.0'
   project: { name: string; root: string; analyzedAt: string }
@@ -157,4 +204,5 @@ export interface AnalysisGraph {
   /** Package files archmap found but cannot read yet, so zero dependencies there means unknown. */
   unreadManifests: string[]
   warnings: Warning[]
+  system: SystemDesign
 }

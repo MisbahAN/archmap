@@ -312,6 +312,10 @@
     "moduleCount": 3,
     "routeCount": 5
   },
+  "system": {
+    "links": [],
+    "parts": []
+  },
   "unreadManifests": [],
   "version": "0.1.0",
   "warnings": []

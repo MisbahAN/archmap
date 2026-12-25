@@ -1,0 +1,33 @@
+services:
+  vote:
+    build: ./vote
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      - "8080:80"
+  result:
+    build: ./result
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8081:80"
+  worker:
+    build:
+      context: ./worker
+    depends_on:
+      - redis
+      - db
+  redis:
+    image: redis:alpine
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: "postgres"
+      POSTGRES_PASSWORD: "pg-secret-value-123"
+  seed:
+    build: ./seed-data
+    profiles: ["seed"]
+    depends_on:
+      - vote

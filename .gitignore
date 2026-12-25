@@ -113,3 +113,7 @@ packages/vscode/wasm/
 packages/vscode/templates/
 packages/vscode/LICENSE
 packages/vscode/*.vsix
+
+# Fixture projects are real source, whatever the rules above say.
+!tests/fixtures/**/build/
+!tests/fixtures/**/*.js
