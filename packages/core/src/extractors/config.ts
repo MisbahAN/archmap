@@ -6,6 +6,21 @@ import { IGNORED } from '../walker.js'
 
 type PackageJson = Record<string, unknown>
 
+// Package files of other ecosystems. archmap lists them as "not read" instead of reporting zero dependencies.
+const UNREAD_MANIFESTS = [
+  'pyproject.toml',
+  'requirements.txt',
+  'setup.py',
+  'Pipfile',
+  'Cargo.toml',
+  'Gemfile',
+  'pom.xml',
+  'build.gradle',
+  'build.gradle.kts',
+  'vcpkg.json',
+  'conanfile.txt',
+]
+
 const PROD_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies']
 
 async function readPackageJson(
@@ -60,12 +75,26 @@ function goModRequires(text: string): Array<[string, string]> {
   return requires
 }
 
-/** Reads every package.json and go.mod outside ignored folders. Prod wins over dev; the first file in path order wins a version. */
-export async function extractDependencies(
-  root: string,
-): Promise<{ dependencies: DependencySpec[]; warnings: Warning[] }> {
+/** .NET: `<PackageVersion>` in Directory.Packages.props and `<PackageReference>` in project files. */
+function dotnetPackages(text: string): Array<[string, string]> {
+  const packages: Array<[string, string]> = []
+  for (const tag of text.matchAll(/<Package(?:Version|Reference)\b([^>]*)>/g)) {
+    const attributes = tag[1] ?? ''
+    const name = /\b(?:Include|Update)="([^"]+)"/.exec(attributes)?.[1]
+    const version = /\bVersion="([^"]*)"/.exec(attributes)?.[1] ?? ''
+    if (name) packages.push([name, version])
+  }
+  return packages
+}
+
+/** Reads every package.json, go.mod, .csproj and Directory.Packages.props outside ignored folders. Prod wins over dev; the first file in path order wins a version. */
+export async function extractDependencies(root: string): Promise<{
+  dependencies: DependencySpec[]
+  unreadManifests: string[]
+  warnings: Warning[]
+}> {
   const manifests = (
-    await globby(['**/package.json', '**/go.mod'], {
+    await globby(['**/package.json', '**/go.mod', '**/*.csproj', '**/Directory.Packages.props'], {
       cwd: root,
       gitignore: true,
       ignore: IGNORED,
@@ -79,6 +108,14 @@ export async function extractDependencies(
     if (!known || (known.dev && !dev)) nameToSpec.set(name, { name, version, dev })
   }
   for (const file of manifests) {
+    if (file.endsWith('.csproj') || file.endsWith('.props')) {
+      const text = await readFile(path.join(root, file), 'utf8').catch(() => '')
+      for (const [name, version] of dotnetPackages(text)) {
+        // A project file without a version takes it from Directory.Packages.props.
+        if (version || !nameToSpec.has(name)) add(name, version, false)
+      }
+      continue
+    }
     if (file.endsWith('go.mod')) {
       const text = await readFile(path.join(root, file), 'utf8').catch(() => '')
       for (const [name, version] of goModRequires(text)) add(name, version, false)
@@ -92,7 +129,13 @@ export async function extractDependencies(
       for (const [name, version] of versionsOf(json, field)) add(name, version, false)
   }
   const dependencies = [...nameToSpec.values()].sort((a, b) => (a.name < b.name ? -1 : 1))
-  return { dependencies, warnings }
+  const unreadManifests = (
+    await globby(
+      UNREAD_MANIFESTS.map((name) => `**/${name}`),
+      { cwd: root, gitignore: true, ignore: IGNORED },
+    )
+  ).sort()
+  return { dependencies, unreadManifests, warnings }
 }
 
 export async function extractProjectName(root: string): Promise<string> {

@@ -491,6 +491,9 @@
     "moduleCount": 2,
     "routeCount": 7
   },
+  "unreadManifests": [
+    "requirements.txt"
+  ],
   "version": "0.1.0",
   "warnings": []
 }

@@ -1,5 +1,6 @@
 import path from 'node:path'
 import type { AnalysisGraph, EntryPoint, RouteNode } from '../graph/types.js'
+import { fieldLabels } from './fields.js'
 
 export interface Diagram {
   source: string
@@ -195,17 +196,18 @@ export function renderErDiagram(graph: AnalysisGraph): Diagram | null {
 
   for (const model of graph.models) {
     lines.push(`  ${identifier(model.name)} {`)
-    for (const field of model.fields) {
-      const keys = [
-        field.primaryKey && 'PK',
-        field.references && !field.type.endsWith('[]') && 'FK',
-        field.unique && 'UK',
-      ].filter(Boolean)
-      const comment = field.optional ? ' "nullable"' : ''
+    const labels = fieldLabels(model)
+    model.fields.forEach((field, index) => {
+      const own = labels[index] ?? []
+      const keys = own.filter((label) => label !== 'relation')
+      const notes = [field.optional && 'nullable', own.includes('relation') && 'relation'].filter(
+        Boolean,
+      )
+      const comment = notes.length ? ` "${notes.join(', ')}"` : ''
       lines.push(
         `    ${identifier(field.type)} ${identifier(field.name)}${keys.length ? ` ${keys.join(', ')}` : ''}${comment}`,
       )
-    }
+    })
     lines.push('  }')
   }
 

@@ -6,6 +6,7 @@ import type { AnalysisGraph, Language, Orm, RouteFramework } from '../graph/type
 import { importTree } from './flow.js'
 import { renderJson } from './json.js'
 import { layoutArchitecture, layoutSchema } from './layout.js'
+import { dependencyStat } from './markdown.js'
 import { renderErDiagram, renderSystemArchitecture, resourceOf } from './mermaid.js'
 
 // Core and the CLI bundle both keep `templates/` one level above their `dist/`.
@@ -99,7 +100,9 @@ export async function renderHtml(
     plural(stats.moduleCount, 'module'),
     plural(stats.routeCount, 'route'),
     plural(stats.modelCount, 'model'),
-    plural(stats.dependencyCount, 'dependency', 'dependencies'),
+    graph.unreadManifests.length
+      ? `dependencies: ${dependencyStat(graph)}`
+      : plural(stats.dependencyCount, 'dependency', 'dependencies'),
     languages.join(', '),
   ]
     .filter(Boolean)

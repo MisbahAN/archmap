@@ -1,5 +1,6 @@
 import dagre from '@dagrejs/dagre'
-import type { AnalysisGraph, ModelNode } from '../graph/types.js'
+import type { AnalysisGraph } from '../graph/types.js'
+import { fieldLabels } from './fields.js'
 import { groupModules } from './mermaid.js'
 
 // Layout happens here so the browser only draws what it is given. dagre gives the same output for the same input order, and every list below is sorted first.
@@ -299,16 +300,6 @@ const MAX_FIELD_ROWS = 14
 const ROW_HEIGHT = 22
 const HEAD_HEIGHT = 34
 
-function badgeOf(field: ModelNode['fields'][number]): string {
-  return [
-    field.primaryKey && 'PK',
-    field.references && !field.type.endsWith('[]') && 'FK',
-    field.unique && 'UK',
-  ]
-    .filter(Boolean)
-    .join(' ')
-}
-
 export function layoutSchema(graph: AnalysisGraph): string | null {
   if (graph.models.length === 0) return null
   const models = [...graph.models].sort((a, b) => byText(a.id, b.id))
@@ -319,8 +310,9 @@ export function layoutSchema(graph: AnalysisGraph): string | null {
   const idToSize = new Map<string, { w: number; h: number; shown: number }>()
   for (const model of models) {
     const shown = Math.min(model.fields.length, MAX_FIELD_ROWS)
-    const rowChars = model.fields.slice(0, shown).map((field) => {
-      const badge = badgeOf(field)
+    const labels = fieldLabels(model)
+    const rowChars = model.fields.slice(0, shown).map((field, index) => {
+      const badge = (labels[index] ?? []).join(' ')
       return field.name.length + field.type.length + (badge ? badge.length + 1 : 0) + 4
     })
     const w = Math.max(
@@ -356,9 +348,10 @@ export function layoutSchema(graph: AnalysisGraph): string | null {
     const node = g.node(model.id)
     const size = idToSize.get(model.id)
     if (!node || !size) continue
+    const labels = fieldLabels(model)
     const rows = model.fields.slice(0, size.shown).map((field, index) => {
       const y = HEAD_HEIGHT + index * ROW_HEIGHT + 16
-      const badge = badgeOf(field)
+      const badge = (labels[index] ?? []).join(' ')
       const type = `${esc(field.type)}${field.optional && !field.type.endsWith('?') ? '?' : ''}${badge ? ` <tspan class="key">${badge}</tspan>` : ''}`
       return `<text class="field" x="14" y="${y}">${esc(field.name)}</text><text class="type" x="${size.w - 14}" y="${y}" text-anchor="end">${type}</text>`
     })
