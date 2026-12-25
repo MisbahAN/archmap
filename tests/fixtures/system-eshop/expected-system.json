@@ -1,0 +1,37 @@
+{
+  "parts": [
+    {
+      "name": "eshoppublicapi",
+      "kind": "service",
+      "tech": ".NET / ASP.NET"
+    },
+    {
+      "name": "eshopwebmvc",
+      "kind": "web",
+      "tech": ".NET / ASP.NET"
+    },
+    {
+      "name": "sqlserver",
+      "kind": "database",
+      "tech": "SQL Server"
+    }
+  ],
+  "links": [
+    {
+      "from": "eshoppublicapi",
+      "to": "sqlserver",
+      "label": "SQL",
+      "certainty": "found",
+      "file": "src/Infrastructure/Dependencies.cs",
+      "line": 10
+    },
+    {
+      "from": "eshopwebmvc",
+      "to": "sqlserver",
+      "label": "SQL",
+      "certainty": "found",
+      "file": "src/Infrastructure/Dependencies.cs",
+      "line": 10
+    }
+  ]
+}

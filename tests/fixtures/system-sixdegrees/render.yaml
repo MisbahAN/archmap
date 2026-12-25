@@ -1,0 +1,7 @@
+services:
+  - type: web
+    name: six-degrees-api
+    runtime: docker
+    envVars:
+      - key: ALLOW_ORIGIN
+        sync: false

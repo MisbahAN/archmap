@@ -1,0 +1,53 @@
+{
+  "parts": [
+    {
+      "name": "api",
+      "kind": "service",
+      "tech": "Node.js / Express"
+    },
+    {
+      "name": "cache",
+      "kind": "cache",
+      "tech": "Redis"
+    },
+    {
+      "name": "Orders DB",
+      "kind": "database",
+      "tech": "PostgreSQL"
+    },
+    {
+      "name": "Stripe",
+      "kind": "external",
+      "tech": "Stripe API",
+      "addedByYou": true
+    }
+  ],
+  "links": [
+    {
+      "from": "api",
+      "to": "cache",
+      "label": "depends_on",
+      "certainty": "likely",
+      "file": "docker-compose.yml",
+      "line": 8,
+      "reason": "docker-compose depends_on only shows start order"
+    },
+    {
+      "from": "api",
+      "to": "Orders DB",
+      "label": "SQL",
+      "certainty": "found",
+      "file": "api/server.js",
+      "line": 2
+    },
+    {
+      "from": "api",
+      "to": "Stripe",
+      "label": "HTTP",
+      "certainty": "found",
+      "file": ".archmap.yml",
+      "line": 11,
+      "addedByYou": true
+    }
+  ]
+}

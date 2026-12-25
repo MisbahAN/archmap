@@ -1,0 +1,75 @@
+{
+  "parts": [
+    {
+      "name": "db",
+      "kind": "database",
+      "tech": "PostgreSQL"
+    },
+    {
+      "name": "redis",
+      "kind": "queue",
+      "tech": "Redis"
+    },
+    {
+      "name": "result",
+      "kind": "web",
+      "tech": "Node.js / Express"
+    },
+    {
+      "name": "seed",
+      "kind": "worker"
+    },
+    {
+      "name": "vote",
+      "kind": "web",
+      "tech": "Python / Flask"
+    },
+    {
+      "name": "worker",
+      "kind": "worker",
+      "tech": ".NET"
+    }
+  ],
+  "links": [
+    {
+      "from": "result",
+      "to": "db",
+      "label": "SQL",
+      "certainty": "found",
+      "file": "result/server.js",
+      "line": 2
+    },
+    {
+      "from": "seed",
+      "to": "vote",
+      "label": "HTTP",
+      "certainty": "found",
+      "file": "seed-data/generate-votes.sh",
+      "line": 2
+    },
+    {
+      "from": "vote",
+      "to": "redis",
+      "label": "publish",
+      "certainty": "found",
+      "file": "vote/app.py",
+      "line": 14
+    },
+    {
+      "from": "worker",
+      "to": "db",
+      "label": "SQL",
+      "certainty": "found",
+      "file": "worker/Program.cs",
+      "line": 1
+    },
+    {
+      "from": "worker",
+      "to": "redis",
+      "label": "consume",
+      "certainty": "found",
+      "file": "worker/Program.cs",
+      "line": 13
+    }
+  ]
+}

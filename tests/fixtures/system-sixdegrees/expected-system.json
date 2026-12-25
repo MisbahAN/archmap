@@ -1,0 +1,50 @@
+{
+  "parts": [
+    {
+      "name": "Browser",
+      "kind": "client",
+      "tech": "React"
+    },
+    {
+      "name": "build",
+      "kind": "worker",
+      "tech": "Go"
+    },
+    {
+      "name": "six-degrees-api",
+      "kind": "service",
+      "tech": "Go"
+    },
+    {
+      "name": "Wikidata",
+      "kind": "external",
+      "tech": "SPARQL API"
+    }
+  ],
+  "links": [
+    {
+      "from": "Browser",
+      "to": "six-degrees-api",
+      "label": "HTTP",
+      "certainty": "found",
+      "file": "web/src/api.ts",
+      "line": 8
+    },
+    {
+      "from": "Browser",
+      "to": "six-degrees-api",
+      "label": "WebSocket",
+      "certainty": "found",
+      "file": "web/src/api.ts",
+      "line": 11
+    },
+    {
+      "from": "build",
+      "to": "Wikidata",
+      "label": "HTTP",
+      "certainty": "found",
+      "file": "internal/wikidata/client.go",
+      "line": 5
+    }
+  ]
+}
