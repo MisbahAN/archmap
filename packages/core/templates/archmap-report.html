@@ -1,275 +1,114 @@
 <!doctype html>
 <html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>archmap · {{PROJECT_NAME}}</title>
 <style>{{STYLES}}</style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="9" markerHeight="9" orient="auto"><path d="M0 0L10 5L0 10z"/></marker></defs></svg>
 
-<!-- ── TOP BAR ─────────────────────────────────────────────── -->
-<header class="topbar">
-  <div class="topbar-inner">
-    <div class="brand">
-      <span class="name">archmap<span class="dot">.</span></span>
-      <span class="version">v{{VERSION}}</span>
-      <span class="sep">·</span>
-      <span class="project">{{PROJECT_NAME}}</span>
-    </div>
-
-    <div class="meta">
-      <span><b style="color:var(--fg-2)">{{FILES_COUNT}}</b> files</span>
-      <span class="sep">·</span>
-      <span><b style="color:var(--fg-2)">{{LOC_COUNT}}</b> loc</span>
-      <span class="sep">·</span>
-      <span>analyzed {{ANALYSIS_TIME}}</span>
-    </div>
-
-    <div class="actions">
-      <button class="npx" id="npx-snippet" data-copy="{{INSTALL_COMMAND}}" title="Copy the command to run archmap">
-        <span class="prompt">$</span><span>{{INSTALL_COMMAND}}</span>
-      </button>
-      <button class="btn" id="export-json" title="Download analysis as JSON">
-        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-        Export JSON
-      </button>
-      <button class="icon-btn" id="theme-toggle" aria-label="Toggle theme">
-        <svg class="icon" data-icon="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-        <svg class="icon" data-icon="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-      </button>
-    </div>
+<header class="top">
+  <div class="wrap top-row">
+    <span class="brand">archmap <span class="muted">v{{VERSION}}</span></span>
+    <h1 class="project" title="{{PROJECT_NAME}}">{{PROJECT_NAME}}</h1>
+    <span class="grow"></span>
+    <button class="btn" id="export-json" type="button">Export JSON</button>
+    <button class="btn" id="theme" type="button" aria-label="Switch to dark theme">Dark</button>
   </div>
 </header>
 
-<main class="shell">
+<main class="wrap">
+  <p class="summary">{{SUMMARY}}<span class="muted"> · analyzed {{ANALYSIS_TIME}}</span></p>
+  {{AI_CALLOUT}}
 
-  <!-- ── STATS ROW ──────────────────────────────────────────── -->
-  <div class="stats">
-    <div class="stat"><div class="n">{{FILES_COUNT}}</div><div class="label">files</div></div>
-    <div class="stat"><div class="n">{{MODULES_COUNT}}</div><div class="label">modules</div></div>
-    <div class="stat"><div class="n">{{ROUTES_COUNT}}</div><div class="label">routes</div></div>
-    <div class="stat"><div class="n">{{MODELS_COUNT}}</div><div class="label">models</div></div>
-    <div class="stat"><div class="n">{{DEPS_COUNT}}</div><div class="label">deps</div></div>
+  <div class="tabs" role="tablist" aria-label="Report sections">
+    <button class="tab" role="tab" id="tab-arch" aria-controls="panel-arch" aria-selected="true" type="button">Architecture</button>
+    <button class="tab" role="tab" id="tab-flow" aria-controls="panel-flow" aria-selected="false" tabindex="-1" type="button">Data flow</button>
+    <button class="tab" role="tab" id="tab-schema" aria-controls="panel-schema" aria-selected="false" tabindex="-1" type="button">Schema</button>
+    <button class="tab" role="tab" id="tab-api" aria-controls="panel-api" aria-selected="false" tabindex="-1" type="button">API</button>
+    <button class="tab" role="tab" id="tab-details" aria-controls="panel-details" aria-selected="false" tabindex="-1" type="button">Details</button>
   </div>
-</main>
 
-<!-- ── TABS ─────────────────────────────────────────────────── -->
-<nav class="tabs">
-  <div class="tabs-inner">
-    <button class="tab active" data-tab="arch">System architecture</button>
-    <button class="tab" data-tab="flow">Data flow</button>
-    <button class="tab" data-tab="schema">Schema<span class="count">ERD</span></button>
-    <button class="tab" data-tab="api">API surface <span class="count">{{ROUTES_COUNT}}</span></button>
-    <button class="tab" data-tab="details">Details</button>
-  </div>
-</nav>
-
-<main class="shell">
-
-  <!-- ── ARCHITECTURE ──────────────────────────────────────── -->
-  <section class="panel active" data-panel="arch">
-    {{HEAD_ARCH}}
-
-    <div class="diagram">
-      <div class="diagram-head">
-        <div class="title">
-          <span>architecture.mmd</span>
-          <span class="tag">flowchart</span>
-        </div>
-        <div class="actions-right">
-          <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
-          <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
-          <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
-          <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-          <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-        </div>
+  <section class="panel" id="panel-arch" role="tabpanel" aria-labelledby="tab-arch">
+    {{ARCH_EMPTY}}
+    <div{{ARCH_HIDDEN}}>
+      <div class="toolbar">
+        <label class="field"><span class="sr">Search modules</span><input id="arch-search" type="search" placeholder="Search modules (press /)" autocomplete="off"></label>
+        <label class="check"{{HAS_TESTS}}><input id="show-tests" type="checkbox"> Show tests</label>
+        <span class="grow"></span>
+        <button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <output id="zoom-level" aria-live="polite">100%</output>
+        <button class="btn" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button class="btn" id="copy-arch" type="button">Copy Mermaid</button>
       </div>
-      <div class="diagram-body" id="diagram-arch">{{EMPTY_ARCH}}</div>
-    </div>
-  </section>
-
-  <!-- ── DATA FLOW ─────────────────────────────────────────── -->
-  <section class="panel" data-panel="flow">
-    <div class="section-head">
-      <div>
-        <div class="kicker">Data flow</div>
-        <h2 id="flow-summary-title">Data flow</h2>
-        <p id="flow-summary-text"></p>
-      </div>
-      <div class="meta-list" id="flow-meta"></div>
-    </div>
-
-    <div id="flow-wrap">
-      <div class="flow-toolbar">
-        <label for="flow-select">Data flow for</label>
-        <select class="select" id="flow-select" aria-label="Choose a data flow"></select>
-      </div>
-
-      <div class="diagram">
-        <div class="diagram-head">
-          <div class="title">
-            <span>flow.mmd</span>
-            <span class="tag">sequence</span>
-          </div>
-          <div class="actions-right">
-            <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
-            <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
-            <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
-            <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-            <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-          </div>
-        </div>
-        <div class="diagram-body" id="diagram-flow"></div>
-      </div>
-    </div>
-
-    <div id="flow-empty" class="empty-state" style="display:none">
-      <b>No data flows detected yet.</b><br>
-      This usually means archmap couldn't identify clear entry points in this codebase.
-    </div>
-  </section>
-
-  <!-- ── SCHEMA ────────────────────────────────────────────── -->
-  <section class="panel" data-panel="schema">
-    {{HEAD_SCHEMA}}
-
-    <div class="diagram">
-      <div class="diagram-head">
-        <div class="title">
-          <span>schema.mmd</span>
-          <span class="tag">erDiagram</span>
-        </div>
-        <div class="actions-right">
-          <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
-          <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
-          <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
-          <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-          <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-        </div>
-      </div>
-      <div class="diagram-body" id="diagram-schema">{{EMPTY_SCHEMA}}</div>
-      <div class="legend">
-        <span><b>PK</b> primary key</span>
-        <span><b>FK</b> foreign key</span>
-        <span><b>UK</b> unique constraint</span>
-        <span><b>||—o{</b> one-to-many</span>
-        <span><b>}o—||</b> many-to-one</span>
+      <p class="hint">Hover or focus a module to see what it imports and what imports it. Click to pin it. {{ARCH_NOTE}}</p>
+      <div class="arch-grid">
+        <div class="canvas" id="arch-canvas">{{ARCH_VIEWS}}</div>
+        <aside class="side" id="arch-side" aria-live="polite"></aside>
       </div>
     </div>
   </section>
 
-  <!-- ── API SURFACE ──────────────────────────────────────── -->
-  <section class="panel" data-panel="api">
-    {{HEAD_API}}
-
-    <div class="diagram">
-      <div class="diagram-head">
-        <div class="title">
-          <span>api.mmd</span>
-          <span class="tag">flowchart</span>
-        </div>
-        <div class="actions-right">
-          <button class="icon-btn" data-diagram-action="zoom-out" aria-label="Zoom out"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></button>
-          <button class="icon-btn" data-diagram-action="zoom-in" aria-label="Zoom in"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/><line x1="11" y1="8" x2="11" y2="14"/></svg></button>
-          <button class="icon-btn" data-diagram-action="fit" aria-label="Fit"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"/><path d="M15 4h5v5"/><path d="M20 15v5h-5"/><path d="M9 20H4v-5"/></svg></button>
-          <button class="icon-btn" data-diagram-action="reset" aria-label="Reset"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/></svg></button>
-          <button class="icon-btn" data-copy-mermaid aria-label="Copy mermaid source"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>
-        </div>
+  <section class="panel" id="panel-flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
+    {{FLOW_EMPTY}}
+    <div{{FLOW_HIDDEN}}>
+      <div class="toolbar">
+        <label class="field">Starting at <select id="flow-select"></select></label>
       </div>
-      <div class="diagram-body" id="diagram-api">{{EMPTY_API}}</div>
+      <h2 id="flow-title"></h2>
+      <p class="hint" id="flow-text"></p>
+      <ul class="tree" id="flow-tree"></ul>
     </div>
+  </section>
 
-    <div class="toolbar" id="api-toolbar">
-      <div class="search">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-        <input type="text" id="api-search" placeholder="Filter by path or handler…" />
-      </div>
+  <section class="panel" id="panel-schema" role="tabpanel" aria-labelledby="tab-schema" hidden>
+    {{SCHEMA_EMPTY}}
+    <div{{SCHEMA_HIDDEN}}>
+      <div class="toolbar"><span class="grow"></span><button class="btn" id="copy-schema" type="button">Copy Mermaid</button></div>
+      <div class="canvas">{{SCHEMA_SVG}}</div>
     </div>
+  </section>
 
-    <div class="table-wrap">
-      <div class="table-head">
-        <span>Endpoints</span>
-        <span class="count" id="api-count"></span>
+  <section class="panel" id="panel-api" role="tabpanel" aria-labelledby="tab-api" hidden>
+    {{API_EMPTY}}
+    <div{{API_HIDDEN}}>
+      <p class="hint">{{API_SUMMARY}}</p>
+      <div class="toolbar">
+        <label class="field"><span class="sr">Search routes</span><input id="api-search" type="search" placeholder="Search routes" autocomplete="off"></label>
+        <span id="api-methods" class="chips"></span>
+        <span class="grow"></span>
+        <span class="muted" id="api-count"></span>
       </div>
-      <div class="table-scroll">
-        <table class="api">
-          <thead>
-            <tr>
-              <th style="width:90px">Method</th>
-              <th>Path</th>
-              <th>Handler</th>
-              <th style="width:100px">Auth</th>
-              <th>Validation</th>
-            </tr>
-          </thead>
-          <tbody id="api-tbody"></tbody>
+      <div class="table-wrap">
+        <table class="routes">
+          <thead><tr><th>Method</th><th>Path</th><th>Handler</th><th>Auth</th><th>Validation</th></tr></thead>
+          <tbody id="api-body"></tbody>
         </table>
       </div>
     </div>
   </section>
 
-  <!-- ── DETAILS ──────────────────────────────────────────── -->
-  <section class="panel" data-panel="details">
-    {{HEAD_DETAILS}}
-
-    <div class="details-grid">
-      <div class="card-block">
-        <h3>Files <span class="count" id="files-count">0 / 0</span></h3>
-        <div class="toolbar">
-          <div class="search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="files-search" placeholder="Filter files…" />
-          </div>
-          <select class="select" id="files-kind" style="min-width:140px"></select>
-        </div>
-        <div class="scroll-region" id="files-list"></div>
+  <section class="panel" id="panel-details" role="tabpanel" aria-labelledby="tab-details" hidden>
+    <div class="cols">
+      <div>
+        <h2>Files <span class="muted" id="files-count"></span></h2>
+        <div class="toolbar"><label class="field"><span class="sr">Filter files</span><input id="files-search" type="search" placeholder="Filter files" autocomplete="off"></label></div>
+        <div class="list" id="files-list"></div>
       </div>
-
-      <div class="card-block">
-        <h3>Entities <span class="count" id="entities-count">0 / 0</span></h3>
-        <div class="toolbar">
-          <div class="search">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="text" id="entities-search" placeholder="Filter entities…" />
-          </div>
-          <select class="select" id="entities-type" style="min-width:140px"></select>
-        </div>
-        <div class="scroll-region" id="entities-list"></div>
+      <div>
+        <h2>Entities <span class="muted" id="entities-count"></span></h2>
+        <div class="toolbar"><label class="field"><span class="sr">Filter entities</span><input id="entities-search" type="search" placeholder="Filter entities" autocomplete="off"></label></div>
+        <div class="list" id="entities-list"></div>
       </div>
     </div>
-
-    <div class="card-block">
-      <h3>Dependencies <span class="count" id="deps-count">0 / 0</span></h3>
-      <div class="toolbar">
-        <div class="search" style="max-width:360px">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="deps-search" placeholder="Filter dependencies…" />
-        </div>
-      </div>
-      <div class="scroll-region" style="max-height:360px">
-        <div class="dep-list" id="deps-list"></div>
-      </div>
-    </div>
-
-    {{AI_CALLOUT}}
+    <h2>Dependencies <span class="muted" id="deps-count"></span></h2>
+    <div class="deps" id="deps-list"></div>
   </section>
-
 </main>
 
-<footer class="footer">
-  <span>generated by <a href="https://github.com/MisbahAN/archmap">archmap</a></span>
-  <span>·</span>
-  <a href="https://github.com/MisbahAN/archmap">github.com/MisbahAN/archmap</a>
-  <span class="spacer"></span>
-  <span>{{TIMESTAMP}}</span>
-</footer>
-
-<div class="toast" id="toast">copied</div>
-
 {{DATA_SCRIPTS}}
-<script>{{SCRIPT_MERMAID}}</script>
-<script>{{SCRIPT_PANZOOM}}</script>
 <script>{{SCRIPT_APP}}</script>
 </body>
 </html>

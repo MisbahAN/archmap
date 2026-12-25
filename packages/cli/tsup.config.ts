@@ -5,6 +5,6 @@ export default defineConfig({
   format: ['esm'],
   dts: false,
   banner: { js: '#!/usr/bin/env node' },
-  noExternal: ['@archmap/core'],
+  noExternal: ['@archmap/core', '@dagrejs/dagre'],
   clean: true,
 })

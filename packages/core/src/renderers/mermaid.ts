@@ -67,7 +67,7 @@ interface ModuleGroup {
 }
 
 /** Keeps at most MAX_MODULE_NODES nodes by merging deep directories into their parents. */
-function groupModules(graph: AnalysisGraph) {
+export function groupModules(graph: AnalysisGraph) {
   const depthOf = (id: string) => (id === '.' ? 0 : id.split('/').length)
   const keyAt = (id: string, depth: number) =>
     id === '.' ? '.' : id.split('/').slice(0, depth).join('/')

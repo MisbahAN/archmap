@@ -1,479 +1,304 @@
-// ────────────────────────────────────────────────────────────────
-// archmap — client-side template runtime
-// ────────────────────────────────────────────────────────────────
-
 (() => {
-  // ── theme ───────────────────────────────────────────────────────
-  const THEME_KEY = 'archmap:theme';
-  const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const savedTheme = localStorage.getItem(THEME_KEY);
-  let theme = savedTheme || (prefersDark ? 'dark' : 'light');
-  const applyTheme = (t) => {
-    document.documentElement.dataset.theme = t;
-    const sun = document.querySelector('[data-icon="sun"]');
-    const moon = document.querySelector('[data-icon="moon"]');
-    if (sun && moon) {
-      sun.style.display = t === 'dark' ? 'block' : 'none';
-      moon.style.display = t === 'dark' ? 'none' : 'block';
-    }
-  };
-  applyTheme(theme);
-
-  const getMermaidTheme = () => {
-    const t = document.documentElement.dataset.theme;
-    const dark = t === 'dark';
-    return {
-      startOnLoad: false,
-      theme: 'base',
-      fontFamily: '"JetBrains Mono", ui-monospace, monospace',
-      securityLevel: 'strict',
-      flowchart: { curve: 'basis', padding: 18, nodeSpacing: 44, rankSpacing: 60, useMaxWidth: true },
-      sequence:  { actorMargin: 56, messageMargin: 42, mirrorActors: false, useMaxWidth: true, wrap: true },
-      er:        { useMaxWidth: true, diagramPadding: 14, layoutDirection: 'LR' },
-      themeVariables: dark ? {
-        background: '#0e0e10',
-        primaryColor: '#17171b',
-        primaryTextColor: '#e8e8ea',
-        primaryBorderColor: '#2a2a30',
-        secondaryColor: '#131317',
-        tertiaryColor: '#0e0e10',
-        lineColor: '#3a3a42',
-        textColor: '#e8e8ea',
-        mainBkg: '#17171b',
-        nodeBorder: '#2a2a30',
-        clusterBkg: 'rgba(255,255,255,0.02)',
-        clusterBorder: '#2a2a30',
-        titleColor: '#e8e8ea',
-        edgeLabelBackground: '#131317',
-        actorBkg: '#17171b', actorBorder: '#2a2a30',
-        actorTextColor: '#e8e8ea', actorLineColor: '#3a3a42',
-        signalColor: '#c0c0c6', signalTextColor: '#a0a0a8',
-        labelBoxBkgColor: '#131317', labelBoxBorderColor: '#2a2a30',
-        labelTextColor: '#e8e8ea', loopTextColor: '#a0a0a8',
-        noteBkgColor: '#1a1a20', noteBorderColor: '#2a2a30', noteTextColor: '#e8e8ea',
-        sequenceNumberColor: '#0e0e10',
-        attributeBackgroundColorOdd: '#17171b',
-        attributeBackgroundColorEven: '#131317',
-        rowOdd: '#17171b',
-        rowEven: '#131317',
-      } : {
-        background: '#faf9f6',
-        primaryColor: '#ffffff',
-        primaryTextColor: '#1a1a1c',
-        primaryBorderColor: '#e5e3dd',
-        secondaryColor: '#f5f4ef',
-        tertiaryColor: '#faf9f6',
-        lineColor: '#b8b5ac',
-        textColor: '#1a1a1c',
-        mainBkg: '#ffffff',
-        nodeBorder: '#d8d5cc',
-        clusterBkg: 'rgba(0,0,0,0.015)',
-        clusterBorder: '#d8d5cc',
-        titleColor: '#1a1a1c',
-        edgeLabelBackground: '#faf9f6',
-        actorBkg: '#ffffff', actorBorder: '#d8d5cc',
-        actorTextColor: '#1a1a1c', actorLineColor: '#b8b5ac',
-        signalColor: '#3a3a40', signalTextColor: '#58585f',
-        labelBoxBkgColor: '#f5f4ef', labelBoxBorderColor: '#d8d5cc',
-        labelTextColor: '#1a1a1c', loopTextColor: '#58585f',
-        noteBkgColor: '#f5f4ef', noteBorderColor: '#d8d5cc', noteTextColor: '#1a1a1c',
-        sequenceNumberColor: '#ffffff',
-        attributeBackgroundColorOdd: '#ffffff',
-        attributeBackgroundColorEven: '#f5f4ef',
-        rowOdd: '#ffffff',
-        rowEven: '#f5f4ef',
-      }
-    };
-  };
-
-  const initMermaid = () => mermaid.initialize(getMermaidTheme());
-  initMermaid();
-
-  // ── toast ───────────────────────────────────────────────────────
-  const toastEl = document.getElementById('toast');
-  let toastT;
-  const toast = (msg) => {
-    toastEl.textContent = msg;
-    toastEl.classList.add('show');
-    clearTimeout(toastT);
-    toastT = setTimeout(() => toastEl.classList.remove('show'), 1600);
-  };
-
-  // ── data (from JSON placeholders) ──────────────────────────────
-  const readJSON = (id, fallback) => {
-    const el = document.getElementById(id);
-    if (!el) return fallback;
-    try { return JSON.parse(el.textContent.trim()); } catch(e) { return fallback; }
-  };
-  const DATA = {
-    dataFlows: readJSON('__data_flows', []),
-    apiRoutes: readJSON('__api_routes', []),
-    diagrams: readJSON('__diagrams', {}),
-    files: readJSON('__files', []),
-    entities: readJSON('__entities', []),
-    deps: readJSON('__deps', []),
-  };
-
-  // ── diagram rendering + pan/zoom ───────────────────────────────
-  const renderedDiagrams = new Map(); // id -> { svg, panZoomInstance }
-
-  const attachPanZoom = (containerId, svgEl) => {
-    if (!window.svgPanZoom || !svgEl) return null;
-    // remove mermaid's own width/height limits so pan-zoom can control it
-    svgEl.removeAttribute('width');
-    svgEl.removeAttribute('height');
-    svgEl.style.width = '100%';
-    svgEl.style.height = '100%';
-    svgEl.style.maxWidth = 'none';
-    svgEl.style.maxHeight = 'none';
-    const inst = svgPanZoom(svgEl, {
-      zoomEnabled: true,
-      controlIconsEnabled: false,
-      fit: true, center: true,
-      minZoom: 0.3, maxZoom: 8,
-      contain: false,
-      mouseWheelZoomEnabled: true,
-      dblClickZoomEnabled: true,
-    });
-    return inst;
-  };
-
-  const renderDiagram = async (opts) => {
-    const { hostId, code, refId } = opts;
-    const host = document.getElementById(hostId);
-    if (!host) return;
-    host.innerHTML = '';
-    const pre = document.createElement('pre');
-    pre.className = 'mermaid';
-    pre.id = refId;
-    pre.textContent = code;
-    host.appendChild(pre);
+  const $ = (id) => document.getElementById(id)
+  const esc = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+  const graphText = $('__graph').textContent
+  const graph = JSON.parse(graphText)
+  const report = JSON.parse($('__report').textContent)
+  const splitPath = (file) => {
+    const slash = file.lastIndexOf('/') + 1
+    return `<span class="dir">${esc(file.slice(0, slash))}</span>${esc(file.slice(slash))}`
+  }
+  const copy = async (button, text) => {
     try {
-      await mermaid.run({ nodes: [pre] });
-      const svg = host.querySelector('svg');
-      const pz = attachPanZoom(hostId, svg);
-      renderedDiagrams.set(hostId, { svg, pz, code });
-      if (hostId === 'diagram-arch') postProcessArch(svg);
-    } catch (e) {
-      host.innerHTML = `<div class="empty-state">diagram failed to render</div>`;
-      console.warn(e);
+      await navigator.clipboard.writeText(text)
+      button.textContent = 'Copied'
+    } catch {
+      button.textContent = 'Copy failed'
     }
-  };
+    setTimeout(() => { button.textContent = 'Copy Mermaid' }, 1500)
+  }
 
-  const postProcessArch = (svg) => {
-    if (!svg) return;
-    const t = document.documentElement.dataset.theme;
-    const dark = t === 'dark';
-    // very subtle cluster rect tints — barely there
-    svg.querySelectorAll('g.cluster rect').forEach((rect) => {
-      rect.setAttribute('stroke-dasharray', '3 3');
-      rect.setAttribute('stroke-opacity', dark ? '0.4' : '0.55');
-      rect.setAttribute('rx', '6'); rect.setAttribute('ry', '6');
-    });
-  };
+  // Theme
+  const themeButton = $('theme')
+  const setTheme = (theme) => {
+    document.documentElement.dataset.theme = theme
+    themeButton.textContent = theme === 'dark' ? 'Light' : 'Dark'
+    themeButton.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`)
+  }
+  setTheme(localStorage.getItem('archmap:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+  themeButton.addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+    localStorage.setItem('archmap:theme', next)
+    setTheme(next)
+  })
 
-  // diagram controls (zoom/fit/reset + copy)
-  const bindDiagramControls = (scope) => {
-    scope.querySelectorAll('[data-diagram-action]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const host = btn.closest('.diagram').querySelector('.diagram-body').id;
-        const entry = renderedDiagrams.get(host);
-        if (!entry || !entry.pz) return;
-        const action = btn.dataset.diagramAction;
-        if (action === 'zoom-in') entry.pz.zoomIn();
-        if (action === 'zoom-out') entry.pz.zoomOut();
-        if (action === 'fit') { entry.pz.resize(); entry.pz.fit(); entry.pz.center(); }
-        if (action === 'reset') entry.pz.reset();
-      });
-    });
-    scope.querySelectorAll('[data-copy-mermaid]').forEach(btn => {
-      btn.addEventListener('click', async () => {
-        const host = btn.closest('.diagram').querySelector('.diagram-body').id;
-        const entry = renderedDiagrams.get(host);
-        if (!entry) return;
-        try { await navigator.clipboard.writeText(entry.code); toast('copied mermaid source'); }
-        catch(e) { toast('clipboard unavailable'); }
-      });
-    });
-  };
+  $('export-json').addEventListener('click', () => {
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob([graphText], { type: 'application/json' }))
+    link.download = 'archmap-report.json'
+    link.click()
+    URL.revokeObjectURL(link.href)
+  })
 
-  // An empty layer shows one sentence, not a blank canvas with a legend.
-  document.querySelectorAll('.diagram-body > .empty-state').forEach(note => {
-    note.closest('.diagram').replaceWith(note);
-  });
-
-  // ── tabs ────────────────────────────────────────────────────────
-  const tabs = document.querySelectorAll('.tab');
-  const panels = document.querySelectorAll('.panel');
-  const activateTab = (key) => {
-    tabs.forEach(x => x.classList.toggle('active', x.dataset.tab === key));
-    panels.forEach(p => p.classList.toggle('active', p.dataset.panel === key));
-    localStorage.setItem('archmap:tab', key);
-    // lazy render + refit diagrams on tab entry
-    for (const layer of ['arch', 'schema', 'api']) {
-      if (key === layer && DATA.diagrams[layer] && !renderedDiagrams.has(`diagram-${layer}`)) {
-        renderDiagram({ hostId: `diagram-${layer}`, code: DATA.diagrams[layer], refId: `mmd-${layer}` });
-      }
+  // Tabs
+  const tabs = [...document.querySelectorAll('.tab')]
+  const showTab = (tab, focus) => {
+    for (const other of tabs) {
+      const on = other === tab
+      other.setAttribute('aria-selected', String(on))
+      other.tabIndex = on ? 0 : -1
+      $(other.getAttribute('aria-controls')).hidden = !on
     }
-    if (key === 'flow') {
-      const sel = document.getElementById('flow-select');
-      if (sel && sel.value) renderFlow(sel.value);
-    }
-    // refit existing
-    requestAnimationFrame(() => {
-      const entry = renderedDiagrams.get(
-        key === 'arch' ? 'diagram-arch' :
-        key === 'schema' ? 'diagram-schema' :
-        key === 'api' ? 'diagram-api' :
-        key === 'flow' ? 'diagram-flow' : null
-      );
-      if (entry && entry.pz) { entry.pz.resize(); entry.pz.fit(); entry.pz.center(); }
-    });
-  };
-  tabs.forEach(t => t.addEventListener('click', () => activateTab(t.dataset.tab)));
+    if (focus) tab.focus()
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => showTab(tab))
+    tab.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
+      if (step) showTab(tabs[(index + step + tabs.length) % tabs.length], true)
+    })
+  })
 
-  // ── data flow dropdown ─────────────────────────────────────────
+  // Architecture
+  const canvas = $('arch-canvas')
+  const side = $('arch-side')
+  const views = [...canvas.querySelectorAll('.view')]
+  const search = $('arch-search')
+  const testsBox = $('show-tests')
+  let zoom = 1
+  let pinned = null
+  let hovered = null
+  const viewIndex = () => (testsBox.checked && views.length > 1 ? 1 : 0)
+  const svg = () => views[viewIndex()]?.querySelector('svg')
+  const edges = () => report.edges[viewIndex()] ?? []
+  const neighbors = (id) => ({
+    imports: edges().filter(([from]) => from === id).map(([, to]) => to),
+    importers: edges().filter(([, to]) => to === id).map(([from]) => from),
+  })
+  const nodeEl = (id) => [...svg().querySelectorAll('.node')].find((node) => node.dataset.id === id)
+  const nodeY = (id) => Number(/translate\([\d.]+ ([\d.]+)\)/.exec(nodeEl(id)?.getAttribute('transform') ?? '')?.[1] ?? 0)
+
+  const applyZoom = () => {
+    for (const view of views) {
+      const el = view.querySelector('svg')
+      const [, , width, height] = el.getAttribute('viewBox').split(' ').map(Number)
+      el.setAttribute('width', Math.round(width * zoom))
+      el.setAttribute('height', Math.round(height * zoom))
+    }
+    $('zoom-level').textContent = `${Math.round(zoom * 100)}%`
+  }
+  const setZoom = (value) => {
+    zoom = Math.min(3, Math.max(0.5, value))
+    applyZoom()
+  }
+  $('zoom-in').addEventListener('click', () => setZoom(zoom * 1.25))
+  $('zoom-out').addEventListener('click', () => setZoom(zoom / 1.25))
+  canvas.addEventListener('wheel', (event) => {
+    if (!event.ctrlKey && !event.metaKey) return
+    event.preventDefault()
+    setZoom(zoom * Math.exp(-event.deltaY * 0.01))
+  }, { passive: false })
+
+  const highlight = (id) => {
+    const el = svg()
+    if (!el) return
+    el.classList.toggle('focus', Boolean(id))
+    const near = id ? neighbors(id) : { imports: [], importers: [] }
+    const keep = new Set(id ? [id, ...near.imports, ...near.importers] : [])
+    for (const node of el.querySelectorAll('.node')) {
+      node.classList.toggle('on', keep.has(node.dataset.id))
+      node.classList.toggle('pinned', node.dataset.id === pinned)
+    }
+    for (const edge of el.querySelectorAll('.edge[data-from]'))
+      edge.classList.toggle('on', Boolean(id) && (edge.dataset.from === id || edge.dataset.to === id))
+  }
+  const renderSide = (id) => {
+    if (!id || !report.nodes[id]) {
+      side.innerHTML = '<p class="muted">Select a module to list its files and what it imports.</p>'
+      return
+    }
+    const node = report.nodes[id]
+    const near = neighbors(id)
+    const files = node.files.filter(([, , isTest]) => testsBox.checked || !isTest)
+    const links = (ids) => ids.length
+      ? `<ul>${ids.map((other) => `<li><button class="link" data-pin="${esc(other)}" type="button">${esc(report.nodes[other].label)}</button></li>`).join('')}</ul>`
+      : '<p class="muted">None.</p>'
+    side.innerHTML = `<div class="pop"><h3>${esc(node.label)}</h3>
+      <p class="muted">${files.length} ${files.length === 1 ? 'file' : 'files'}, ${files.reduce((sum, file) => sum + file[1], 0).toLocaleString('en-US')} lines</p>
+      <h4>Imports (${near.imports.length})</h4>${links(near.imports)}
+      <h4>Imported by (${near.importers.length})</h4>${links(near.importers)}
+      <h4>Files</h4><ul>${files.map(([file, lines]) => `<li>${splitPath(file)} <span class="loc">${lines}</span></li>`).join('')}</ul></div>`
+  }
+  const refresh = () => {
+    const id = hovered ?? pinned
+    highlight(id)
+    renderSide(id)
+  }
+  const pin = (id) => {
+    pinned = pinned === id ? null : id
+    refresh()
+  }
+  const applySearch = () => {
+    const query = search.value.trim().toLowerCase()
+    const el = svg()
+    if (!el) return
+    el.classList.toggle('search', Boolean(query))
+    for (const node of el.querySelectorAll('.node')) {
+      const data = report.nodes[node.dataset.id]
+      node.classList.toggle('match', Boolean(query) && (node.dataset.id.toLowerCase().includes(query) || data.files.some(([file]) => file.toLowerCase().includes(query))))
+    }
+  }
+  const clear = () => {
+    pinned = null
+    hovered = null
+    search.value = ''
+    applySearch()
+    refresh()
+  }
+
+  canvas.addEventListener('mouseover', (event) => {
+    const node = event.target.closest('.node')
+    if (node && hovered !== node.dataset.id) { hovered = node.dataset.id; refresh() }
+  })
+  canvas.addEventListener('mouseout', (event) => {
+    if (event.target.closest('.node') && !event.relatedTarget?.closest?.('.node')) { hovered = null; refresh() }
+  })
+  canvas.addEventListener('focusin', (event) => {
+    const node = event.target.closest('.node')
+    if (node) { hovered = node.dataset.id; refresh() }
+  })
+  canvas.addEventListener('focusout', () => { hovered = null; refresh() })
+  canvas.addEventListener('click', (event) => {
+    const node = event.target.closest('.node')
+    if (node) pin(node.dataset.id)
+  })
+  canvas.addEventListener('keydown', (event) => {
+    const node = event.target.closest('.node')
+    if (!node) return
+    const id = node.dataset.id
+    if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); pin(id); return }
+    const near = neighbors(id)
+    const byDistance = (ids) => [...ids].sort((a, b) => Math.abs(nodeY(a) - nodeY(id)) - Math.abs(nodeY(b) - nodeY(id)))
+    const all = [...new Set([...near.imports, ...near.importers])].sort((a, b) => nodeY(a) - nodeY(b))
+    let next
+    if (event.key === 'ArrowRight') next = byDistance(near.imports)[0]
+    else if (event.key === 'ArrowLeft') next = byDistance(near.importers)[0]
+    else if (event.key === 'ArrowDown') next = all.find((other) => nodeY(other) > nodeY(id)) ?? all[0]
+    else if (event.key === 'ArrowUp') next = [...all].reverse().find((other) => nodeY(other) < nodeY(id)) ?? all.at(-1)
+    else return
+    event.preventDefault()
+    if (next) nodeEl(next)?.focus()
+  })
+  side.addEventListener('click', (event) => {
+    const id = event.target.closest('[data-pin]')?.dataset.pin
+    if (id) { pinned = id; hovered = null; refresh(); nodeEl(id)?.focus() }
+  })
+  search.addEventListener('input', applySearch)
+  search.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return
+    const first = svg().querySelector('.node.match')
+    if (first) { pinned = first.dataset.id; refresh(); first.focus() }
+  })
+  testsBox.addEventListener('change', () => {
+    views.forEach((view, index) => { view.hidden = index !== viewIndex() })
+    if (pinned && !nodeEl(pinned)) pinned = null
+    applySearch()
+    refresh()
+  })
+  $('copy-arch').addEventListener('click', (event) => copy(event.currentTarget, report.mermaid.arch ?? ''))
+  $('copy-schema').addEventListener('click', (event) => copy(event.currentTarget, report.mermaid.schema ?? ''))
+  document.addEventListener('keydown', (event) => {
+    const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName ?? '')
+    if (event.key === '/' && !typing && !event.metaKey && !event.ctrlKey) {
+      event.preventDefault()
+      showTab(tabs[0])
+      search.focus()
+    } else if (event.key === 'Escape') {
+      clear()
+      document.activeElement?.blur?.()
+    }
+  })
+  if (views.length) { applyZoom(); refresh() }
+
+  // Data flow
   const FLOW_TITLES = {
     'http-route': 'Request lifecycle',
     'cli-main': 'Command run',
     'lib-main': 'Library entry',
     'queue-consumer': 'Message handling',
     other: 'Call flow',
-  };
-  const renderFlow = (id) => {
-    const flow = DATA.dataFlows.find(f => f.id === id);
-    if (!flow) return;
-    // update summary
-    document.getElementById('flow-summary-title').innerHTML =
-      `${FLOW_TITLES[flow.kind] || 'Flow'} for <span class="mono accent">${escapeHTML(flow.label)}</span>`;
-    document.getElementById('flow-summary-text').textContent = flow.summary || '';
-    const metaEl = document.getElementById('flow-meta');
-    metaEl.innerHTML = (flow.meta || []).map(([k, v]) =>
-      `<div class="kv"><span class="k">${escapeHTML(k)}</span><span class="v">${escapeHTML(v)}</span></div>`
-    ).join('');
-    // tear down any existing flow diagram so we re-render
-    renderedDiagrams.delete('diagram-flow');
-    renderDiagram({ hostId: 'diagram-flow', code: flow.mermaidCode, refId: 'mmd-flow' });
-  };
+  }
+  const treeHtml = (node) => {
+    const tag = (node.a ? '<span class="tag">listed above</span>' : '') + (node.m ? `<span class="tag">+${node.m} more not shown</span>` : '')
+    const kids = node.c ? `<ul>${node.c.map(treeHtml).join('')}</ul>` : ''
+    return `<li>${splitPath(node.f)}${tag}${kids}</li>`
+  }
+  const flowSelect = $('flow-select')
+  const showFlow = (index) => {
+    const flow = report.flows[index]
+    if (!flow) return
+    $('flow-title').innerHTML = `${esc(FLOW_TITLES[flow.kind] ?? 'Flow')} for <span class="mono">${esc(flow.label)}</span>`
+    $('flow-text').textContent = `Starts in ${flow.file} and follows its imports. ${flow.reached} ${flow.reached === 1 ? 'file' : 'files'} reached. Imports are the only call information archmap has.`
+    $('flow-tree').innerHTML = treeHtml(flow.tree)
+  }
+  flowSelect.innerHTML = report.flows.map((flow, index) => `<option value="${index}">${esc(flow.label)}</option>`).join('')
+  flowSelect.addEventListener('change', () => showFlow(Number(flowSelect.value)))
+  showFlow(0)
 
-  const initFlowSelect = () => {
-    const sel = document.getElementById('flow-select');
-    const empty = document.getElementById('flow-empty');
-    const wrap = document.getElementById('flow-wrap');
-    if (!DATA.dataFlows.length) {
-      if (wrap) wrap.style.display = 'none';
-      if (empty) empty.style.display = 'block';
-      return;
-    }
-    sel.innerHTML = DATA.dataFlows.map(f =>
-      `<option value="${escapeAttr(f.id)}">${escapeHTML(f.label)}</option>`
-    ).join('');
-    sel.addEventListener('change', () => renderFlow(sel.value));
-  };
-  initFlowSelect();
+  // API
+  const methodSet = new Set()
+  let apiQuery = ''
+  const renderApi = () => {
+    const rows = graph.routes.filter((route) =>
+      (!methodSet.size || methodSet.has(route.method)) &&
+      `${route.path} ${route.handler ?? ''} ${route.validation ?? ''}`.toLowerCase().includes(apiQuery))
+    $('api-body').innerHTML = rows.length
+      ? rows.map((route) => `<tr><td class="method">${esc(route.method)}</td><td class="path">${esc(route.path).replace(/:([A-Za-z_]\w*)/g, '<span class="param">:$1</span>')}</td><td class="handler">${esc(route.handler ?? '—')}</td><td>${esc(route.auth ?? '—')}</td><td>${esc(route.validation ?? '—')}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="muted">No routes match.</td></tr>'
+    $('api-count').textContent = `${rows.length} of ${graph.routes.length}`
+  }
+  const methods = [...new Set(graph.routes.map((route) => route.method))].sort()
+  $('api-methods').innerHTML = methods.map((method) => `<button class="chip" aria-pressed="false" type="button">${esc(method)}</button>`).join('')
+  $('api-methods').addEventListener('click', (event) => {
+    const chip = event.target.closest('.chip')
+    if (!chip) return
+    const on = chip.getAttribute('aria-pressed') !== 'true'
+    chip.setAttribute('aria-pressed', String(on))
+    methodSet[on ? 'add' : 'delete'](chip.textContent)
+    renderApi()
+  })
+  $('api-search').addEventListener('input', (event) => { apiQuery = event.target.value.trim().toLowerCase(); renderApi() })
+  renderApi()
 
-  // ── API routes table (search + method filter) ──────────────────
-  const methodColors = { GET: 'get', POST: 'post', PATCH: 'patch', PUT: 'put', DELETE: 'delete' };
-  const METHOD_ORDER = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS', 'HEAD', 'ALL'];
-  let apiFilter = { q: '', methods: new Set() };
-
-  const renderApiTable = () => {
-    const tbody = document.getElementById('api-tbody');
-    const q = apiFilter.q.toLowerCase();
-    const rows = DATA.apiRoutes.filter(r => {
-      if (apiFilter.methods.size && !apiFilter.methods.has(r.method)) return false;
-      if (!q) return true;
-      return (r.path + ' ' + (r.handler || '') + ' ' + (r.validation || '')).toLowerCase().includes(q);
-    });
-    if (!rows.length) {
-      tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No routes match your filters.</td></tr>`;
-    } else {
-      tbody.innerHTML = rows.map(r => {
-        const path = escapeHTML(r.path).replace(/:([a-zA-Z_][a-zA-Z0-9_]*)/g, '<span class="param">:$1</span>');
-        return `<tr>
-          <td><span class="method ${methodColors[r.method] || ''}">${escapeHTML(r.method)}</span></td>
-          <td class="path">${path}</td>
-          <td class="handler">${escapeHTML(r.handler || '—')}</td>
-          <td>${r.auth ? `<span class="auth session">${escapeHTML(r.auth)}</span>` : '<span class="schema">—</span>'}</td>
-          <td class="schema">${escapeHTML(r.validation || '—')}</td>
-        </tr>`;
-      }).join('');
-    }
-    document.getElementById('api-count').textContent =
-      `${rows.length} of ${DATA.apiRoutes.length}`;
-  };
-
-  const initApiFilters = () => {
-    const input = document.getElementById('api-search');
-    input.addEventListener('input', () => { apiFilter.q = input.value; renderApiTable(); });
-    const toolbar = document.getElementById('api-toolbar');
-    const present = METHOD_ORDER.filter(m => DATA.apiRoutes.some(r => r.method === m));
-    present.forEach(m => {
-      const chip = document.createElement('button');
-      chip.className = 'chip';
-      chip.textContent = m;
-      chip.addEventListener('click', () => {
-        if (apiFilter.methods.has(m)) apiFilter.methods.delete(m);
-        else apiFilter.methods.add(m);
-        chip.classList.toggle('active');
-        renderApiTable();
-      });
-      toolbar.appendChild(chip);
-    });
-    renderApiTable();
-  };
-  initApiFilters();
-
-  // ── Files list (search + type filter) ──────────────────────────
-  let fileFilter = { q: '', kind: '' };
+  // Details
+  const MAX_ROWS = 400
+  const list = (host, countEl, rows, total, render) => {
+    host.innerHTML = rows.length
+      ? rows.slice(0, MAX_ROWS).map(render).join('') + (rows.length > MAX_ROWS ? `<div class="row muted">Showing ${MAX_ROWS} of ${rows.length}. Filter to narrow.</div>` : '')
+      : '<div class="row muted">Nothing matches.</div>'
+    countEl.textContent = `${rows.length} of ${total}`
+  }
+  const entities = [
+    ...graph.models.map((item) => ({ type: 'model', name: item.name, path: item.fileId })),
+    ...graph.classes.map((item) => ({ type: item.fileId.endsWith('.go') ? 'type' : 'class', name: item.name, path: item.fileId })),
+    ...[...graph.functions].sort((a, b) => Number(b.exported) - Number(a.exported)).map((item) => ({ type: 'function', name: item.name, path: item.fileId })),
+  ]
   const renderFiles = () => {
-    const host = document.getElementById('files-list');
-    const q = fileFilter.q.toLowerCase();
-    const rows = DATA.files.filter(f => {
-      if (fileFilter.kind && f.kind !== fileFilter.kind) return false;
-      if (!q) return true;
-      return (f.path + ' ' + f.kind).toLowerCase().includes(q);
-    });
-    if (!rows.length) {
-      host.innerHTML = `<div class="empty-state">No files match.</div>`;
-    } else {
-      host.innerHTML = rows.map(f => {
-        const slash = f.path.lastIndexOf('/');
-        const dir = slash >= 0 ? f.path.slice(0, slash + 1) : '';
-        const base = slash >= 0 ? f.path.slice(slash + 1) : f.path;
-        return `<div class="file-row">
-          <span class="ext">${escapeHTML((f.ext || '').toUpperCase())}</span>
-          <span class="path"><span class="dir">${escapeHTML(dir)}</span>${escapeHTML(base)}</span>
-          <span class="loc">${f.loc} loc</span>
-          <span class="kind">${escapeHTML(f.kind || '')}</span>
-        </div>`;
-      }).join('');
-    }
-    document.getElementById('files-count').textContent = `${rows.length} / ${DATA.files.length}`;
-  };
-  const initFiles = () => {
-    const input = document.getElementById('files-search');
-    input.addEventListener('input', () => { fileFilter.q = input.value; renderFiles(); });
-    const sel = document.getElementById('files-kind');
-    const kinds = [...new Set(DATA.files.map(f => f.kind).filter(Boolean))].sort();
-    sel.innerHTML = `<option value="">all types</option>` + kinds.map(k => `<option value="${escapeAttr(k)}">${escapeHTML(k)}</option>`).join('');
-    sel.addEventListener('change', () => { fileFilter.kind = sel.value; renderFiles(); });
-    renderFiles();
-  };
-  initFiles();
-
-  // ── Entities list (search + type filter) ───────────────────────
-  let entFilter = { q: '', type: '' };
+    const query = $('files-search').value.trim().toLowerCase()
+    list($('files-list'), $('files-count'), graph.files.filter((file) => file.path.toLowerCase().includes(query)), graph.files.length,
+      (file) => `<div class="row"><span class="grow">${splitPath(file.path)}</span><span class="meta">${file.lines} lines${file.role && file.role !== 'other' ? ` · ${esc(file.role)}` : ''}</span></div>`)
+  }
   const renderEntities = () => {
-    const host = document.getElementById('entities-list');
-    const q = entFilter.q.toLowerCase();
-    const rows = DATA.entities.filter(e => {
-      if (entFilter.type && e.type !== entFilter.type) return false;
-      if (!q) return true;
-      return (e.name + ' ' + e.path).toLowerCase().includes(q);
-    });
-    if (!rows.length) {
-      host.innerHTML = `<div class="empty-state">No entities match.</div>`;
-    } else {
-      host.innerHTML = `<table class="entities"><tbody>` + rows.map(e =>
-        `<tr>
-          <td><span class="typebadge ${escapeAttr(e.type)}">${escapeHTML(e.type)}</span></td>
-          <td class="name">${escapeHTML(e.name)}</td>
-          <td class="where">${escapeHTML(e.path).replace(/\//g, '/<wbr>')}</td>
-        </tr>`
-      ).join('') + `</tbody></table>`;
-    }
-    document.getElementById('entities-count').textContent = `${rows.length} / ${DATA.entities.length}`;
-  };
-  const initEntities = () => {
-    const input = document.getElementById('entities-search');
-    input.addEventListener('input', () => { entFilter.q = input.value; renderEntities(); });
-    const sel = document.getElementById('entities-type');
-    const types = [...new Set(DATA.entities.map(e => e.type))].sort();
-    sel.innerHTML = `<option value="">all kinds</option>` + types.map(t => `<option value="${escapeAttr(t)}">${escapeHTML(t)}</option>`).join('');
-    sel.addEventListener('change', () => { entFilter.type = sel.value; renderEntities(); });
-    renderEntities();
-  };
-  initEntities();
-
-  // ── Dependencies (search) ──────────────────────────────────────
-  let depQ = '';
-  const renderDeps = () => {
-    const host = document.getElementById('deps-list');
-    const q = depQ.toLowerCase();
-    const rows = DATA.deps.filter(d => !q || d.name.toLowerCase().includes(q));
-    if (!rows.length) {
-      host.innerHTML = `<div class="empty-state">${DATA.deps.length
-        ? 'No dependencies match.'
-        : 'No dependencies found. archmap reads package.json and go.mod files.'}</div>`;
-    } else {
-      host.innerHTML = rows.map(d =>
-        `<div class="dep">
-          <span class="name">${escapeHTML(d.name)}</span>
-          <span class="ver">${escapeHTML(d.version)}${d.type === 'dev' ? ' <em>dev</em>' : ''}</span>
-        </div>`
-      ).join('');
-    }
-    document.getElementById('deps-count').textContent = `${rows.length} / ${DATA.deps.length}`;
-  };
-  const initDeps = () => {
-    const input = document.getElementById('deps-search');
-    input.addEventListener('input', () => { depQ = input.value; renderDeps(); });
-    renderDeps();
-  };
-  initDeps();
-
-  // ── Copy install command ───────────────────────────────────────
-  const snippet = document.getElementById('npx-snippet');
-  if (snippet) {
-    snippet.addEventListener('click', async () => {
-      try { await navigator.clipboard.writeText(snippet.dataset.copy || snippet.textContent.trim()); toast('copied'); }
-      catch(e) { toast('clipboard unavailable'); }
-    });
+    const query = $('entities-search').value.trim().toLowerCase()
+    list($('entities-list'), $('entities-count'), entities.filter((item) => `${item.name} ${item.path}`.toLowerCase().includes(query)), entities.length,
+      (item) => `<div class="row"><span class="grow"><b>${esc(item.name)}</b> <span class="dir">${esc(item.path)}</span></span><span class="meta">${esc(item.type)}</span></div>`)
   }
-
-  // ── Export JSON ────────────────────────────────────────────────
-  document.getElementById('export-json').addEventListener('click', () => {
-    const graphText = document.getElementById('__graph').textContent;
-    const blob = new Blob([graphText], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'archmap-report.json'; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 0);
-    toast('exported archmap-report.json');
-  });
-
-  // ── Theme toggle ───────────────────────────────────────────────
-  const toggleTheme = () => {
-    theme = theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem(THEME_KEY, theme);
-    applyTheme(theme);
-    // re-init mermaid with new theme vars + re-render all diagrams
-    initMermaid();
-    const active = [...renderedDiagrams.keys()];
-    renderedDiagrams.clear();
-    active.forEach(hostId => {
-      const refId = hostId.replace('diagram-', 'mmd-');
-      let code = DATA.diagrams[hostId.replace('diagram-', '')] || '';
-      if (hostId === 'diagram-flow') {
-        const sel = document.getElementById('flow-select');
-        const f = DATA.dataFlows.find(x => x.id === sel.value);
-        if (f) code = f.mermaidCode;
-      }
-      if (code) renderDiagram({ hostId, code, refId });
-    });
-  };
-  document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
-
-  // ── init bindings + initial tab ────────────────────────────────
-  bindDiagramControls(document);
-  const savedTab = localStorage.getItem('archmap:tab');
-  const initial = savedTab && [...tabs].some(t => t.dataset.tab === savedTab) ? savedTab : 'arch';
-  activateTab(initial);
-
-  // ── helpers ────────────────────────────────────────────────────
-  function escapeHTML(s) {
-    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  }
-  function escapeAttr(s) { return escapeHTML(s); }
-})();
+  $('files-search').addEventListener('input', renderFiles)
+  $('entities-search').addEventListener('input', renderEntities)
+  renderFiles()
+  renderEntities()
+  $('deps-count').textContent = String(graph.dependencies.length)
+  $('deps-list').innerHTML = graph.dependencies.length
+    ? graph.dependencies.map((dep) => `<div class="dep"><span>${esc(dep.name)}</span><span class="meta">${esc(dep.version)}${dep.dev ? ' dev' : ''}</span></div>`).join('')
+    : '<p class="muted">No dependencies found. archmap reads package.json and go.mod files.</p>'
+})()
