@@ -17,7 +17,7 @@ class NoFolderError extends Error {
   }
 }
 
-// Runs inside the report. A webview cannot download files, so Export JSON goes through the extension, and the report follows VS Code's theme.
+// Runs inside the report. A webview can neither download files nor use the clipboard, so Export JSON and Copy Mermaid go through the extension, and the report follows VS Code's theme.
 const BRIDGE = `
 const vscode = acquireVsCodeApi()
 const body = document.body
@@ -31,6 +31,16 @@ document.getElementById('export-json').addEventListener('click', (event) => {
   event.stopImmediatePropagation()
   vscode.postMessage({ type: 'export' })
 }, true)
+const mermaid = JSON.parse(document.getElementById('__report').textContent).mermaid
+for (const [id, key] of [['copy-arch', 'arch'], ['copy-schema', 'schema']]) {
+  document.getElementById(id).addEventListener('click', (event) => {
+    event.stopImmediatePropagation()
+    vscode.postMessage({ type: 'copy', text: mermaid[key] ?? '' })
+    const button = event.currentTarget
+    button.textContent = 'Copied'
+    setTimeout(() => { button.textContent = 'Copy Mermaid' }, 1500)
+  }, true)
+}
 `
 
 /** The report page with a strict content security policy: only its own inline script and style run, and nothing is fetched. */
@@ -79,8 +89,9 @@ async function showReport(context: vscode.ExtensionContext): Promise<void> {
       retainContextWhenHidden: true,
     },
   )
-  panel.webview.onDidReceiveMessage((message: { type?: string }) => {
+  panel.webview.onDidReceiveMessage((message: { type?: string; text?: string }) => {
     if (message.type === 'export') void guarded(() => exportJson(graph, root))()
+    if (message.type === 'copy') void vscode.env.clipboard.writeText(message.text ?? '')
   })
   panel.webview.html = lockedDown(await renderHtml(graph, version))
 }

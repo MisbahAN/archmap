@@ -193,9 +193,9 @@
         "certainty": "found",
         "evidence": [
           {
-            "file": "result/views/index.html",
-            "line": 1,
-            "note": "a page this app sends to the browser"
+            "file": "result/server.js",
+            "line": 8,
+            "note": "returns a page to the browser"
           }
         ],
         "from": "browser",
@@ -219,9 +219,9 @@
         "certainty": "found",
         "evidence": [
           {
-            "file": "vote/templates/index.html",
-            "line": 1,
-            "note": "a page this app sends to the browser"
+            "file": "vote/app.py",
+            "line": 15,
+            "note": "returns a page to the browser"
           }
         ],
         "from": "browser",
@@ -310,7 +310,7 @@
         "evidence": [
           {
             "file": "vote/app.py",
-            "line": 14,
+            "line": 15,
             "note": "pages served to a browser"
           }
         ],

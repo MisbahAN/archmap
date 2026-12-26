@@ -42,7 +42,7 @@
       "label": "HTTP",
       "certainty": "found",
       "proof": [
-        "vote/templates/index.html:1"
+        "vote/app.py:15"
       ]
     },
     {
@@ -51,7 +51,7 @@
       "label": "HTTP",
       "certainty": "found",
       "proof": [
-        "result/views/index.html:1"
+        "result/server.js:8"
       ]
     },
     {
