@@ -1,1 +1,5 @@
+# web
 fastapi==0.110
+-r base.txt
+uvicorn[standard]>=0.29  # server
+

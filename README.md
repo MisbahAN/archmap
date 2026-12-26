@@ -61,7 +61,7 @@ Every language gets modules, imports, functions and classes from real import edg
 - It follows imports, not calls. The Imports tab lists the files a route reaches, not a request trace.
 - Routes and models are found only for the frameworks above. Routes built at runtime are missed.
 - Go imports are matched by folder name, not `go.mod`.
-- Dependencies are read from `package.json`, `go.mod`, `.csproj` and `Directory.Packages.props`. Python, Rust, Ruby, Java and C++ manifests show as "not read".
+- Dependencies are read from `package.json`, `go.mod`, `requirements.txt`, `.csproj` and `Directory.Packages.props`. Other Python manifests (`pyproject.toml`, `setup.py`, `Pipfile`) and Rust, Ruby, Java and C++ manifests show as "not read".
 - Each language's other shortcuts are `shortcut:` comments in its source file.
 
 Files in `.gitignore` are skipped. Add a `.archmapignore` (same syntax) for anything else.
