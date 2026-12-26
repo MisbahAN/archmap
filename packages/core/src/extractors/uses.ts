@@ -33,17 +33,27 @@ const HANDED_TO = new Set([
   'equals_value_clause',
   'init_declarator',
   'let_declaration',
-  'pair',
-  'keyed_element',
+  'return_statement',
   'short_var_declaration',
   'var_spec',
   'const_spec',
+  'public_field_definition',
+])
+// A field in an object or struct literal counts when the literal itself is handed on, not when it is only a default in a table.
+const FIELDS = new Set([
+  'pair',
+  'keyed_element',
+  'property_assignment',
   'field_initializer',
   'element_value_pair',
-  'public_field_definition',
-  'property_assignment',
 ])
-const SEE_THROUGH = new Set(['expression_list', 'literal_element', 'parenthesized_expression'])
+const SEE_THROUGH = new Set([
+  'expression_list',
+  'literal_element',
+  'parenthesized_expression',
+  'composite_literal',
+  'unary_expression',
+])
 const CALLS = new Set([
   'call_expression',
   'call',
@@ -100,6 +110,20 @@ function importOf(node: Node): string[] {
   }
 }
 
+function isHandedOn(node: Node): boolean {
+  let parent = node.parent
+  while (parent && (SEE_THROUGH.has(parent.type) || parent.type === 'literal_value')) {
+    // A Go list or map of values is data. A struct's own fields are handed on with the struct.
+    const type =
+      parent.type === 'literal_value' ? parent.parent?.childForFieldName('type')?.type : ''
+    if (type && /^(slice|array|map)_type$/.test(type)) return false
+    parent = parent.parent
+  }
+  if (!parent) return false
+  if (FIELDS.has(parent.type)) return parent.parent ? isHandedOn(parent.parent) : false
+  return HANDED_TO.has(parent.type)
+}
+
 /** Reads what a source file does from its syntax tree, so comments, regexes and plain lists of names prove nothing. */
 export function usesOf(tree: Tree): Use[] {
   const uses: Use[] = []
@@ -130,9 +154,7 @@ export function usesOf(tree: Tree): Use[] {
       }
     }
     if (STRINGS.has(node.type)) {
-      let parent = node.parent
-      while (parent && SEE_THROUGH.has(parent.type)) parent = parent.parent
-      if (parent && HANDED_TO.has(parent.type)) uses.push({ kind: 'string', text: node.text, line })
+      if (isHandedOn(node)) uses.push({ kind: 'string', text: node.text, line })
       return
     }
     for (const child of node.children) if (child) walk(child)
