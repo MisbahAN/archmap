@@ -1,11 +1,26 @@
 {
   "name": "archmap-vscode",
   "displayName": "archmap",
-  "description": "See your codebase's architecture inside VS Code: modules, data flow, schema and API surface.",
-  "version": "0.1.0",
+  "description": "See your system design in VS Code: browser, services, queues and databases, with the file and line that prove every arrow. Also modules, imports, schema and API.",
+  "version": "0.4.1",
   "private": true,
   "publisher": "misbahan",
   "license": "MIT",
+  "icon": "images/icon.png",
+  "homepage": "https://archmap-website.vercel.app",
+  "bugs": {
+    "url": "https://github.com/MisbahAN/archmap/issues"
+  },
+  "keywords": [
+    "architecture",
+    "system design",
+    "diagram",
+    "codebase",
+    "visualization",
+    "tree-sitter",
+    "dependencies",
+    "documentation"
+  ],
   "repository": {
     "type": "git",
     "url": "https://github.com/MisbahAN/archmap.git",
