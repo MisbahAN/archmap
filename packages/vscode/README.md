@@ -1,4 +1,4 @@
-# archmap for VS Code
+# archmap System Design for VS Code
 
 See how your system fits together without leaving the editor. archmap reads your open folder and draws the **System design** tab: the browser, your services, queues, databases and outside APIs as boxes, with an arrow for every way they talk. Click any box or arrow to see the file and line that prove it.
 

@@ -59,7 +59,7 @@ Calls (it follows imports), routes built at runtime, Spring Data, Django setting
 
 - **npm:** `@misbahan/archmap`, core bundled in. Published from a `v*` tag by CI with provenance.
 - **GitHub Action:** root `action.yml`. Comments on a pull request with the architecture diff.
-- **VS Code:** `packages/vscode`, a `.vsix` uploaded by hand. The one command that sends data is the optional Copilot summary.
+- **VS Code:** `packages/vscode`, published on the Marketplace as `misbahan.archmap-system-design`, uploaded by hand. The one command that sends data is the optional Copilot summary.
 - **Site:** `website/`, a static page on Vercel, with a real example report.
 
 ## Tests
