@@ -148,6 +148,7 @@ td.path .param { color: var(--accent); }
 .file { white-space: nowrap; }
 html.embed .top, html.embed .summary, html.embed .hint, html.embed #panel-sys .toolbar { display: none; }
 html.embed .wrap { padding: 0; }
+html.embed main { display: flow-root; }
 html.embed .panel { padding: 16px 16px 0; }
 html.embed #panel-sys { padding: 0; }
 html.embed #panel-sys .canvas { border: 0; border-radius: 0; padding: 12px 0; }
