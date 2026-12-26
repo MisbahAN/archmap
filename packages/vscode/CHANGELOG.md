@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3
+
+- System design counts a string only when it is passed to a call, so lists of names, text built for display and policy constants no longer draw arrows.
+- It finds a React app in a subfolder, a Vercel Go function, and ClickHouse and MongoDB Atlas databases, and puts health-check services under dev tools.
+
 ## 0.4.2
 
 - System design only counts a store or API the code really uses: a real import, a client call, a connection string or a called address. Names in regexes, strings, lists, examples, docs and benchmarks no longer count.

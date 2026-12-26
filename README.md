@@ -24,7 +24,7 @@ archmap reads real code with [web-tree-sitter](https://github.com/tree-sitter/tr
 
 The first tab draws the system the way you would on a whiteboard: clients, services, workers, databases, caches, queues, file storage and outside APIs, with each arrow named by how the two talk (HTTP, WebSocket, SQL, publish, consume).
 
-- It reads `docker-compose.yml`, `Dockerfile`, `render.yaml`, `vercel.json` and the code for Postgres, MySQL, SQL Server, MongoDB, Redis, Kafka, RabbitMQ, SQS, S3 and a few outside APIs.
+- It reads `docker-compose.yml`, `Dockerfile`, `render.yaml`, `vercel.json`, `package.json` (React, Next.js) and the code for Postgres, MySQL, SQL Server, MongoDB, ClickHouse, Redis, Kafka, RabbitMQ, SQS, S3 and a few outside APIs.
 - It never draws a part that is not in the repo. A solid arrow is backed by code or config. A dashed arrow is likely, and the reason is shown. Click any box or arrow to see the file and line.
 - It draws the browser when a service sends HTML or the repo has frontend code, and names the host when a config file proves it ("Go, on Render").
 - Parts that only exist for development (a compose profile, a seed or bench job) stay behind "Show dev tools".

@@ -1,5 +1,12 @@
 # @misbahan/archmap
 
+## 0.4.3
+
+### Patch Changes
+
+- 4dd8c93: System design counts a string only when it is passed to a call, finds a Vercel Go function and a React app in a subfolder, reads ClickHouse and MongoDB Atlas images as databases, and hides health-check services under dev tools.
+- f165d6d: System design ignores connection strings that are only defaults in a table, and responses built from an email's content are not pages.
+
 ## 0.4.2
 
 ### Patch Changes
