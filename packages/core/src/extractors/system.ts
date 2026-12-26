@@ -532,7 +532,7 @@ export async function extractSystem(
       (templates.some(
         (file) => underDir(file, dir) && isPage(file, dir) && SERVED_TEMPLATE.test(file),
       ) ||
-        (await renderProof(dir, graph, usesOfFile)) !== undefined)
+        (await renderProof(dir, graph, usesOfFile, linesOf)) !== undefined)
     const exposes =
       unit.ports ||
       (unit.dockerfile &&
@@ -998,13 +998,17 @@ async function renderProof(
   dir: string,
   graph: AnalysisGraph,
   usesOfFile: UsesOf,
+  linesOf: LinesOf,
 ): Promise<SystemEvidence | undefined> {
   for (const file of graph.files.map((f) => f.path).sort()) {
     if (!underDir(file, dir) || !counts(file, dir)) continue
-    const call = (await usesOfFile(file)).find(
-      (use) => use.kind === 'call' && RENDERS_PAGE.test(use.text),
-    )
-    if (call) return evidence(file, call.line, 'returns a page to the browser')
+    for (const use of await usesOfFile(file)) {
+      if (use.kind !== 'call' || !RENDERS_PAGE.test(use.text)) continue
+      // A response built from an email's content is the email, not a page.
+      const nearby = (await linesOf(file)).slice(use.line - 1, use.line + 3)
+      if (!nearby.some((text) => /e-?mail/i.test(text)))
+        return evidence(file, use.line, 'returns a page to the browser')
+    }
   }
   return undefined
 }
@@ -1019,7 +1023,7 @@ async function pageProof(
 ): Promise<SystemEvidence | undefined> {
   const dir = web.dir ?? '.'
   const files = graph.files.map((file) => file.path).sort()
-  const render = await renderProof(dir, graph, usesOfFile)
+  const render = await renderProof(dir, graph, usesOfFile, linesOf)
   if (render) return render
   const nextPage = files.find((file) => underDir(file, dir) && NEXT_PAGE.test(below(file, dir)))
   const template = pageOf(
