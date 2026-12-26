@@ -2,7 +2,7 @@
   "name": "archmap-vscode",
   "displayName": "archmap",
   "description": "See your system design in VS Code: browser, services, queues and databases, with the file and line that prove every arrow. Also modules, imports, schema and API.",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "private": true,
   "publisher": "misbahan",
   "license": "MIT",
