@@ -13,8 +13,18 @@
   "dependencies": [
     {
       "dev": false,
+      "name": "Flask",
+      "version": ""
+    },
+    {
+      "dev": false,
       "name": "Npgsql",
       "version": "4.1.9"
+    },
+    {
+      "dev": false,
+      "name": "Redis",
+      "version": ""
     },
     {
       "dev": false,
@@ -170,7 +180,7 @@
     }
   ],
   "stats": {
-    "dependencyCount": 4,
+    "dependencyCount": 6,
     "fileCount": 3,
     "lineCount": 44,
     "modelCount": 0,
@@ -388,9 +398,7 @@
       }
     ]
   },
-  "unreadManifests": [
-    "vote/requirements.txt"
-  ],
+  "unreadManifests": [],
   "version": "0.1.0",
   "warnings": []
 }

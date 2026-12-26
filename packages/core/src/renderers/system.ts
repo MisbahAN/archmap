@@ -1,5 +1,5 @@
 import type { ElkExtendedEdge, ElkNode } from 'elkjs/lib/elk.bundled.js'
-import type { AnalysisGraph, SystemKind, SystemPart } from '../graph/types.js'
+import type { AnalysisGraph, SystemKind, SystemLink, SystemPart } from '../graph/types.js'
 import {
   type Box,
   byText,
@@ -12,7 +12,6 @@ import {
   round,
   roundedPath,
   routeOf,
-  SMALL_CHAR,
 } from './layout.js'
 
 // The system design view: boxes by role, left to right, arrows named by how the two talk.
@@ -39,6 +38,8 @@ export interface SystemView {
   svg: string
   boxes: Record<string, Box>
   routes: Array<{ from: string; to: string; points: Array<[number, number]> }>
+  /** Geometry for tests: where each arrow's label sits, in the same order as the routes. */
+  labels: Array<{ x: number; y: number; w: number; h: number }>
 }
 
 export interface SystemLayout {
@@ -52,6 +53,7 @@ export function systemGap(graph: AnalysisGraph): string | null {
   return `archmap found ${count === 0 ? 'no parts' : 'only one part'} it can prove from docker-compose, a Dockerfile, vercel.json, render.yaml or the code, and a system needs at least ${MIN_PARTS}.`
 }
 
+const TECH_CHAR = 6.5 // width of one character in the 12px tech line
 const CAPTION_CHAR = 6.2
 const BODY_HEIGHT = 68
 const CYLINDER_HEIGHT = 84
@@ -60,13 +62,13 @@ const CAP = 9 // height of a cylinder's rounded top
 function sizeOf(part: SystemPart): { w: number; h: number } {
   const chars = Math.max(
     part.name.length * MONO_CHAR,
-    (part.tech?.length ?? 0) * SMALL_CHAR,
+    (part.tech?.length ?? 0) * TECH_CHAR,
     (KIND_TO_CAPTION[part.kind].length + (part.addedByYou ? 14 : 0)) * CAPTION_CHAR,
   )
   const room = { queue: 36, storage: 28, cache: 24 }[part.kind as 'queue'] ?? 0
   return {
-    w: Math.max(124, Math.ceil(chars) + 30 + room),
-    h: part.kind === 'database' ? CYLINDER_HEIGHT : BODY_HEIGHT,
+    w: Math.max(124, Math.ceil(chars) + 28 + room),
+    h: part.kind === 'database' || part.kind === 'storage' ? CYLINDER_HEIGHT : BODY_HEIGHT,
   }
 }
 
@@ -95,7 +97,8 @@ function shape(part: SystemPart, w: number, h: number): string {
 }
 
 function nodeSvg(part: SystemPart, box: Box): string {
-  const raised = part.kind === 'database' ? 12 : 0
+  // The cylinder's top and the tray's top line leave room above the first line of text.
+  const raised = part.kind === 'database' ? 12 : part.kind === 'storage' ? 10 : 0
   const x = part.kind === 'storage' ? 24 : 16
   const tech = part.tech
     ? `<text class="meta" x="${x}" y="${56 + raised}">${esc(part.tech)}</text>`
@@ -107,6 +110,37 @@ function nodeSvg(part: SystemPart, box: Box): string {
   return `<g class="node ${part.kind}" data-id="${esc(part.id)}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${round(box.x)} ${round(box.y)})">${shape(part, box.w, box.h)}<text class="role" x="${x}" y="${18 + raised}">${KIND_TO_CAPTION[part.kind]}</text>${added}<text class="name" x="${x}" y="${38 + raised}">${esc(part.name)}</text>${tech}</g>`
 }
 
+interface Arrow {
+  from: string
+  to: string
+  label: string
+  certainty: 'found' | 'likely'
+  /** Positions in the whole link list. Several arrows between the same two boxes in one direction are drawn as one. */
+  indices: number[]
+}
+
+/** Same start, end and direction become one arrow with the labels joined. */
+function arrowsOf(links: SystemLink[], visible: Set<string>): Arrow[] {
+  const keyToArrow = new Map<string, Arrow & { labels: string[] }>()
+  for (const [index, link] of links.entries()) {
+    if (!visible.has(link.from) || !visible.has(link.to)) continue
+    const key = `${link.from}\u0000${link.to}`
+    const known = keyToArrow.get(key)
+    if (known) {
+      known.indices.push(index)
+      if (!known.labels.includes(link.label)) known.labels.push(link.label)
+      if (link.certainty === 'found') known.certainty = 'found'
+    } else keyToArrow.set(key, { ...link, labels: [link.label], indices: [index] })
+  }
+  return [...keyToArrow.values()].map(({ labels, ...arrow }) => ({
+    from: arrow.from,
+    to: arrow.to,
+    certainty: arrow.certainty,
+    indices: arrow.indices,
+    label: labels.join(', '),
+  }))
+}
+
 interface Rect {
   x: number
   y: number
@@ -114,29 +148,108 @@ interface Rect {
   h: number
 }
 
-const overlaps = (a: Rect, b: Rect) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const LABEL_CHAR = 6.6 // width of one character in the 12px arrow labels
+const LABEL_HEIGHT = 18
 
-/** Label spots along the straight runs that follow the main direction, longest run first. */
-function labelSpots(points: Array<[number, number]>, dir: Direction): Array<[number, number]> {
-  const runs: Array<{ length: number; a: [number, number]; b: [number, number] }> = []
-  for (let index = 1; index < points.length; index++) {
-    const [a, b] = [points[index - 1], points[index]]
+/** The room an arrow label takes, halo included. */
+export const labelSize = (text: string) => ({
+  w: Math.ceil(text.length * LABEL_CHAR) + 12,
+  h: LABEL_HEIGHT,
+})
+
+type Point = [number, number]
+
+const flat = (a: Point, b: Point) => a[1] === b[1]
+const EPS = 0.5
+
+/** Does a straight horizontal or vertical run pass through the rectangle? */
+function runHits(a: Point, b: Point, rect: Rect): boolean {
+  const [x1, x2] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]
+  const [y1, y2] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])]
+  return x1 < rect.x + rect.w && x2 > rect.x && y1 < rect.y + rect.h && y2 > rect.y
+}
+
+/** Interior crossings between two arrows; touching at an end does not count. */
+function crossings(one: Point[], two: Point[]): number {
+  let count = 0
+  for (let i = 1; i < one.length; i++) {
+    const [a, b] = [one[i - 1], one[i]]
     if (!a || !b) continue
-    const along = dir === 'LR' ? Math.abs(b[0] - a[0]) : Math.abs(b[1] - a[1])
-    const across = dir === 'LR' ? Math.abs(b[1] - a[1]) : Math.abs(b[0] - a[0])
-    if (across <= 0.5 && along > 0) runs.push({ length: along, a, b })
+    for (let j = 1; j < two.length; j++) {
+      const [c, d] = [two[j - 1], two[j]]
+      if (!c || !d) continue
+      if (flat(a, b) === flat(c, d)) continue
+      const [h1, h2, v1, v2] = flat(a, b) ? [a, b, c, d] : [c, d, a, b]
+      const x = v1[0]
+      const y = h1[1]
+      const inside = (value: number, p: number, q: number) =>
+        value > Math.min(p, q) + EPS && value < Math.max(p, q) - EPS
+      if (inside(x, h1[0], h2[0]) && inside(y, v1[1], v2[1])) count++
+    }
   }
-  runs.sort((x, y) => y.length - x.length)
-  const spots = runs.flatMap(({ a, b }) =>
-    [0.5, 0.3, 0.7, 0.18, 0.82].map((t): [number, number] => [
-      a[0] + (b[0] - a[0]) * t,
-      a[1] + (b[1] - a[1]) * t,
-    ]),
-  )
-  const [first, last] = [points[0], points.at(-1)]
-  if (first && last) spots.push([(first[0] + last[0]) / 2, (first[1] + last[1]) / 2])
-  return spots
+  return count
+}
+
+function crossingCount(routes: Point[][]): number {
+  let count = 0
+  for (let i = 0; i < routes.length; i++)
+    for (let j = i + 1; j < routes.length; j++) {
+      const [one, two] = [routes[i], routes[j]]
+      if (one && two) count += crossings(one, two)
+    }
+  return count
+}
+
+// Layouts to try, in order. The first one that draws no crossings wins; else the one with the fewest.
+const VARIANTS: Array<Record<string, string>> = [
+  {},
+  { 'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES' },
+  { 'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX' },
+  { 'elk.randomSeed': '3', 'elk.layered.thoroughness': '30' },
+  { 'elk.randomSeed': '7', 'elk.layered.thoroughness': '30' },
+  { 'elk.layered.crossingMinimization.strategy': 'LAYER_SWEEP', 'elk.randomSeed': '11' },
+  { 'elk.layered.nodePlacement.strategy': 'LINEAR_SEGMENTS', 'elk.randomSeed': '5' },
+]
+
+interface Placed {
+  result: ElkNode
+  routes: Point[][]
+  labels: Rect[]
+}
+
+async function place(roots: ElkNode[], count: number): Promise<Placed> {
+  let best: (Placed & { score: number }) | null = null
+  for (const [root, variant] of roots.flatMap((one) =>
+    VARIANTS.map((two) => [one, two] as const),
+  )) {
+    // ELK writes its answer into the graph it is given, so every try gets its own copy.
+    const copy = structuredClone(root)
+    const result = await elk.layout({
+      ...copy,
+      layoutOptions: { ...copy.layoutOptions, ...variant },
+    })
+    const idToEdge = new Map<string, ElkExtendedEdge>(
+      (result.edges ?? []).map((edge) => [edge.id, edge]),
+    )
+    const routes: Point[][] = []
+    const labels: Rect[] = []
+    for (let at = 0; at < count; at++) {
+      const edge = idToEdge.get(`edge${at}`)
+      routes.push(edge ? routeOf(edge) : [])
+      const label = edge?.labels?.[0]
+      labels.push({
+        x: label?.x ?? 0,
+        y: label?.y ?? 0,
+        w: label?.width ?? 0,
+        h: label?.height ?? 0,
+      })
+    }
+    const score = crossingCount(routes)
+    if (!best || score < best.score) best = { result, routes, labels, score }
+    if (score === 0) break
+  }
+  if (!best) throw new Error('no layout')
+  return best
 }
 
 export async function layoutSystem(graph: AnalysisGraph): Promise<SystemLayout | null> {
@@ -157,54 +270,72 @@ export async function layoutSystem(graph: AnalysisGraph): Promise<SystemLayout |
   ] as Array<[Direction, boolean]>) {
     const parts = dev ? allParts : allParts.filter((part) => !part.dev)
     const visible = new Set(parts.map((part) => part.id))
-    // Arrows keep their number in the whole list, so the report can find them again.
-    const links = graph.system.links
-      .map((link, index) => ({ link, index }))
-      .filter(({ link }) => visible.has(link.from) && visible.has(link.to))
+    const arrows = arrowsOf(graph.system.links, visible)
     // Every box is as wide as the widest, so each column lines up.
     const width = Math.max(...parts.map((part) => sizeOf(part).w))
     const [out, into] = dir === 'LR' ? ['EAST', 'WEST'] : ['SOUTH', 'NORTH']
-    const children: ElkNode[] = parts.map((part) => {
-      const { h } = sizeOf(part)
-      const w = width
-      const ports: ElkNode['ports'] = []
-      for (const { link, index } of links) {
-        if (link.from === part.id)
-          ports.push({ id: `out${index}`, layoutOptions: { 'elk.port.side': out } })
-        if (link.to === part.id)
-          ports.push({ id: `in${index}`, layoutOptions: { 'elk.port.side': into } })
-      }
-      const edgeOfLayout: Record<string, string> =
-        part.kind === 'client'
-          ? { 'elk.layered.layering.layerConstraint': 'FIRST' }
-          : part.kind === 'external'
-            ? { 'elk.layered.layering.layerConstraint': 'LAST' }
-            : {}
+    // Client first and outside APIs last reads best; only when that forces a crossing are they freed.
+    const rootFor = (pinEnds: boolean): ElkNode => {
+      const children: ElkNode[] = parts.map((part) => {
+        const { h } = sizeOf(part)
+        const ports: ElkNode['ports'] = []
+        arrows.forEach((arrow, at) => {
+          if (arrow.from === part.id)
+            ports.push({ id: `out${at}`, layoutOptions: { 'elk.port.side': out } })
+          if (arrow.to === part.id)
+            ports.push({ id: `in${at}`, layoutOptions: { 'elk.port.side': into } })
+        })
+        const edgeOfLayout: Record<string, string> = !pinEnds
+          ? {}
+          : part.kind === 'client'
+            ? { 'elk.layered.layering.layerConstraint': 'FIRST' }
+            : part.kind === 'external'
+              ? { 'elk.layered.layering.layerConstraint': 'LAST' }
+              : {}
+        return {
+          id: part.id,
+          width,
+          height: h,
+          ports,
+          layoutOptions: {
+            'elk.portConstraints': 'FIXED_SIDE',
+            'elk.nodeSize.constraints': '[PORTS, MINIMUM_SIZE]',
+            'elk.nodeSize.minimum': `(${width}, ${h})`,
+            'elk.portAlignment.default': 'DISTRIBUTED',
+            ...edgeOfLayout,
+          },
+        }
+      })
       return {
-        id: part.id,
-        width: w,
-        height: h,
-        ports,
+        id: 'root',
         layoutOptions: {
-          'elk.portConstraints': 'FIXED_SIDE',
-          'elk.nodeSize.constraints': '[PORTS, MINIMUM_SIZE]',
-          'elk.nodeSize.minimum': `(${w}, ${h})`,
-          'elk.portAlignment.default': 'DISTRIBUTED',
-          ...edgeOfLayout,
+          ...layoutOptions(dir, dir === 'LR' ? 28 : 24, 12),
         },
+        children,
+        edges: arrows.map((arrow, at) => {
+          const { w, h } = labelSize(arrow.label)
+          return {
+            id: `edge${at}`,
+            sources: [`out${at}`],
+            targets: [`in${at}`],
+            labels: [
+              {
+                id: `label${at}`,
+                text: arrow.label,
+                width: w,
+                height: h,
+                layoutOptions: {
+                  'elk.edgeLabels.placement': 'CENTER',
+                  'elk.edgeLabels.inline': 'true',
+                },
+              },
+            ],
+          }
+        }),
       }
-    })
-    const root: ElkNode = {
-      id: 'root',
-      layoutOptions: layoutOptions(dir, dir === 'LR' ? 28 : 24, dir === 'LR' ? 132 : 84),
-      children,
-      edges: links.map(({ index }) => ({
-        id: `edge${index}`,
-        sources: [`out${index}`],
-        targets: [`in${index}`],
-      })),
     }
-    const result = await elk.layout(root)
+    const roots = [rootFor(true), rootFor(false)]
+    const { result, routes, labels } = await place(roots, arrows.length)
     const boxes: Record<string, Box> = {}
     for (const child of result.children ?? [])
       boxes[child.id] = {
@@ -213,46 +344,16 @@ export async function layoutSystem(graph: AnalysisGraph): Promise<SystemLayout |
         w: child.width ?? 0,
         h: child.height ?? 0,
       }
-    const idToEdge = new Map<string, ElkExtendedEdge>(
-      (result.edges ?? []).map((edge) => [edge.id, edge]),
-    )
-    const routes = links.map(({ link, index }) => {
-      const edge = idToEdge.get(`edge${index}`)
-      return { from: link.from, to: link.to, points: edge ? routeOf(edge) : [] }
-    })
-    const placed: Rect[] = Object.values(boxes).map(({ x, y, w, h }) => ({ x, y, w, h }))
-    const segments = routes.flatMap(({ points }, at) =>
-      points.slice(1).map((point, index): Rect & { at: number } => {
-        const [from, to] = [points[index] ?? point, point]
-        return {
-          at,
-          x: Math.min(from[0], to[0]) - 1,
-          y: Math.min(from[1], to[1]) - 1,
-          w: Math.abs(from[0] - to[0]) + 2,
-          h: Math.abs(from[1] - to[1]) + 2,
-        }
-      }),
-    )
 
     const idToName = (id: string) => idToPart.get(id)?.name ?? id
-    const edgeSvg = links.map(({ link, index: number }, at) => {
-      const points = routes[at]?.points ?? []
-      const d = roundedPath(points)
-      const size = { w: link.label.length * 6.8 + 16, h: 20 }
-      const spots = labelSpots(points, dir)
-      // Never on a box or another label; among those, the spot that hides the fewest other arrows.
-      const cost = ([x, y]: [number, number]) => {
-        const rect = { x: x - size.w / 2, y: y - size.h / 2, ...size }
-        const hidden = segments.filter(
-          (segment) => segment.at !== at && overlaps(rect, segment),
-        ).length
-        return (placed.some((other) => overlaps(rect, other)) ? 1000 : 0) + hidden
-      }
-      const [lx, ly] = [...spots].sort((one, two) => cost(one) - cost(two))[0] ?? [0, 0]
-      placed.push({ x: lx - size.w / 2, y: ly - size.h / 2, ...size })
-      const how = link.certainty === 'found' ? 'found in code or config' : 'likely'
-      const label = `${link.label} from ${idToName(link.from)} to ${idToName(link.to)}, ${how}`
-      return `<g class="link ${link.certainty}" data-link="${number}" data-from="${esc(link.from)}" data-to="${esc(link.to)}" tabindex="0" role="button" aria-label="${esc(label)}"><path class="hit" d="${d}"/><path class="edge ${link.certainty}" d="${d}" stroke-width="1.5" marker-end="url(#arrow)"/><text class="elabel" x="${round(lx)}" y="${round(ly)}" text-anchor="middle" dominant-baseline="central">${esc(link.label)}</text></g>`
+    const edgeSvg = arrows.map((arrow, at) => {
+      const d = roundedPath(routes[at] ?? [])
+      const rect = labels[at] ?? { x: 0, y: 0, w: 0, h: 0 }
+      const [lx, ly] = [rect.x + rect.w / 2, rect.y + rect.h / 2]
+      const how = arrow.certainty === 'found' ? 'found in code or config' : 'likely'
+      const label = `${arrow.label} from ${idToName(arrow.from)} to ${idToName(arrow.to)}, ${how}`
+      // data-link is the arrow's first link; the report finds the others from the two ends.
+      return `<g class="link ${arrow.certainty}" data-link="${arrow.indices[0]}" data-from="${esc(arrow.from)}" data-to="${esc(arrow.to)}" tabindex="0" role="button" aria-label="${esc(label)}"><path class="hit" d="${d}"/><path class="edge ${arrow.certainty}" d="${d}" stroke-width="1.5" marker-end="url(#arrow)"/><text class="elabel" x="${round(lx)}" y="${round(ly)}" text-anchor="middle" dominant-baseline="central">${esc(arrow.label)}</text></g>`
     })
     const [svgWidth, svgHeight] = [Math.ceil(result.width ?? 0), Math.ceil(result.height ?? 0)]
     const body = `<g class="edges">${edgeSvg.join('')}</g><g class="nodes">${parts.map((part) => nodeSvg(part, boxes[part.id] ?? { x: 0, y: 0, w: 0, h: 0 })).join('')}</g>`
@@ -260,7 +361,12 @@ export async function layoutSystem(graph: AnalysisGraph): Promise<SystemLayout |
       dir,
       dev,
       boxes,
-      routes,
+      routes: arrows.map((arrow, at) => ({
+        from: arrow.from,
+        to: arrow.to,
+        points: routes[at] ?? [],
+      })),
+      labels,
       svg: `<svg class="arch system" viewBox="0 0 ${svgWidth + MARGIN} ${svgHeight + MARGIN}" width="${svgWidth + MARGIN}" height="${svgHeight + MARGIN}" role="group" aria-label="System design">${body}</svg>`,
     })
   }

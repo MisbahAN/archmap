@@ -9,7 +9,6 @@ type PackageJson = Record<string, unknown>
 // Package files of other ecosystems. archmap lists them as "not read" instead of reporting zero dependencies.
 const UNREAD_MANIFESTS = [
   'pyproject.toml',
-  'requirements.txt',
   'setup.py',
   'Pipfile',
   'Cargo.toml',
@@ -87,18 +86,39 @@ function dotnetPackages(text: string): Array<[string, string]> {
   return packages
 }
 
-/** Reads every package.json, go.mod, .csproj and Directory.Packages.props outside ignored folders. Prod wins over dev; the first file in path order wins a version. */
+// shortcut: one package per line, so `-r` includes, URLs and `;` markers are skipped or cut, upgrade if users need pip's full syntax.
+function requirementsPackages(text: string): Array<[string, string]> {
+  const packages: Array<[string, string]> = []
+  for (const raw of text.split('\n')) {
+    const line = raw.split(/\s#/)[0]?.split(';')[0]?.trim() ?? ''
+    if (!line || line.startsWith('#') || line.startsWith('-')) continue
+    const match = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*(.*)$/.exec(line)
+    if (match?.[1]) packages.push([match[1], match[2] ?? ''])
+  }
+  return packages
+}
+
+/** Reads every package.json, go.mod, requirements.txt, .csproj and Directory.Packages.props outside ignored folders. Prod wins over dev; the first file in path order wins a version. */
 export async function extractDependencies(root: string): Promise<{
   dependencies: DependencySpec[]
   unreadManifests: string[]
   warnings: Warning[]
 }> {
   const manifests = (
-    await globby(['**/package.json', '**/go.mod', '**/*.csproj', '**/Directory.Packages.props'], {
-      cwd: root,
-      gitignore: true,
-      ignore: IGNORED,
-    })
+    await globby(
+      [
+        '**/package.json',
+        '**/go.mod',
+        '**/requirements.txt',
+        '**/*.csproj',
+        '**/Directory.Packages.props',
+      ],
+      {
+        cwd: root,
+        gitignore: true,
+        ignore: IGNORED,
+      },
+    )
   ).sort()
 
   const nameToSpec = new Map<string, DependencySpec>()
@@ -114,6 +134,11 @@ export async function extractDependencies(root: string): Promise<{
         // A project file without a version takes it from Directory.Packages.props.
         if (version || !nameToSpec.has(name)) add(name, version, false)
       }
+      continue
+    }
+    if (file.endsWith('requirements.txt')) {
+      const text = await readFile(path.join(root, file), 'utf8').catch(() => '')
+      for (const [name, version] of requirementsPackages(text)) add(name, version, false)
       continue
     }
     if (file.endsWith('go.mod')) {

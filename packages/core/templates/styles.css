@@ -145,7 +145,12 @@ td.path .param { color: var(--accent); }
 }
 
 .file { white-space: nowrap; }
-html.embed .top, html.embed .summary, html.embed .hint { display: none; }
+html.embed .top, html.embed .summary, html.embed .hint, html.embed #panel-sys .toolbar { display: none; }
+html.embed .wrap { padding: 0; }
+html.embed .panel { padding: 16px 16px 0; }
+html.embed #panel-sys { padding: 0; }
+html.embed #panel-sys .canvas { border: 0; border-radius: 0; padding: 12px 0; }
+html.embed #panel-sys .side { margin: 12px 16px; }
 
 /* system design */
 svg.system .node .role { font: 12px var(--sans); fill: var(--muted); }

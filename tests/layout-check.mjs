@@ -39,8 +39,13 @@ export async function checkLayout(graph, name) {
   for (const view of [...(layout?.views ?? []), ...(system?.views ?? [])]) {
     const where = `${name} (${view.tests === undefined ? 'system' : `tests ${view.tests}`}, ${view.dir})`
     const ends = new Set()
+    const pairs = new Set()
     for (const { from, to, points } of view.routes) {
       if (points.length < 2) problems.push(`${where}: ${from} -> ${to} has no route`)
+      if (view.labels) {
+        if (pairs.has(`${from}>${to}`)) problems.push(`${where}: two arrows ${from} -> ${to}`)
+        pairs.add(`${from}>${to}`)
+      }
       for (const [index, point] of points.entries()) {
         const next = points[index + 1]
         if (!next) continue
@@ -58,7 +63,56 @@ export async function checkLayout(graph, name) {
         ends.add(key)
       }
     }
+    if (view.labels) problems.push(...checkLabels(view, where))
   }
+  return problems
+}
+
+/** System views only: a label never sits on a box or another label, and no other arrow runs through it. */
+export function checkLabels(view, where) {
+  const problems = []
+  const rects = view.labels.map((rect) => ({
+    ...rect,
+    x: rect.x + 1,
+    y: rect.y + 1,
+    w: rect.w - 2,
+    h: rect.h - 2,
+  }))
+  rects.forEach((rect, at) => {
+    const own = view.routes[at]
+    for (const [id, box] of Object.entries(view.boxes))
+      if (
+        rect.x < box.x + box.w &&
+        box.x < rect.x + rect.w &&
+        rect.y < box.y + box.h &&
+        box.y < rect.y + rect.h
+      )
+        problems.push(`${where}: label of ${own.from} -> ${own.to} sits on ${id}`)
+    rects.slice(at + 1).forEach((other, offset) => {
+      if (
+        rect.x < other.x + other.w &&
+        other.x < rect.x + rect.w &&
+        rect.y < other.y + other.h &&
+        other.y < rect.y + rect.h
+      )
+        problems.push(`${where}: labels ${at} and ${at + 1 + offset} overlap`)
+    })
+    view.routes.forEach(({ from, to, points }, index) => {
+      if (index === at) return
+      for (let step = 1; step < points.length; step++) {
+        const [a, b] = [points[step - 1], points[step]]
+        if (
+          Math.min(a[0], b[0]) < rect.x + rect.w &&
+          Math.max(a[0], b[0]) > rect.x &&
+          Math.min(a[1], b[1]) < rect.y + rect.h &&
+          Math.max(a[1], b[1]) > rect.y
+        )
+          problems.push(
+            `${where}: ${from} -> ${to} runs through the label of ${own.from} -> ${own.to}`,
+          )
+      }
+    })
+  })
   return problems
 }
 

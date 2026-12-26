@@ -50,7 +50,18 @@
       "name": "ItemIn"
     }
   ],
-  "dependencies": [],
+  "dependencies": [
+    {
+      "dev": false,
+      "name": "fastapi",
+      "version": "==0.110"
+    },
+    {
+      "dev": false,
+      "name": "uvicorn",
+      "version": ">=0.29"
+    }
+  ],
   "entryPoints": [
     {
       "fileId": "app/main.py",
@@ -484,7 +495,7 @@
     }
   ],
   "stats": {
-    "dependencyCount": 0,
+    "dependencyCount": 2,
     "fileCount": 9,
     "lineCount": 110,
     "modelCount": 4,
@@ -495,9 +506,7 @@
     "links": [],
     "parts": []
   },
-  "unreadManifests": [
-    "requirements.txt"
-  ],
+  "unreadManifests": [],
   "version": "0.1.0",
   "warnings": []
 }

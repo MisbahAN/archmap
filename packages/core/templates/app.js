@@ -1,6 +1,7 @@
 (() => {
-  // The website shows the report in an iframe with ?embed, without the header and hints.
-  if (location.search.includes('embed')) document.documentElement.classList.add('embed')
+  // The website shows the report in an iframe with ?embed: no header or hints, always the light theme, and the page is told how tall it is.
+  const embed = location.search.includes('embed')
+  if (embed) document.documentElement.classList.add('embed')
   const $ = (id) => document.getElementById(id)
   const esc = (text) => String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
   const graph = JSON.parse($('__graph').textContent)
@@ -29,7 +30,7 @@
     themeButton.textContent = theme === 'dark' ? 'Light' : 'Dark'
     themeButton.setAttribute('aria-label', `Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`)
   }
-  setTheme(localStorage.getItem('archmap:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+  setTheme(embed ? 'light' : localStorage.getItem('archmap:theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
   themeButton.addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
     localStorage.setItem('archmap:theme', next)
@@ -343,13 +344,17 @@
       const [, , width, height] = el.getAttribute('viewBox').split(' ').map(Number)
       // On a phone the 12px labels stay at 11px or more, and a wider diagram scrolls instead of shrinking.
       const floor = phone.matches ? 11 / 12 : 0.75
-      const scale = Math.min(1.4, Math.max(floor, (sysCanvas.clientWidth - 18) / width))
+      const pad = parseFloat(getComputedStyle(sysCanvas).paddingLeft) * 2
+      const scale = Math.min(1.4, Math.max(floor, (sysCanvas.clientWidth - pad - 2) / width))
       el.setAttribute('width', Math.round(width * scale))
       el.setAttribute('height', Math.round(height * scale))
     }
     $('sys-hint').hidden = sysCanvas.scrollWidth <= sysCanvas.clientWidth + 1
   }
   const proof = (list) => `<ul>${list.map((item) => `<li>${esc(item.file)}:${item.line} <span class="loc">${esc(item.note)}</span></li>`).join('')}</ul>`
+  // Arrows between the same two boxes in one direction are drawn as one; these are the links behind a drawn arrow.
+  const linksBehind = (link) => system.links.map((other, index) => [other, index]).filter(([other]) => other.from === link.from && other.to === link.to && isShown(other))
+  const labelsOf = (group) => [...new Set(group.map(([link]) => link.label))].join(', ')
   const linkText = (link) => `${esc(partById.get(link.from).name)} → ${esc(partById.get(link.to).name)}`
   const sysSideHtml = () => {
     if (sysPinned === null) return ''
@@ -357,19 +362,28 @@
     if (sysPinned.startsWith('link:')) {
       const link = system.links[Number(sysPinned.slice(5))]
       if (!link) return ''
-      const how = link.certainty === 'found'
+      const group = linksBehind(link)
+      const how = (one) => one.certainty === 'found'
         ? '<p>Solid arrow: found in code or config that connects the two.</p>'
-        : `<p>Dashed arrow: likely. ${esc(link.reason ?? '')}</p>`
-      return `<div class="pop">${close}<h3>${linkText(link)}</h3><p class="muted">${esc(link.label)}${link.addedByYou ? ' · added by you' : ''}</p>${how}<h4>Proof</h4>${proof(link.evidence)}</div>`
+        : `<p>Dashed arrow: likely. ${esc(one.reason ?? '')}</p>`
+      const added = (one) => (one.addedByYou ? ' · added by you' : '')
+      if (group.length === 1) return `<div class="pop">${close}<h3>${linkText(link)}</h3><p class="muted">${esc(link.label)}${added(link)}</p>${how(link)}<h4>Proof</h4>${proof(link.evidence)}</div>`
+      const each = group.map(([one]) => `<h4>${esc(one.label)}${added(one)}</h4>${how(one)}${proof(one.evidence)}`).join('')
+      return `<div class="pop">${close}<h3>${linkText(link)}</h3><p class="muted">${esc(labelsOf(group))}</p>${each}</div>`
     }
     const part = partById.get(sysPinned)
     if (!part) return ''
-    const arrows = system.links
-      .map((link, index) => [link, index])
-      .filter(([link]) => (link.from === part.id || link.to === part.id) && isShown(link))
+    const arrows = []
+    const drawn = new Set()
+    system.links.forEach((link, index) => {
+      const key = `${link.from}>${link.to}`
+      if ((link.from !== part.id && link.to !== part.id) || !isShown(link) || drawn.has(key)) return
+      drawn.add(key)
+      arrows.push([link, index])
+    })
     return `<div class="pop">${close}<h3>${esc(part.name)}</h3><p class="muted">${KIND_NAMES[part.kind]}${part.tech ? ` · ${esc(part.tech)}` : ''}${part.addedByYou ? ' · added by you' : ''}</p>
       <h4>Proof it exists</h4>${proof(part.evidence)}
-      <h4>Arrows (${arrows.length})</h4>${arrows.length ? `<ul>${arrows.map(([link, index]) => `<li><button class="link" data-pin="link:${index}" type="button">${linkText(link)}</button> <span class="loc">${esc(link.label)}${link.certainty === 'likely' ? ', likely' : ''}</span></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}</div>`
+      <h4>Arrows (${arrows.length})</h4>${arrows.length ? `<ul>${arrows.map(([link, index]) => `<li><button class="link" data-pin="link:${index}" type="button">${linkText(link)}</button> <span class="loc">${esc(labelsOf(linksBehind(link)))}${link.certainty === 'likely' ? ', likely' : ''}</span></li>`).join('')}</ul>` : '<p class="muted">None.</p>'}</div>`
   }
   const sysRefresh = () => {
     const el = sysSvg()
@@ -416,6 +430,8 @@
     const dev = showDev() && sysViews.some((view) => view.dataset.dev === '1') ? '1' : '0'
     sysViews.forEach((view) => { view.hidden = view.dataset.dir !== dir || view.dataset.dev !== dev })
     sysFit()
+    // A diagram wider than the screen opens in the middle, not on its empty left edge.
+    sysCanvas.scrollLeft = (sysCanvas.scrollWidth - sysCanvas.clientWidth) / 2
     sysRefresh()
   }
   if (sysViews.length) {
@@ -430,4 +446,10 @@
   }
   // The report opens on the system design when there is one, and on the modules when there is not.
   showTab(tabs[system.parts.length >= 2 ? 0 : 1])
+  if (embed) {
+    const main = document.querySelector('main')
+    const tell = () => parent.postMessage({ archmap: 'height', height: Math.ceil(main.getBoundingClientRect().bottom + scrollY) }, '*')
+    new ResizeObserver(tell).observe(main)
+    tell()
+  }
 })()
