@@ -1,6 +1,6 @@
 {
   "name": "@misbahan/archmap",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Map a codebase into an interactive HTML report, an archmap.md for AI agents and a JSON graph.",
   "keywords": [
     "architecture",
