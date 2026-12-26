@@ -23,6 +23,6 @@ TypeScript, JavaScript, Python, Go, Java, C#, C++, Rust and Ruby. The system des
 
 ## Privacy
 
-Everything runs on your machine. There is no telemetry, no network access, and the report page runs under a strict content security policy.
+Everything runs on your machine and there is no telemetry. The Copilot command is the only thing that sends data, and it only runs when you choose it. The report page runs under a strict content security policy.
 
 Source and issues: https://github.com/MisbahAN/archmap

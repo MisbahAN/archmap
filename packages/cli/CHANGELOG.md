@@ -1,5 +1,11 @@
 # @misbahan/archmap
 
+## 0.4.2
+
+### Patch Changes
+
+- 1c9e61a: System design reads the syntax tree, so names in regexes, strings and lists no longer count as a database, queue or API. Examples, docs, benchmarks and email templates are ignored. Next.js apps are found, and the browser arrow points at the line that returns the page.
+
 ## 0.4.1
 
 ### Patch Changes
