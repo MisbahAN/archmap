@@ -62,6 +62,8 @@ Every language gets modules, imports, functions and classes from real import edg
 - Routes and models are found only for the frameworks above. Routes built at runtime are missed.
 - Go imports are matched by folder name, not `go.mod`.
 - Dependencies are read from `package.json`, `go.mod`, `requirements.txt`, `.csproj` and `Directory.Packages.props`. Other Python manifests (`pyproject.toml`, `setup.py`, `Pipfile`) and Rust, Ruby, Java and C++ manifests show as "not read".
+- System design reads stores and APIs only through the libraries and clients archmap knows. Spring Data, Django settings, Rust sqlx, gRPC calls and .NET Aspire are not read, so those links are missing.
+- Services built from the same folder get the same arrows.
 - Each language's other shortcuts are `shortcut:` comments in its source file.
 
 Files in `.gitignore` are skipped. Add a `.archmapignore` (same syntax) for anything else.

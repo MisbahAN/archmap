@@ -1,0 +1,26 @@
+{
+  "parts": [
+    {
+      "name": "Browser",
+      "kind": "client",
+      "tech": "React"
+    },
+    {
+      "name": "backend",
+      "kind": "service",
+      "tech": "Python / FastAPI"
+    }
+  ],
+  "links": [
+    {
+      "from": "Browser",
+      "to": "backend",
+      "label": "HTTP",
+      "certainty": "likely",
+      "proof": [
+        "frontend/openapi-ts.config.ts:4"
+      ],
+      "reason": "the frontend calls an API whose address is set at run time, and this is the only API in the repo"
+    }
+  ]
+}

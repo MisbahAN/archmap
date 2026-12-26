@@ -81,10 +81,20 @@ const STORES: StoreTech[] = [
     name: 'MongoDB',
     kind: 'database',
     label: 'MongoDB',
-    image: /(^|\/)mongo(:|$)/,
+    image: /(^|\/)mongo(db\/mongodb-[\w-]+)?(:|$)/,
     modules:
-      /^(pymongo|motor(\..*)?|mongoose|mongodb|MongoDB\.Driver(\..*)?|go\.mongodb\.org\/mongo-driver\/mongo(\/.*)?|com\.mongodb\..*|org\.springframework\.data\.mongodb\..*)$/,
+      /^(pymongo|motor(\..*)?|mongoose|mongodb|MongoDB\.Driver(\..*)?|go\.mongodb\.org\/mongo-driver(\/v\d+)?\/mongo(\/.*)?|com\.mongodb\..*|org\.springframework\.data\.mongodb\..*)$/,
     urls: /mongodb(\+srv)?:\/\//i,
+  },
+  {
+    id: 'clickhouse',
+    name: 'ClickHouse',
+    kind: 'database',
+    label: 'SQL',
+    image: /clickhouse/,
+    modules:
+      /^(clickhouse[-_]connect|clickhouse[-_]driver|@clickhouse\/client(-web)?|github\.com\/ClickHouse\/clickhouse-go(\/.*)?|ClickHouse\.Client(\..*)?)$/,
+    urls: /clickhouse:\/\//i,
   },
   {
     id: 'redis',
@@ -189,7 +199,8 @@ const EXTERNALS: ExternalApi[] = [
     id: 'anthropic',
     name: 'Anthropic',
     tech: 'Claude API',
-    modules: /^(@anthropic-ai\/sdk|anthropic|@ai-sdk\/anthropic)$/,
+    modules:
+      /^(@anthropic-ai\/sdk|anthropic|@ai-sdk\/anthropic|github\.com\/anthropics\/anthropic-sdk-go(\/.*)?)$/,
     urls: /api\.anthropic\.com/i,
   },
   {
@@ -236,9 +247,14 @@ const KINDS: SystemKind[] = [
   'external',
 ]
 
-const DEV_NAME = /(^|[-_ ])(seed|bench(mark)?|load-?test|e2e|mocks?|fixtures?)($|[-_ ])/i
-const WEBSOCKET_SERVER =
-  /socket\.io|WebSocketServer|ws\.Server|websockets\.serve|@\w+\.websocket|UseWebSockets|MapHub\b|upgrade_websocket/
+// Names of helpers that only wait for another service or check on it.
+const DEV_NAME =
+  /(^|[-_ ])(seed|bench(mark)?|load-?test|e2e|mocks?|fixtures?|is[-_]ready|wait[-_]for|healthcheck)($|[-_ ])/i
+// A WebSocket server is a library that serves sockets being loaded, or its server being started.
+const WEBSOCKET_MODULE =
+  /^(socket\.io|ws|@nestjs\/websockets|flask_socketio|websockets|channels|Microsoft\.AspNetCore\.SignalR(\..*)?|github\.com\/gorilla\/websocket|github\.com\/coder\/websocket)$/
+const WEBSOCKET_CALL =
+  /WebSocketServer|ws\.Server|websockets\.serve|UseWebSockets|MapHub\b|upgrade_websocket/
 const DATA_FILE = /['"`]([\w./-]*[\w-]+\.(?:jsonl|ndjson|sqlite3?|db|parquet|csv)(?:\.gz)?)['"`]/
 const FILE_WRITE =
   /\b(?:Write|WriteFile|WriteAll|Create|writeFile|writeFileSync|createWriteStream|to_csv|to_parquet|dump)\w*\s*\(/
@@ -435,8 +451,7 @@ export async function extractSystem(
   for (const file of renderFiles)
     units.push(...(await renderUnits(file, linesOf, claimedDockerfiles, warnings)))
   for (const file of vercelFiles) {
-    const unit = await vercelUnit(file, linesOf, root)
-    if (unit) units.push(unit)
+    units.push(...(await vercelUnits(file, graph, linesOf, root)))
   }
   const nextDirs = new Set<string>()
   for (const file of packageFiles) {
@@ -451,6 +466,28 @@ export async function extractSystem(
       dir,
       optional: true,
       evidence: evidence(file, lineOfText(await linesOf(file), '"next"'), 'Next.js app'),
+      dependsOn: [],
+    })
+  }
+  // A single-page app with no deploy config of its own still runs in the visitor's browser.
+  for (const file of packageFiles) {
+    if (units.some((unit) => unit.kind === 'client')) break
+    const dir = path.posix.dirname(file)
+    if (TEST_PATH.test(file) || SIDE_PATH.test(file) || nextDirs.has(dir)) continue
+    const dependencies = await dependenciesOf(root, dir)
+    const framework = FRONTEND_DEPENDENCIES.find(([name]) => name in dependencies)
+    if (!framework || (await linesOf(path.posix.join(dir, 'index.html'))).length === 0) continue
+    units.push({
+      name: 'Browser',
+      kind: 'client',
+      tech: framework[1],
+      dir,
+      optional: true,
+      evidence: evidence(
+        file,
+        lineOfText(await linesOf(file), `"${framework[0]}"`),
+        `${framework[1]} app`,
+      ),
       dependsOn: [],
     })
   }
@@ -472,7 +509,9 @@ export async function extractSystem(
     unit.dir = await goMainDir(unit, graph, linesOf)
     claimedDirs.add(unit.dir)
   }
-  for (const dir of goCommandDirs(graph)) {
+  // Programs under cmd/ only fill the picture in when nothing else says what runs.
+  const runsOnVercel = units.some((unit) => unit.host === 'Vercel' && unit.kind === 'service')
+  for (const dir of runsOnVercel ? [] : goCommandDirs(graph)) {
     if (claimedDirs.has(dir)) continue
     units.push({
       name: path.posix.basename(dir),
@@ -719,7 +758,7 @@ export async function extractSystem(
       const page = await pageProof(web, graph, templates, linesOf, usesOfFile)
       if (page)
         addLink({ from: browser, to: web, label: 'HTTP', certainty: 'found', evidence: [page] })
-      const socket = await firstMatch(web.dir ?? '.', graph, linesOf, WEBSOCKET_SERVER)
+      const socket = await firstSocketServer(web.dir ?? '.', graph, usesOfFile)
       if (socket)
         addLink({
           from: browser,
@@ -885,13 +924,20 @@ async function composeUnits(
       composeFile: file,
       dependsOn: namesWithLines(service.get('depends_on', true), parsed.lineOf),
       // a compose profile means the service only runs when asked for, which is how dev tools are kept out
-      dev: isSeq(service.get('profiles', true)) || undefined,
+      dev: isSeq(service.get('profiles', true)) || DEV_NAME.test(name) || undefined,
       evidence: evidence(file, parsed.lineOf(pair.key), 'docker-compose service'),
     }
     const build = service.get('build', true)
     const image = asString(service.get('image'))
-    if (build !== undefined && build !== null) {
-      const buildMap = isMap(build) ? build : undefined
+    const buildMap = isMap(build) ? build : undefined
+    // A build that only wraps a store's image, like ClickHouse with extra config, is still that store.
+    const buildArgs = buildMap?.get('args', true)
+    const baseImage = isMap(buildArgs)
+      ? buildArgs.items
+          .map((item) => (isScalar(item.value) ? asString(item.value.value) : undefined))
+          .find((value) => value && STORES.some((candidate) => candidate.image?.test(value)))
+      : undefined
+    if (build !== undefined && build !== null && !baseImage) {
       const context = asString(isScalar(build) ? build.value : buildMap?.get('context')) ?? '.'
       const dockerfileName = asString(buildMap?.get('dockerfile'))
       const contextDir = path.posix.join(composeDir, context)
@@ -904,12 +950,20 @@ async function composeUnits(
         dockerfile,
         ports: isSeq(service.get('ports', true)),
       })
-    } else if (image) {
-      const store = STORES.find((candidate) => candidate.image?.test(image))
+    } else if (image ?? baseImage) {
+      if (baseImage)
+        claimedDockerfiles.add(
+          path.posix.join(
+            composeDir,
+            asString(buildMap?.get('context')) ?? '.',
+            asString(buildMap?.get('dockerfile')) ?? 'Dockerfile',
+          ),
+        )
+      const store = STORES.find((candidate) => candidate.image?.test(baseImage ?? image ?? ''))
       units.push(
         store
           ? { ...base, kind: store.kind, tech: store.name, store }
-          : { ...base, kind: 'service', tech: image.split('/').pop()?.split(':')[0] },
+          : { ...base, kind: 'service', tech: (image ?? '').split('/').pop()?.split(':')[0] },
       )
     }
   }
@@ -1038,8 +1092,44 @@ async function pageProof(
   return evidence(page, lineOfText(lines, marker), 'a page this app sends to the browser')
 }
 
-async function vercelUnit(file: string, linesOf: LinesOf, root: string): Promise<Unit | undefined> {
-  const dir = path.posix.dirname(file)
+async function dependenciesOf(root: string, dir: string): Promise<Record<string, unknown>> {
+  try {
+    const manifest: unknown = JSON.parse(
+      (await readFile(path.join(root, dir, 'package.json'), 'utf8')) || '{}',
+    )
+    if (manifest !== null && typeof manifest === 'object') {
+      const { dependencies: prod, devDependencies: dev } = manifest as Record<string, unknown>
+      return { ...(prod as object), ...(dev as object) }
+    }
+  } catch {
+    // an unreadable manifest names no framework
+  }
+  return {}
+}
+
+async function vercelUnits(
+  file: string,
+  graph: AnalysisGraph,
+  linesOf: LinesOf,
+  root: string,
+): Promise<Unit[]> {
+  const configDir = path.posix.dirname(file)
+  let config: Record<string, unknown> = {}
+  try {
+    config = JSON.parse((await readFile(path.join(root, file), 'utf8')) || '{}') as Record<
+      string,
+      unknown
+    >
+  } catch {
+    return []
+  }
+  // The app can live in a subfolder that the install or build command enters.
+  const entered = [config.installCommand, config.buildCommand]
+    .map((command) =>
+      typeof command === 'string' ? /\bcd\s+([\w./-]+)/.exec(command)?.[1] : undefined,
+    )
+    .find((dir) => dir !== undefined)
+  const dir = entered ? path.posix.join(configDir, entered) : configDir
   let dependencies: Record<string, unknown> = {}
   try {
     const manifest: unknown = JSON.parse(
@@ -1050,32 +1140,50 @@ async function vercelUnit(file: string, linesOf: LinesOf, root: string): Promise
       dependencies = { ...(prod as object), ...(dev as object) }
     }
   } catch {
-    return undefined
+    return []
   }
   const evidenceOfConfig = evidence(file, 1, 'vercel.json')
   if ('next' in dependencies)
-    return {
-      name: path.posix.basename(dir),
-      kind: 'web',
-      tech: 'Next.js',
+    return [
+      {
+        name: path.posix.basename(dir),
+        kind: 'web',
+        tech: 'Next.js',
+        host: 'Vercel',
+        dir,
+        evidence: evidenceOfConfig,
+        dependsOn: [],
+      },
+    ]
+  const framework = FRONTEND_DEPENDENCIES.find(([name]) => name in dependencies)
+  const hasIndex = (await linesOf(path.posix.join(dir, 'index.html'))).length > 0
+  if (!framework || !hasIndex) return []
+  // A single-page app runs in the visitor's browser, so the browser is the part that calls the API.
+  const units: Unit[] = [
+    {
+      name: 'Browser',
+      kind: 'client',
+      tech: framework[1],
       host: 'Vercel',
       dir,
       evidence: evidenceOfConfig,
       dependsOn: [],
-    }
-  const framework = FRONTEND_DEPENDENCIES.find(([name]) => name in dependencies)
-  const hasIndex = (await linesOf(path.posix.join(dir, 'index.html'))).length > 0
-  if (!framework || !hasIndex) return undefined
-  // A single-page app runs in the visitor's browser, so the browser is the part that calls the API.
-  return {
-    name: 'Browser',
-    kind: 'client',
-    tech: framework[1],
-    host: 'Vercel',
-    dir,
-    evidence: evidenceOfConfig,
-    dependsOn: [],
-  }
+    },
+  ]
+  // Vercel runs the files in api/ as the app's server.
+  const apiDir = path.posix.join(configDir, 'api')
+  const apiFile = graph.files.find((candidate) => path.posix.dirname(candidate.path) === apiDir)
+  if (apiFile)
+    units.push({
+      name: 'api',
+      kind: 'service',
+      tech: LANGUAGE_TO_TECH[apiFile.language] ?? apiFile.language,
+      host: 'Vercel',
+      dir: apiDir,
+      evidence: evidence(apiFile.path, 1, 'Vercel function'),
+      dependsOn: [],
+    })
+  return units
 }
 
 async function goMainDir(unit: Unit, graph: AnalysisGraph, linesOf: LinesOf): Promise<string> {
@@ -1196,6 +1304,22 @@ async function firstMatch(
       const at = lines.findIndex((text) => !COMMENT.test(text) && pattern.test(text))
       if (at >= 0) return evidence(file, at + 1, '')
     }
+  return undefined
+}
+
+async function firstSocketServer(
+  dir: string,
+  graph: AnalysisGraph,
+  usesOfFile: UsesOf,
+): Promise<SystemEvidence | undefined> {
+  for (const file of graph.files.map((f) => f.path).sort())
+    if (underDir(file, dir) && counts(file, dir))
+      for (const use of await usesOfFile(file))
+        if (
+          (use.kind === 'import' && WEBSOCKET_MODULE.test(use.text)) ||
+          (use.kind === 'call' && WEBSOCKET_CALL.test(use.text))
+        )
+          return evidence(file, use.line, '')
   return undefined
 }
 
