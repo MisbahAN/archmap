@@ -27,3 +27,4 @@
 ## Numbers
 - Every number on the site, in the README or in a report is measured. Never invent one.
 - No telemetry, ever. Never an API key in a flag or in generated output.
+- The site's example report, `docs/report.png` and the og image are built after the version bump, with the published version, so the number matches. A changed og image gets a new file name.
