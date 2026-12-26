@@ -33,7 +33,6 @@ const HANDED_TO = new Set([
   'equals_value_clause',
   'init_declarator',
   'let_declaration',
-  'return_statement',
   'short_var_declaration',
   'var_spec',
   'const_spec',
@@ -110,17 +109,20 @@ function importOf(node: Node): string[] {
   }
 }
 
-function isHandedOn(node: Node): boolean {
+function isHandedOn(node: Node, inLiteral = false): boolean {
   let parent = node.parent
   while (parent && (SEE_THROUGH.has(parent.type) || parent.type === 'literal_value')) {
     // A Go list or map of values is data. A struct's own fields are handed on with the struct.
     const type =
       parent.type === 'literal_value' ? parent.parent?.childForFieldName('type')?.type : ''
     if (type && /^(slice|array|map)_type$/.test(type)) return false
+    inLiteral ||= parent.type === 'literal_value'
     parent = parent.parent
   }
   if (!parent) return false
-  if (FIELDS.has(parent.type)) return parent.parent ? isHandedOn(parent.parent) : false
+  if (FIELDS.has(parent.type)) return parent.parent ? isHandedOn(parent.parent, true) : false
+  // A bare returned string is a message or a template. A returned struct or object is handed on.
+  if (parent.type === 'return_statement') return inLiteral
   return HANDED_TO.has(parent.type)
 }
 
