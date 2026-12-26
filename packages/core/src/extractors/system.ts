@@ -1292,21 +1292,6 @@ async function sharedCalls(
   return fileToCall
 }
 
-async function firstMatch(
-  dir: string,
-  graph: AnalysisGraph,
-  linesOf: LinesOf,
-  pattern: RegExp,
-): Promise<SystemEvidence | undefined> {
-  for (const file of graph.files.map((f) => f.path).sort())
-    if (underDir(file, dir) && counts(file, dir)) {
-      const lines = await linesOf(file)
-      const at = lines.findIndex((text) => !COMMENT.test(text) && pattern.test(text))
-      if (at >= 0) return evidence(file, at + 1, '')
-    }
-  return undefined
-}
-
 async function firstSocketServer(
   dir: string,
   graph: AnalysisGraph,

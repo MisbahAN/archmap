@@ -162,13 +162,6 @@ type Point = [number, number]
 const flat = (a: Point, b: Point) => a[1] === b[1]
 const EPS = 0.5
 
-/** Does a straight horizontal or vertical run pass through the rectangle? */
-function runHits(a: Point, b: Point, rect: Rect): boolean {
-  const [x1, x2] = [Math.min(a[0], b[0]), Math.max(a[0], b[0])]
-  const [y1, y2] = [Math.min(a[1], b[1]), Math.max(a[1], b[1])]
-  return x1 < rect.x + rect.w && x2 > rect.x && y1 < rect.y + rect.h && y2 > rect.y
-}
-
 /** Interior crossings between two arrows; touching at an end does not count. */
 function crossings(one: Point[], two: Point[]): number {
   let count = 0
