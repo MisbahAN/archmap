@@ -72,6 +72,28 @@ for (const name of readdirSync(fixturesDir).sort()) {
     failed++
   } else console.log(`ok      system design of ${name}`)
 }
+// Framework repos mention Redis and MongoDB in examples, tests, regexes and lists. None of that is a part.
+for (const name of readdirSync(fixturesDir).filter((dir) => dir.startsWith('system-none-'))) {
+  const graph = await buildGraph(path.join(fixturesDir, name))
+  const html = await renderHtml(graph, '0')
+  if (graph.system.parts.length < 2 && html.includes('System design is empty'))
+    console.log(`ok      ${name} explains the empty system design`)
+  else {
+    console.log(`FAILED  ${name} should have fewer than two parts and say why`)
+    failed++
+  }
+}
+// archmap itself calls two AI providers and nothing else.
+{
+  const { system } = await buildGraph(path.resolve(import.meta.dirname, '..'))
+  const found = system.parts.filter((part) => part.kind !== 'worker').map((part) => part.name)
+  if (found.sort().join() === 'Anthropic,OpenAI')
+    console.log('ok      archmap shows only its AI providers')
+  else {
+    console.log(`FAILED  archmap shows ${found.join(', ')}`)
+    failed++
+  }
+}
 // Passwords and connection strings in the fixtures must never reach the graph or the report.
 for (const name of ['system-voting', 'system-eshop']) {
   const graph = await buildGraph(path.join(fixturesDir, name))

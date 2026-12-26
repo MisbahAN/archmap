@@ -11,17 +11,27 @@ import type {
   SystemPart,
   Warning,
 } from '../graph/types.js'
+import { parseSource } from '../parsers/index.js'
 import { IGNORED } from '../walker.js'
+import { type Use, usesOf } from './uses.js'
 
 // Every note below is our own wording. Source text, env values and connection strings are never copied.
 
-interface StoreTech {
+interface Tech {
   id: string
   name: string
+  /** A library the code loads. */
+  modules?: RegExp
+  /** A call, like `UseSqlServer()` or `boto3.client('s3')`, that creates a client. */
+  calls?: RegExp
+  /** A connection string or web address handed to code. */
+  urls?: RegExp
+}
+
+interface StoreTech extends Tech {
   kind: SystemKind
   label: string
   image?: RegExp
-  code: RegExp
   /** Redis list and pub/sub commands, matched only in files that already use the store. */
   publish?: RegExp
   consume?: RegExp
@@ -30,6 +40,8 @@ interface StoreTech {
 const QUEUE_PUBLISH = /\b(basic_?publish|publish|produce[rd]?|send_?message)\b/i
 const QUEUE_CONSUME = /\b(basic_?consume|consume[rd]?|consumer|subscribe|receive_?message)\b/i
 
+// Each store is proven by the library its code loads, a call that makes a client, or a connection string it uses.
+// Importing only a helper package, like mongo-driver's bson, is not using the store.
 const STORES: StoreTech[] = [
   {
     id: 'postgres',
@@ -37,7 +49,10 @@ const STORES: StoreTech[] = [
     kind: 'database',
     label: 'SQL',
     image: /(^|\/)(postgres|postgis\/postgis|bitnami\/postgresql)(:|$)/,
-    code: /\bnpgsql\b|\bpsycopg2?\b|['"]pg['"]|\bpgx\b|lib\/pq|driver\/postgres|org\.postgresql|postgres(ql)?:\/\//i,
+    modules:
+      /^(pg|pg-promise|psycopg2?|asyncpg|Npgsql(\..*)?|github\.com\/jackc\/pgx(\/v\d+)?(\/(pgxpool|stdlib))?|github\.com\/lib\/pq|gorm\.io\/driver\/postgres|org\.postgresql(\..*)?)$/,
+    calls: /\b(UseNpgsql|AddNpgsql\w*)\(/,
+    urls: /postgres(ql)?:\/\//i,
   },
   {
     id: 'mysql',
@@ -45,7 +60,10 @@ const STORES: StoreTech[] = [
     kind: 'database',
     label: 'SQL',
     image: /(^|\/)(mysql|mariadb)(:|$)/,
-    code: /['"]mysql2?['"]|\bpymysql\b|mysqlclient|MySql\.Data|MySqlConnector|EntityFrameworkCore\.MySql|go-sql-driver\/mysql|driver\/mysql|mysql:\/\//i,
+    modules:
+      /^(mysql2?(\/promise)?|pymysql|MySQLdb|MySql\.Data(\..*)?|MySqlConnector|Pomelo\.EntityFrameworkCore\.MySql|github\.com\/go-sql-driver\/mysql|gorm\.io\/driver\/mysql|com\.mysql\..*)$/,
+    calls: /\bUseMySql\(/,
+    urls: /mysql:\/\//i,
   },
   {
     id: 'sqlserver',
@@ -53,7 +71,10 @@ const STORES: StoreTech[] = [
     kind: 'database',
     label: 'SQL',
     image: /mssql|azure-sql-edge|sql-server/,
-    code: /UseSqlServer|EntityFrameworkCore\.SqlServer|Data\.SqlClient|\bpyodbc\b|\bpymssql\b|['"](mssql|tedious)['"]|go-mssqldb|driver\/sqlserver|sqlserver:\/\/|com\.microsoft\.sqlserver/i,
+    modules:
+      /^(mssql|tedious|pyodbc|pymssql|Microsoft\.Data\.SqlClient|System\.Data\.SqlClient|Microsoft\.EntityFrameworkCore\.SqlServer|github\.com\/(denisenkom|microsoft)\/go-mssqldb|gorm\.io\/driver\/sqlserver|com\.microsoft\.sqlserver\..*)$/,
+    calls: /\bUseSqlServer\(/,
+    urls: /sqlserver:\/\//i,
   },
   {
     id: 'mongodb',
@@ -61,7 +82,9 @@ const STORES: StoreTech[] = [
     kind: 'database',
     label: 'MongoDB',
     image: /(^|\/)mongo(:|$)/,
-    code: /\bpymongo\b|MongoDB\.Driver|mongo-driver|['"](mongodb|mongoose)['"]|mongodb(\+srv)?:\/\//i,
+    modules:
+      /^(pymongo|motor(\..*)?|mongoose|mongodb|MongoDB\.Driver(\..*)?|go\.mongodb\.org\/mongo-driver\/mongo(\/.*)?|com\.mongodb\..*|org\.springframework\.data\.mongodb\..*)$/,
+    urls: /mongodb(\+srv)?:\/\//i,
   },
   {
     id: 'redis',
@@ -69,7 +92,9 @@ const STORES: StoreTech[] = [
     kind: 'cache',
     label: 'Redis',
     image: /(^|\/)(redis|valkey)(:|$)/,
-    code: /(from|import) redis\b|StackExchange\.Redis|['"](ioredis|redis)['"]|go-redis|redis:\/\//i,
+    modules:
+      /^(redis(\.\w+)*|aioredis|ioredis|@redis\/\w+|@upstash\/redis|StackExchange\.Redis(\..*)?|github\.com\/(redis\/go-redis|go-redis\/redis)(\/v\d+)?|redis\.clients\..*|io\.lettuce\..*)$/,
+    urls: /rediss?:\/\//i,
     publish: /\b(rpush|lpush|publish|xadd)\b|ListRightPush|ListLeftPush/i,
     consume: /\b(blpop|brpop|lpop|rpop|subscribe|xreadgroup)\b|ListLeftPop|ListRightPop/i,
   },
@@ -79,7 +104,7 @@ const STORES: StoreTech[] = [
     kind: 'cache',
     label: 'Memcached',
     image: /(^|\/)memcached(:|$)/,
-    code: /['"]memcached['"]|pymemcache|EnyimMemcached/i,
+    modules: /^(memcached|pymemcache(\..*)?|EnyimMemcached\w*|Enyim\.Caching(\..*)?)$/,
   },
   {
     id: 'kafka',
@@ -87,7 +112,8 @@ const STORES: StoreTech[] = [
     kind: 'queue',
     label: 'Kafka',
     image: /kafka|redpanda/,
-    code: /kafkajs|confluent[-_.]kafka|Confluent\.Kafka|segmentio\/kafka-go|[Ss]arama|org\.apache\.kafka|spring-kafka|from kafka import|aiokafka/,
+    modules:
+      /^(kafkajs|node-rdkafka|confluent[-_.]kafka|Confluent\.Kafka|github\.com\/segmentio\/kafka-go|github\.com\/(Shopify|IBM)\/sarama|org\.apache\.kafka\..*|org\.springframework\.kafka\..*|kafka|aiokafka)$/,
     publish: QUEUE_PUBLISH,
     consume: QUEUE_CONSUME,
   },
@@ -97,7 +123,9 @@ const STORES: StoreTech[] = [
     kind: 'queue',
     label: 'AMQP',
     image: /rabbitmq/,
-    code: /amqplib|\bpika\b|RabbitMQ\.Client|amqp091|streadway\/amqp|spring-rabbit|amqp:\/\//i,
+    modules:
+      /^(amqplib|amqp-connection-manager|pika|RabbitMQ\.Client(\..*)?|github\.com\/rabbitmq\/amqp091-go|github\.com\/streadway\/amqp|org\.springframework\.amqp\..*|com\.rabbitmq\..*)$/,
+    urls: /amqps?:\/\//i,
     publish: QUEUE_PUBLISH,
     consume: QUEUE_CONSUME,
   },
@@ -106,7 +134,9 @@ const STORES: StoreTech[] = [
     name: 'SQS',
     kind: 'queue',
     label: 'SQS',
-    code: /@aws-sdk\/client-sqs|AWSSDK\.SQS|client\(['"]sqs['"]|aws-sdk-go.*\/sqs|\bSqsClient\b/,
+    modules:
+      /^(@aws-sdk\/client-sqs|AWSSDK\.SQS|Amazon\.SQS(\..*)?|github\.com\/aws\/aws-sdk-go(-v2)?\/service\/sqs(\/.*)?|software\.amazon\.awssdk\.services\.sqs(\..*)?)$/,
+    calls: /\b(client|resource)\(['"]sqs['"]\)|\b(SqsClient|AmazonSQSClient)\b/,
     publish: QUEUE_PUBLISH,
     consume: QUEUE_CONSUME,
   },
@@ -116,71 +146,81 @@ const STORES: StoreTech[] = [
     kind: 'storage',
     label: 'S3',
     image: /minio/,
-    code: /@aws-sdk\/client-s3|AWSSDK\.S3|(client|resource)\(['"]s3['"]|aws-sdk-go.*\/s3|\bS3Client\b|AmazonS3/,
+    modules:
+      /^(@aws-sdk\/client-s3|AWSSDK\.S3|Amazon\.S3(\..*)?|github\.com\/aws\/aws-sdk-go(-v2)?\/service\/s3(\/.*)?|software\.amazon\.awssdk\.services\.s3(\..*)?|com\.amazonaws\.services\.s3(\..*)?)$/,
+    calls: /\b(client|resource)\(['"]s3['"]\)|\b(S3Client|AmazonS3Client)\b/,
   },
 ]
 
-interface ExternalApi {
-  id: string
-  name: string
+interface ExternalApi extends Tech {
   tech: string
-  code: RegExp
 }
 
+// An outside service counts when the code loads its library or sends a request to its address.
 const EXTERNALS: ExternalApi[] = [
   {
     id: 'wikidata',
     name: 'Wikidata',
     tech: 'SPARQL API',
-    code: /query\.wikidata\.org|wikidata\.org\/w\/api\.php/i,
+    urls: /query\.wikidata\.org|wikidata\.org\/w\/api\.php/i,
   },
   {
     id: 'commons',
     name: 'Wikimedia Commons',
     tech: 'MediaWiki API',
-    code: /commons\.wikimedia\.org/i,
+    urls: /commons\.wikimedia\.org/i,
   },
   {
     id: 'stripe',
     name: 'Stripe',
     tech: 'Stripe API',
-    code: /api\.stripe\.com|['"]stripe['"]|import stripe\b|Stripe\.net|stripe-go/i,
+    modules:
+      /^(stripe|@stripe\/.*|Stripe(\.net)?|github\.com\/stripe\/stripe-go(\/.*)?|com\.stripe\..*)$/,
+    urls: /api\.stripe\.com/i,
   },
   {
     id: 'openai',
     name: 'OpenAI',
     tech: 'OpenAI API',
-    code: /api\.openai\.com|['"]openai['"]|import openai\b|from openai import/i,
+    modules: /^(openai|@ai-sdk\/openai|com\.openai\..*)$/,
+    urls: /api\.openai\.com/i,
   },
   {
     id: 'anthropic',
     name: 'Anthropic',
     tech: 'Claude API',
-    code: /api\.anthropic\.com|@anthropic-ai\/sdk|import anthropic\b|from anthropic import/i,
+    modules: /^(@anthropic-ai\/sdk|anthropic|@ai-sdk\/anthropic)$/,
+    urls: /api\.anthropic\.com/i,
   },
   {
     id: 'sendgrid',
     name: 'SendGrid',
     tech: 'SendGrid API',
-    code: /api\.sendgrid\.com|@sendgrid\/mail|sendgrid-python|SendGrid\.Helpers/i,
+    modules:
+      /^(@sendgrid\/(mail|client)|sendgrid|SendGrid(\..*)?|github\.com\/sendgrid\/sendgrid-go(\/.*)?|com\.sendgrid(\..*)?)$/,
+    urls: /api\.sendgrid\.com/i,
   },
   {
     id: 'twilio',
     name: 'Twilio',
     tech: 'Twilio API',
-    code: /api\.twilio\.com|['"]twilio['"]|import twilio\b|from twilio\b/i,
+    modules: /^(twilio|Twilio(\..*)?|github\.com\/twilio\/twilio-go(\/.*)?|com\.twilio\..*)$/,
+    urls: /api\.twilio\.com/i,
   },
   {
     id: 'slack',
     name: 'Slack',
     tech: 'Slack API',
-    code: /slack\.com\/api|@slack\/(web-api|bolt)|slack_sdk/i,
+    modules:
+      /^(@slack\/(web-api|bolt)|slack_sdk(\..*)?|slack_bolt(\..*)?|github\.com\/slack-go\/slack(\/.*)?|com\.slack\.api\..*)$/,
+    urls: /slack\.com\/api/i,
   },
   {
     id: 'github',
     name: 'GitHub',
     tech: 'GitHub API',
-    code: /api\.github\.com|@octokit\//i,
+    modules: /^(@octokit\/.*|octokit|github\.com\/google\/go-github(\/.*)?)$/,
+    urls: /api\.github\.com/i,
   },
 ]
 
@@ -209,6 +249,13 @@ const CLIENT_CALL =
 const CODE_EXTENSIONS = /\.(tsx?|jsx?|mjs|cjs|py|go|java|cs|rb|rs|cpp|cc|hpp|sh|csproj)$/
 const TEST_PATH =
   /(^|\/)(tests?|__tests__|spec|e2e|fixtures|testdata)\/|\.(test|spec)\.[jt]sx?$|_test\.go$|Tests?\.cs$/
+// Examples, samples, demos, docs and benchmarks show how to use a thing. They are not the app itself.
+const SIDE_PATH =
+  /(^|\/)(examples?|samples?|demos?|docs?|documentation|benchmarks?|bench|playgrounds?|tutorials?)\//i
+const EMAIL_PATH = /(^|\/)(emails?|email-templates?|mail|mailers?|mjml)\//i
+const RENDERS_PAGE =
+  /(^|\.)(render_template(_string)?|send_file|send_from_directory|sendFile|render|TemplateResponse|HTMLResponse|FileResponse|ExecuteTemplate|HTML|View)\(/
+const NEXT_PAGE = /^(src\/)?(app\/page|pages\/index)\.(tsx?|jsx?)$/
 const COMMENT = /^\s*(\/\/|#|\*|\/\*|--)/
 const TEMPLATE_FILES = '**/*.{html,cshtml,razor,ejs,hbs,pug,jinja,j2,njk}'
 
@@ -280,6 +327,7 @@ interface Scan {
 
 type LinkDraft = Omit<SystemLink, 'from' | 'to'> & { from: Unit; to: Unit }
 type LinesOf = (file: string) => Promise<string[]>
+type UsesOf = (file: string) => Promise<Use[]>
 
 interface SystemConfig {
   rename: Map<string, string>
@@ -296,13 +344,20 @@ const evidence = (file: string, line: number, note: string): SystemEvidence => (
   line,
   note,
 })
-const isCode = (file: string) => CODE_EXTENSIONS.test(file) && !TEST_PATH.test(file)
+/** Code that counts as proof for the program in `dir`. Side folders only count when `dir` is itself inside one. */
+const counts = (file: string, dir = '.') =>
+  CODE_EXTENSIONS.test(file) && !TEST_PATH.test(file) && !SIDE_PATH.test(below(file, dir))
+const below = (file: string, dir: string) =>
+  dir !== '.' && file.startsWith(`${dir}/`) ? file.slice(dir.length + 1) : file
+/** Pages a browser gets: not the email, example or test templates that happen to be HTML. */
+const isPage = (file: string, dir: string) =>
+  !TEST_PATH.test(file) && !SIDE_PATH.test(below(file, dir)) && !EMAIL_PATH.test(file)
 const asString = (value: unknown): string | undefined =>
   typeof value === 'string' ? value : undefined
 
 /**
  * Finds the parts of the system and how they talk, from deploy config and from the code.
- * shortcut: text patterns for the stores and APIs in STORES and EXTERNALS only, add a table row to support more.
+ * shortcut: the stores and APIs in STORES and EXTERNALS only, add a table row to support more.
  */
 export async function extractSystem(
   root: string,
@@ -322,6 +377,24 @@ export async function extractSystem(
     fileToLines.set(file, lines)
     return lines
   }
+  const pathToLanguage = new Map(graph.files.map((file) => [file.path, file.language]))
+  const fileToUses = new Map<string, Use[]>()
+  const usesOfFile: UsesOf = async (file) => {
+    const known = fileToUses.get(file)
+    if (known) return known
+    let uses: Use[] = []
+    const language = pathToLanguage.get(file)
+    if (language)
+      try {
+        const tree = await parseSource(language, file, (await linesOf(file)).join('\n'))
+        uses = usesOf(tree)
+        tree.delete()
+      } catch {
+        // a file that cannot be parsed proves nothing
+      }
+    fileToUses.set(file, uses)
+    return uses
+  }
   const glob = (pattern: string) =>
     globby(pattern, {
       cwd: root,
@@ -329,16 +402,25 @@ export async function extractSystem(
       ignoreFiles: ['.archmapignore'],
       ignore: IGNORED,
     }).then((files) => files.sort())
-  const [composeFiles, renderFiles, vercelFiles, dockerfiles, templates, shellScripts, csprojs] =
-    await Promise.all([
-      glob('**/{docker-compose,compose}.{yml,yaml}'),
-      glob('**/render.yaml'),
-      glob('**/vercel.json'),
-      glob('**/Dockerfile'),
-      glob(TEMPLATE_FILES),
-      glob('**/*.sh'),
-      glob('**/*.csproj'),
-    ])
+  const [
+    composeFiles,
+    renderFiles,
+    vercelFiles,
+    dockerfiles,
+    templates,
+    shellScripts,
+    csprojs,
+    packageFiles,
+  ] = await Promise.all([
+    glob('**/{docker-compose,compose}.{yml,yaml}'),
+    glob('**/render.yaml'),
+    glob('**/vercel.json'),
+    glob('**/Dockerfile'),
+    glob(TEMPLATE_FILES),
+    glob('**/*.sh'),
+    glob('**/*.csproj'),
+    glob('**/package.json'),
+  ])
 
   const units: Unit[] = []
   const claimedDockerfiles = new Set<string>()
@@ -349,6 +431,22 @@ export async function extractSystem(
   for (const file of vercelFiles) {
     const unit = await vercelUnit(file, linesOf, root)
     if (unit) units.push(unit)
+  }
+  const nextDirs = new Set<string>()
+  for (const file of packageFiles) {
+    const dir = path.posix.dirname(file)
+    if (TEST_PATH.test(file) || SIDE_PATH.test(file) || !(await usesNext(file, linesOf))) continue
+    nextDirs.add(dir)
+    if (units.some((unit) => unit.dir === dir)) continue
+    units.push({
+      name: dir === '.' ? graph.project.name : path.posix.basename(dir),
+      kind: 'web',
+      tech: 'Next.js',
+      dir,
+      optional: true,
+      evidence: evidence(file, lineOfText(await linesOf(file), '"next"'), 'Next.js app'),
+      dependsOn: [],
+    })
   }
   for (const file of dockerfiles) {
     if (claimedDockerfiles.has(file) || TEST_PATH.test(file)) continue
@@ -413,12 +511,13 @@ export async function extractSystem(
     if (unit.dir === undefined || unit.kind === 'client') continue
     const dir = unit.dir
     unit.tech ??= techOf(dir, graph, webProjects)
-    const servesPages = dir !== '.' && templates.some((file) => underDir(file, dir))
+    const servesPages =
+      dir !== '.' && templates.some((file) => underDir(file, dir) && isPage(file, dir))
     const exposes =
       unit.ports ||
       (unit.dockerfile &&
         (await linesOf(unit.dockerfile)).some((line) => /^\s*EXPOSE\s+\d/.test(line)))
-    if (servesPages) unit.kind = 'web'
+    if (servesPages || nextDirs.has(dir)) unit.kind = 'web'
     else if (graph.routes.some((route) => underDir(route.fileId, dir)) || exposes)
       unit.kind = 'service'
   }
@@ -468,10 +567,17 @@ export async function extractSystem(
   for (const unit of codeUnits) {
     const dir = unit.dir ?? '.'
     const via = await sharedCalls(dir, graph, classToFile, linesOf)
-    const scan = await scanCode([...closure(dir), ...via.keys()], linesOf, hostPattern, via)
+    const scan = await scanCode(
+      [...closure(dir), ...via.keys()],
+      linesOf,
+      usesOfFile,
+      dir,
+      hostPattern,
+      via,
+    )
     // Build files only count when the code itself found nothing, so a call chain is the better proof.
-    const loose = await scanCode(
-      [...shellScripts, ...csprojs].filter((f) => underDir(f, dir)),
+    const loose = await scanBuildFiles(
+      [...shellScripts, ...csprojs].filter((f) => underDir(f, dir) && isPage(f, dir)),
       linesOf,
       hostPattern,
     )
@@ -585,15 +691,9 @@ export async function extractSystem(
       addLink(link)
   if (browser)
     for (const web of webUnits) {
-      const page = pageOf(templates.filter((file) => underDir(file, web.dir ?? '.')))
+      const page = await pageProof(web, graph, templates, linesOf, usesOfFile)
       if (page)
-        addLink({
-          from: browser,
-          to: web,
-          label: 'HTTP',
-          certainty: 'found',
-          evidence: [evidence(page, 1, 'a page this app sends to the browser')],
-        })
+        addLink({ from: browser, to: web, label: 'HTTP', certainty: 'found', evidence: [page] })
       const socket = await firstMatch(web.dir ?? '.', graph, linesOf, WEBSOCKET_SERVER)
       if (socket)
         addLink({
@@ -608,6 +708,8 @@ export async function extractSystem(
     const scan = await scanCode(
       graph.files.map((file) => file.path).filter((file) => underDir(file, client.dir ?? '.')),
       linesOf,
+      usesOfFile,
+      client.dir ?? '.',
     )
     for (const [apiId, proof] of scan.externals) {
       const api = EXTERNALS.find((candidate) => candidate.id === apiId)
@@ -700,7 +802,10 @@ export async function extractSystem(
     .filter((unit) => !unit.optional || connected.has(unit.name))
     .filter((unit, index, all) => all.findIndex((other) => other.name === unit.name) === index)
   for (const unit of drawn) {
-    if (!unit.evidence.file && first) unit.evidence = { ...first, note: unit.evidence.note }
+    // A part with no file of its own is proven by the first arrow it is on.
+    const own = links.find((link) => link.from === unit.name || link.to === unit.name)?.evidence[0]
+    if (!unit.evidence.file && (own ?? first))
+      unit.evidence = { ...(own ?? first), note: unit.evidence.note } as SystemEvidence
     if (unit.host) unit.tech = [unit.tech, `on ${unit.host}`].filter(Boolean).join(', ')
   }
   const config = await readConfig(root, warnings)
@@ -842,6 +947,45 @@ async function renderUnits(
   return units
 }
 
+const lineOfText = (lines: string[], text: string) =>
+  Math.max(1, lines.findIndex((line) => line.includes(text)) + 1)
+
+async function usesNext(file: string, linesOf: LinesOf): Promise<boolean> {
+  try {
+    const manifest: unknown = JSON.parse((await linesOf(file)).join('\n') || '{}')
+    const { dependencies, devDependencies } = manifest as Record<string, Record<string, unknown>>
+    return 'next' in { ...dependencies, ...devDependencies }
+  } catch {
+    return false
+  }
+}
+
+/** The line that hands a page to the browser: a render call, else the page file itself. */
+async function pageProof(
+  web: Unit,
+  graph: AnalysisGraph,
+  templates: string[],
+  linesOf: LinesOf,
+  usesOfFile: UsesOf,
+): Promise<SystemEvidence | undefined> {
+  const dir = web.dir ?? '.'
+  const files = graph.files.map((file) => file.path).sort()
+  for (const file of files) {
+    if (!underDir(file, dir) || !counts(file, dir)) continue
+    const call = (await usesOfFile(file)).find(
+      (use) => use.kind === 'call' && RENDERS_PAGE.test(use.text),
+    )
+    if (call) return evidence(file, call.line, 'returns a page to the browser')
+  }
+  const nextPage = files.find((file) => underDir(file, dir) && NEXT_PAGE.test(below(file, dir)))
+  const template = pageOf(templates.filter((file) => underDir(file, dir) && isPage(file, dir)))
+  const page = nextPage ?? template
+  if (!page) return undefined
+  const lines = await linesOf(page)
+  const marker = nextPage ? 'export default' : '<body'
+  return evidence(page, lineOfText(lines, marker), 'a page this app sends to the browser')
+}
+
 async function vercelUnit(file: string, linesOf: LinesOf, root: string): Promise<Unit | undefined> {
   const dir = path.posix.dirname(file)
   let dependencies: Record<string, unknown> = {}
@@ -948,7 +1092,7 @@ function pageOf(files: string[]): string | undefined {
 
 async function classFiles(graph: AnalysisGraph, linesOf: LinesOf): Promise<Map<string, string>> {
   const classToFile = new Map<string, string>()
-  for (const file of graph.files.map((f) => f.path).filter((f) => f.endsWith('.cs') && isCode(f)))
+  for (const file of graph.files.map((f) => f.path).filter((f) => f.endsWith('.cs') && counts(f)))
     for (const text of await linesOf(file)) {
       const name = /\b(?:class|record|struct)\s+(\w+)/.exec(text)?.[1]
       if (name && !classToFile.has(name)) classToFile.set(name, file)
@@ -964,7 +1108,9 @@ async function sharedCalls(
   linesOf: LinesOf,
 ): Promise<Map<string, SystemEvidence>> {
   const fileToCall = new Map<string, SystemEvidence>()
-  for (const file of graph.files.map((f) => f.path).filter((f) => f.endsWith('.cs') && isCode(f))) {
+  for (const file of graph.files
+    .map((f) => f.path)
+    .filter((f) => f.endsWith('.cs') && counts(f, dir))) {
     if (!underDir(file, dir)) continue
     const lines = await linesOf(file)
     lines.forEach((text, index) => {
@@ -986,7 +1132,7 @@ async function firstMatch(
   pattern: RegExp,
 ): Promise<SystemEvidence | undefined> {
   for (const file of graph.files.map((f) => f.path).sort())
-    if (underDir(file, dir) && isCode(file)) {
+    if (underDir(file, dir) && counts(file, dir)) {
       const lines = await linesOf(file)
       const at = lines.findIndex((text) => !COMMENT.test(text) && pattern.test(text))
       if (at >= 0) return evidence(file, at + 1, '')
@@ -998,7 +1144,7 @@ async function firstMatch(
 async function dataFilesOf(dir: string, graph: AnalysisGraph, linesOf: LinesOf) {
   const nameToUse = new Map<string, Omit<DataFile, 'unit'>>()
   for (const file of graph.files.map((f) => f.path).sort()) {
-    if (!underDir(file, dir) || !isCode(file)) continue
+    if (!underDir(file, dir) || !counts(file, dir)) continue
     const lines = await linesOf(file)
     lines.forEach((text, index) => {
       const name = COMMENT.test(text) ? undefined : DATA_FILE.exec(text)?.[1]
@@ -1023,31 +1169,39 @@ async function dataFilesOf(dir: string, graph: AnalysisGraph, linesOf: LinesOf) 
   return nameToUse
 }
 
+const proves = (tech: Tech, use: Use): boolean =>
+  (use.kind === 'import' && tech.modules?.test(use.text)) ||
+  (use.kind === 'call' && tech.calls?.test(use.text)) ||
+  (use.kind === 'string' && tech.urls?.test(use.text)) ||
+  false
+
 async function scanCode(
   files: string[],
   linesOf: LinesOf,
+  usesOfFile: UsesOf,
+  dir: string,
   hostPattern?: RegExp,
   via?: Map<string, SystemEvidence>,
 ): Promise<Scan> {
   const scan: Scan = { stores: new Map(), externals: new Map(), hosts: new Map() }
   for (const file of [...new Set(files)].sort()) {
-    if (!isCode(file)) continue
-    const lines = await linesOf(file)
+    if (!counts(file, dir)) continue
     const usedHere = new Set<string>()
-    lines.forEach((text, index) => {
-      if (COMMENT.test(text)) return
-      const at = evidence(file, index + 1, '')
+    for (const use of await usesOfFile(file)) {
+      const at = evidence(file, use.line, '')
       for (const store of STORES)
-        if (store.code.test(text)) {
+        if (proves(store, use)) {
           usedHere.add(store.id)
           if (!scan.stores.has(store.id))
             scan.stores.set(store.id, { first: at, via: via?.get(file) })
         }
       for (const api of EXTERNALS)
-        if (api.code.test(text) && !scan.externals.has(api.id)) scan.externals.set(api.id, at)
-      const host = hostPattern?.exec(text)?.[1]
+        if (proves(api, use) && !scan.externals.has(api.id)) scan.externals.set(api.id, at)
+      const host = use.kind === 'string' ? hostPattern?.exec(use.text)?.[1] : undefined
       if (host && !scan.hosts.has(host)) scan.hosts.set(host, at)
-    })
+    }
+    if (usedHere.size === 0) continue
+    const lines = await linesOf(file)
     for (const store of STORES) {
       const found = scan.stores.get(store.id)
       if (!found || !usedHere.has(store.id)) continue
@@ -1057,6 +1211,38 @@ async function scanCode(
         if (store.consume?.test(text)) found.consume ??= evidence(file, index + 1, '')
       })
     }
+  }
+  return scan
+}
+
+/** Build files and shell scripts are not parsed, so only a library listed in a .csproj or an address in a script counts. */
+async function scanBuildFiles(
+  files: string[],
+  linesOf: LinesOf,
+  hostPattern?: RegExp,
+): Promise<Scan> {
+  const scan: Scan = { stores: new Map(), externals: new Map(), hosts: new Map() }
+  for (const file of files) {
+    const lines = await linesOf(file)
+    lines.forEach((text, index) => {
+      if (COMMENT.test(text)) return
+      const at = evidence(file, index + 1, '')
+      const library = /<PackageReference\s+Include="([^"]+)"/.exec(text)?.[1]
+      const use: Use | undefined = library
+        ? { kind: 'import', text: library, line: index + 1 }
+        : file.endsWith('.sh')
+          ? { kind: 'string', text, line: index + 1 }
+          : undefined
+      if (use) {
+        for (const store of STORES)
+          if (proves(store, use) && !scan.stores.has(store.id))
+            scan.stores.set(store.id, { first: at })
+        for (const api of EXTERNALS)
+          if (proves(api, use) && !scan.externals.has(api.id)) scan.externals.set(api.id, at)
+      }
+      const host = file.endsWith('.sh') ? hostPattern?.exec(text)?.[1] : undefined
+      if (host && !scan.hosts.has(host)) scan.hosts.set(host, at)
+    })
   }
   return scan
 }
@@ -1073,7 +1259,9 @@ async function frontendLinks(
   const callers = apis.filter((unit) => unit.kind === 'service' || unit.kind === 'web')
   const apiFiles = new Map(callers.map((api) => [api, reach(api)]))
   let firstCall: SystemEvidence | undefined
-  for (const file of graph.files.map((f) => f.path).filter((f) => underDir(f, dir) && isCode(f))) {
+  for (const file of graph.files
+    .map((f) => f.path)
+    .filter((f) => underDir(f, dir) && counts(f, dir))) {
     const lines = await linesOf(file)
     if (!lines.some((text) => CLIENT_CALL.test(text))) continue
     lines.forEach((text, index) => {
