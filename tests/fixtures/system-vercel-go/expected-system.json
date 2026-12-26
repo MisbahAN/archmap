@@ -1,0 +1,44 @@
+{
+  "parts": [
+    {
+      "name": "Anthropic",
+      "kind": "external",
+      "tech": "Claude API"
+    },
+    {
+      "name": "Browser",
+      "kind": "client",
+      "tech": "React, on Vercel"
+    },
+    {
+      "name": "api",
+      "kind": "service",
+      "tech": "Go, on Vercel"
+    },
+    {
+      "name": "mongo",
+      "kind": "database",
+      "tech": "MongoDB"
+    }
+  ],
+  "links": [
+    {
+      "from": "api",
+      "to": "Anthropic",
+      "label": "HTTP",
+      "certainty": "found",
+      "proof": [
+        "internal/model/live.go:7"
+      ]
+    },
+    {
+      "from": "api",
+      "to": "mongo",
+      "label": "MongoDB",
+      "certainty": "found",
+      "proof": [
+        "internal/ledger/mongo.go:6"
+      ]
+    }
+  ]
+}

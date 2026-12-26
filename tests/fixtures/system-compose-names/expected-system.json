@@ -1,0 +1,33 @@
+{
+  "parts": [
+    {
+      "name": "clickhouse",
+      "kind": "database",
+      "tech": "ClickHouse"
+    },
+    {
+      "name": "postgres",
+      "kind": "database",
+      "tech": "PostgreSQL"
+    },
+    {
+      "name": "postgres_is_ready",
+      "kind": "database",
+      "tech": "PostgreSQL",
+      "dev": true
+    }
+  ],
+  "links": [
+    {
+      "from": "postgres_is_ready",
+      "to": "postgres",
+      "label": "starts after",
+      "certainty": "likely",
+      "proof": [
+        "docker-compose.yml:15"
+      ],
+      "reason": "docker-compose depends_on only shows start order",
+      "dev": true
+    }
+  ]
+}

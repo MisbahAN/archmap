@@ -231,7 +231,7 @@ svg.system .elabel { font: 12px var(--sans); fill: var(--muted); paint-order: st
       <h3>How fast it is.</h3>
       <p>Django (3,049 files, 563,779 lines, 690 modules) scans in 3.3&nbsp;seconds, 3.6 with the three files written. Measured on a MacBook Pro with an Apple M3 and 16&nbsp;GB of memory, on Node 26, at Django commit bb4be85.</p>
       <h3>What it can't detect.</h3>
-      <p>It follows imports, not calls. Routes and models are found only for the frameworks in the table, so routes built at runtime are missed. Go imports are matched by folder name, not go.mod. Dependencies are read from package.json, go.mod, requirements.txt, .csproj and Directory.Packages.props. Other Python manifests (pyproject.toml, setup.py, Pipfile) and Rust, Ruby, Java and C++ manifests are listed as not read.</p>
+      <p>It follows imports, not calls. Routes and models are found only for the frameworks in the table, so routes built at runtime are missed. Go imports are matched by folder name, not go.mod. Dependencies are read from package.json, go.mod, requirements.txt, .csproj and Directory.Packages.props. Other Python manifests (pyproject.toml, setup.py, Pipfile) and Rust, Ruby, Java and C++ manifests are listed as not read. System design reads stores and APIs only through the libraries and clients it knows, so Spring Data, Django settings, Rust sqlx, gRPC calls and .NET Aspire show no arrows. Services built from the same folder get the same arrows.</p>
     </div>
   </section>
 
