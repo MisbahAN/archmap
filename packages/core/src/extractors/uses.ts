@@ -120,7 +120,8 @@ export function usesOf(tree: Tree): Use[] {
           node.childForFieldName('object') && node.type === 'method_invocation'
             ? `${node.childForFieldName('object')?.text}.${callee.text}`
             : callee.text
-        const text = target.length > 80 ? target.slice(-80) : target
+        // A long chain keeps only its last member, so the text never starts mid-name.
+        const text = target.length > 80 ? target.slice(target.lastIndexOf('.')) : target
         if (['require', 'require_relative'].includes(text) && args) {
           const module = firstString(args)
           if (module) uses.push({ kind: 'import', text: module.slice(1, -1), line })

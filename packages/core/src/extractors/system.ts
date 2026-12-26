@@ -253,8 +253,11 @@ const TEST_PATH =
 const SIDE_PATH =
   /(^|\/)(examples?|samples?|demos?|docs?|documentation|benchmarks?|bench|playgrounds?|tutorials?)\//i
 const EMAIL_PATH = /(^|\/)(emails?|email-templates?|mail|mailers?|mjml)\//i
+// A bare `template.render()` builds text, like an email, so only calls that answer a request count.
 const RENDERS_PAGE =
-  /(^|\.)(render_template(_string)?|send_file|send_from_directory|sendFile|render|TemplateResponse|HTMLResponse|FileResponse|ExecuteTemplate|HTML|View)\(/
+  /(^|\.)(render_template(_string)?|send_file|send_from_directory|sendFile|TemplateResponse|HTMLResponse|FileResponse|ExecuteTemplate|HTML|View)\(|^(res|response|reply|ctx)\.render\(/
+// These templates only exist to be served. A plain .html or a jinja file needs a render call to prove it is a page.
+const SERVED_TEMPLATE = /\.(cshtml|razor|ejs|hbs|pug)$|(^|\/)index\.html$/
 const NEXT_PAGE = /^(src\/)?(app\/page|pages\/index)\.(tsx?|jsx?)$/
 const COMMENT = /^\s*(\/\/|#|\*|\/\*|--)/
 const TEMPLATE_FILES = '**/*.{html,cshtml,razor,ejs,hbs,pug,jinja,j2,njk}'
@@ -395,13 +398,16 @@ export async function extractSystem(
     fileToUses.set(file, uses)
     return uses
   }
+  // Deploy files in example, doc and test folders describe something else.
   const glob = (pattern: string) =>
     globby(pattern, {
       cwd: root,
       gitignore: true,
       ignoreFiles: ['.archmapignore'],
       ignore: IGNORED,
-    }).then((files) => files.sort())
+    }).then((files) =>
+      files.filter((file) => !TEST_PATH.test(file) && !SIDE_PATH.test(file)).sort(),
+    )
   const [
     composeFiles,
     renderFiles,
@@ -452,7 +458,7 @@ export async function extractSystem(
     if (claimedDockerfiles.has(file) || TEST_PATH.test(file)) continue
     const dir = path.posix.dirname(file)
     units.push({
-      name: dir === '.' ? graph.project.name : path.posix.basename(dir),
+      name: unitName(dir, graph.project.name),
       kind: 'worker',
       dir,
       dockerfile: file,
@@ -507,12 +513,26 @@ export async function extractSystem(
   for (const unit of units)
     if (unit.kind !== 'client' && unit.dir !== undefined)
       unit.dev ||= DEV_NAME.test(unit.name) || DEV_NAME.test(path.posix.basename(unit.dir))
+  // A program that owns a folder does not own the programs inside it.
+  const nestedDirs = (dir: string) =>
+    units.flatMap((unit) =>
+      unit.dir !== undefined &&
+      unit.dir !== dir &&
+      unit.kind !== 'client' &&
+      underDir(unit.dir, dir)
+        ? [unit.dir]
+        : [],
+    )
   for (const unit of units) {
     if (unit.dir === undefined || unit.kind === 'client') continue
     const dir = unit.dir
-    unit.tech ??= techOf(dir, graph, webProjects)
+    unit.tech ??= techOf(dir, graph, webProjects, nestedDirs(dir))
     const servesPages =
-      dir !== '.' && templates.some((file) => underDir(file, dir) && isPage(file, dir))
+      dir !== '.' &&
+      (templates.some(
+        (file) => underDir(file, dir) && isPage(file, dir) && SERVED_TEMPLATE.test(file),
+      ) ||
+        (await renderProof(dir, graph, usesOfFile)) !== undefined)
     const exposes =
       unit.ports ||
       (unit.dockerfile &&
@@ -526,7 +546,12 @@ export async function extractSystem(
   for (const edge of graph.imports)
     imports.set(edge.from, [...(imports.get(edge.from) ?? []), edge.to])
   const closure = (dir: string): string[] => {
-    const seen = new Set(graph.files.filter((f) => underDir(f.path, dir)).map((f) => f.path))
+    const nested = nestedDirs(dir)
+    const seen = new Set(
+      graph.files
+        .filter((f) => underDir(f.path, dir) && !nested.some((inner) => underDir(f.path, inner)))
+        .map((f) => f.path),
+    )
     const queue = [...seen]
     for (const file of queue)
       for (const next of imports.get(file) ?? [])
@@ -947,6 +972,15 @@ async function renderUnits(
   return units
 }
 
+/** A folder named for the program, or its parent when the folder is only `src`. */
+const unitName = (dir: string, project: string) => {
+  const name =
+    path.posix.basename(dir) === 'src'
+      ? path.posix.basename(path.posix.dirname(dir))
+      : path.posix.basename(dir)
+  return dir === '.' || name === '.' ? project : name
+}
+
 const lineOfText = (lines: string[], text: string) =>
   Math.max(1, lines.findIndex((line) => line.includes(text)) + 1)
 
@@ -960,6 +994,21 @@ async function usesNext(file: string, linesOf: LinesOf): Promise<boolean> {
   }
 }
 
+async function renderProof(
+  dir: string,
+  graph: AnalysisGraph,
+  usesOfFile: UsesOf,
+): Promise<SystemEvidence | undefined> {
+  for (const file of graph.files.map((f) => f.path).sort()) {
+    if (!underDir(file, dir) || !counts(file, dir)) continue
+    const call = (await usesOfFile(file)).find(
+      (use) => use.kind === 'call' && RENDERS_PAGE.test(use.text),
+    )
+    if (call) return evidence(file, call.line, 'returns a page to the browser')
+  }
+  return undefined
+}
+
 /** The line that hands a page to the browser: a render call, else the page file itself. */
 async function pageProof(
   web: Unit,
@@ -970,15 +1019,14 @@ async function pageProof(
 ): Promise<SystemEvidence | undefined> {
   const dir = web.dir ?? '.'
   const files = graph.files.map((file) => file.path).sort()
-  for (const file of files) {
-    if (!underDir(file, dir) || !counts(file, dir)) continue
-    const call = (await usesOfFile(file)).find(
-      (use) => use.kind === 'call' && RENDERS_PAGE.test(use.text),
-    )
-    if (call) return evidence(file, call.line, 'returns a page to the browser')
-  }
+  const render = await renderProof(dir, graph, usesOfFile)
+  if (render) return render
   const nextPage = files.find((file) => underDir(file, dir) && NEXT_PAGE.test(below(file, dir)))
-  const template = pageOf(templates.filter((file) => underDir(file, dir) && isPage(file, dir)))
+  const template = pageOf(
+    templates.filter(
+      (file) => underDir(file, dir) && isPage(file, dir) && SERVED_TEMPLATE.test(file),
+    ),
+  )
   const page = nextPage ?? template
   if (!page) return undefined
   const lines = await linesOf(page)
@@ -1043,10 +1091,17 @@ function goCommandDirs(graph: AnalysisGraph): string[] {
   return [...dirs].sort()
 }
 
-function techOf(dir: string, graph: AnalysisGraph, webProjects: Set<string>): string | undefined {
+function techOf(
+  dir: string,
+  graph: AnalysisGraph,
+  webProjects: Set<string>,
+  nested: string[],
+): string | undefined {
+  const mine = (file: string) =>
+    underDir(file, dir) && !nested.some((inner) => underDir(file, inner))
   const languageToLines = new Map<string, number>()
   for (const file of graph.files)
-    if (underDir(file.path, dir))
+    if (mine(file.path))
       languageToLines.set(file.language, (languageToLines.get(file.language) ?? 0) + file.lines)
   const language = [...languageToLines].sort(
     (a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1),
@@ -1055,7 +1110,7 @@ function techOf(dir: string, graph: AnalysisGraph, webProjects: Set<string>): st
   const frameworkToCount = new Map<string, number>()
   for (const route of graph.routes) {
     const name = FRAMEWORK_TO_TECH[route.framework]
-    if (name && underDir(route.fileId, dir))
+    if (name && mine(route.fileId))
       frameworkToCount.set(name, (frameworkToCount.get(name) ?? 0) + 1)
   }
   let framework = [...frameworkToCount].sort((a, b) => b[1] - a[1])[0]?.[0]
